@@ -1,18 +1,17 @@
 # Optional desktop results: schema 1
 
-`site/app.js` loads `data/desktop-results.json` independently of the historical
+`site/app.js` loads `data/desktop-results.json` and
+`data/desktop-results-2026-12-07.json` independently of each other and the historical
 CSV. An absent file, failed request, malformed JSON or unsupported schema leaves
-the static desktop-profile notice and historical page intact. Do not commit a
-placeholder measurement file.
+its static desktop-profile notice and the historical page intact. Do not commit
+a placeholder measurement file.
 
 Generate the file only from a real imported series:
 
 ```sh
-python3 tools/build_desktop_site_data.py measurements/SERIES
-# Check the committed site data against its source series without rewriting it:
-python3 tools/build_desktop_site_data.py measurements/SERIES --check
-# Or write a review copy elsewhere:
-python3 tools/build_desktop_site_data.py measurements/SERIES --output out/desktop-results.json
+python3 tools/build_desktop_site_data.py measurements/desktop-integrated-2026-11-14 --output data/desktop-results.json
+python3 tools/build_desktop_site_data.py measurements/desktop-integrated-2026-12-07 --output data/desktop-results-2026-12-07.json
+# Append --check to verify the corresponding file without rewriting it.
 ```
 
 The input is the importer's `summary.csv`, `desktop-acceptance.csv` and

@@ -1,4 +1,76 @@
-# Desktop-integrated results — 2026-11-14
+# Desktop-integrated results
+
+## Matched egui, GTK and GPUI run (2026-12-07)
+
+[Run 47847919240](https://github.com/HeyVasily/rust-desktop-comparison/actions/runs/47847919240)
+measured [`8011a37`](https://github.com/HeyVasily/rust-desktop-comparison/commit/8011a3750cc9501a2846acd2df351653105b147a)
+with the same fixture and acceptance gate on every runner. Linux and Windows
+contributed r1–r3. macOS contributed r2–r3. Its r1 rerun was still queued at
+publication. GTK failed the known dark-to-light repaint on both macOS
+repetitions in the light- and dark-start cases, so those invocations produced
+no eligible memory or idle CPU measurements. [GTK repaint issue](roadmap.md#gtk-live-light-repaint-on-macos)
+
+Each range spans the eligible repetition medians. CPU is the median percentage
+of one logical core. Executable size measures the file itself in MiB and excludes
+external libraries. Zero recorded CPU is a retained probe value. Compare memory
+values within each OS.
+
+### Linux, Ubuntu 24.04 image `20261129.29.1`
+
+| Candidate | n | PSS, MiB median [range] | Idle CPU, % | Executable, MiB |
+| --- | ---: | ---: | ---: | ---: |
+| egui | 3 | 88.55 [87.71–91.76] | 0.00820 | 15.19 |
+| GTK | 3 | 203.05 [202.88–203.13] | 0.00000 | 0.42 |
+| GPUI | 3 | 155.71 [155.37–161.19] | 0.28672 | 42.36 |
+| GPUI bare | 3 | 135.22 [134.94–135.26] | 0.30310 | 28.16 |
+| GPUI fast | 3 | 167.60 [167.36–171.69] | 0.25916 | 45.41 |
+
+On X11/Xvfb, egui used Glow/OpenGL on llvmpipe and GTK reported GSK GL.
+All three GPUI applications reported wgpu/Vulkan on Mesa 25.2.8's lavapipe
+path, with adapter name `llvmpipe (LLVM 20.1.2, 256 bits)`. [Renderer logs](../measurements/native-47847919240/r1/ubuntu-24.04/)
+
+While visible and idle, the three GPUI variants' median CPU use was about
+0.26–0.30% of one logical core. They accrued 0.25–0.49 CPU-seconds per roughly
+two-minute visible interval and 0.00–0.02 CPU-seconds after minimization.
+Visible egui accrued 0.01–0.02 CPU-seconds and GTK accrued 0.00. The probe
+records process totals. Attributing the work would require thread or frame
+traces. [Retained native outcomes](../measurements/native-47847919240/)
+
+### Windows Server 2022 image `20261129.381.1`
+
+| Candidate | n | Private working set, MiB median [range] | Idle CPU, % | Executable, MiB |
+| --- | ---: | ---: | ---: | ---: |
+| egui | 3 | 31.14 [30.97–31.46] | 0.00000 | 13.92 |
+| GTK | 3 | 35.15 [35.05–36.27] | 0.00000 | 2.82 |
+| GPUI | 3 | 21.60 [19.68–22.18] | 0.00000 | 25.45 |
+| GPUI bare | 3 | 13.38 [12.52–13.77] | 0.00000 | 12.03 |
+| GPUI fast | 3 | 35.20 [34.76–35.40] | 0.00000 | 28.20 |
+
+egui reported wgpu/DX12 and all GPUI variants reported D3D11 on Microsoft Basic
+Render Driver, version `10.0.20348.5756`. The two GPUI snapshot builds logged
+`software=false` and GPUI fast logged `software=true` for that same adapter
+name and driver. GTK reported GSK Cairo. [Renderer logs](../measurements/native-47847919240/r1/windows-2022/)
+
+### macOS 15 image `20261130.0572.1`
+
+| Candidate | n | Physical footprint, MiB median [range] | Idle CPU, % | Executable, MiB |
+| --- | ---: | ---: | ---: | ---: |
+| egui | 2 | 30.24 [27.96–32.52] | 0.00171 | 6.93 |
+| GTK | 0 | Failed live-theme acceptance | — | 0.40 |
+| GPUI | 2 | 27.47 [27.47–27.47] | 0.00148 | 19.81 |
+| GPUI bare | 2 | 27.98 [25.60–30.36] | 0.00112 | 8.33 |
+| GPUI fast | 2 | 32.07 [30.75–33.39] | 0.00181 | 21.73 |
+
+egui reported Apple Software Renderer (OpenGL) and GTK reported GSK GL.
+All three GPUI variants reported Metal and an unavailable adapter name.
+[Renderer logs](../measurements/native-47847919240/r2/macos-15/)
+
+[Variant comparisons](gpui.md#results) ·
+[Primary summaries](../measurements/desktop-integrated-2026-12-07/summary.csv) ·
+[All acceptance outcomes](../measurements/desktop-integrated-2026-12-07/desktop-acceptance.csv) ·
+[Repetition-one screenshots](../screenshots/native-47847919240/)
+
+## November desktop-integrated series (2026-11-14)
 
 This report covers the normal **desktop-integrated** profiles, after real system
 appearance changes and external text-clipboard use. The older

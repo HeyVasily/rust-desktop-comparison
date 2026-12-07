@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "status": "imported",
+  "requested_run_ids": [
+    "47847919240"
+  ],
+  "artifact_counts_by_run": {
+    "47847919240": 8
+  },
+  "artifact_count": 8,
+  "outcome_count": 88,
+  "requested_or_measured_phase_rows": 66,
+  "primary_summary_groups": 19,
+  "control_summary_groups": 4,
+  "unattributed_failed_repetitions": [],
+  "exclusions": [
+    {
+      "os": "macos-15",
+      "framework": "gtk",
+      "phase": "comparison",
+      "repetition": 2,
+      "run_id": "47847919240",
+      "source_commit": "8011a3750cc9501a2846acd2df351653105b147a",
+      "measurement_profile": "desktop-integrated",
+      "exclusion_reason": "desktop_status=failed; live_theme_status=failed; live appearance transition 2 evidence is incomplete; raw measurement samples are missing; missing/invalid primary median; missing/invalid primary p95; missing/invalid RSS median; missing/invalid CPU; missing/invalid duration; outcome status=failed; 120 complete sample intervals are required; complete desktop acceptance is required; measurement phase did not pass; measurement duration is shorter than 120 seconds"
+    },
+    {
+      "os": "macos-15",
+      "framework": "gtk",
+      "phase": "comparison",
+      "repetition": 3,
+      "run_id": "47847919240",
+      "source_commit": "8011a3750cc9501a2846acd2df351653105b147a",
+      "measurement_profile": "desktop-integrated",
+      "exclusion_reason": "desktop_status=failed; live_theme_status=failed; live appearance transition 2 evidence is incomplete; raw measurement samples are missing; missing/invalid primary median; missing/invalid primary p95; missing/invalid RSS median; missing/invalid CPU; missing/invalid duration; outcome status=failed; 120 complete sample intervals are required; complete desktop acceptance is required; measurement phase did not pass; measurement duration is shorter than 120 seconds"
+    }
+  ]
+}

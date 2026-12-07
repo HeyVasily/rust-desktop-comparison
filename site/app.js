@@ -3,6 +3,7 @@
 const REPO = "https://github.com/HeyVasily/rust-desktop-comparison";
 const CSV_PATH = "measurements/native-matrix-2026-11-09/summary.csv";
 const DESKTOP_PATH = "data/desktop-results.json";
+const MATCHED_DESKTOP_PATH = "data/desktop-results-2026-12-07.json";
 const OS_RUNNER = { windows: "windows-2022", macos: "macos-15", linux: "ubuntu-24.04" };
 const OS_ORDER = ["linux", "windows", "macos"];
 const OS_NAME = { windows: "Windows", macos: "macOS", linux: "Linux" };
@@ -84,9 +85,9 @@ async function load() {
 }
 
 /* ---------- Optional current desktop evidence (independent of history) ---------- */
-async function loadDesktop() {
+async function loadDesktop(path = DESKTOP_PATH) {
   try {
-    const response = await fetch(DESKTOP_PATH);
+    const response = await fetch(path);
     if (!response.ok) return null;
     const data = await response.json();
     if (data?.schema_version !== 1 || !Array.isArray(data.platforms)
@@ -106,8 +107,8 @@ function acceptanceLabel(acceptance = {}) {
   return { failed: "Failed invocation(s)", environment_error: "Environment blocked", incomplete: "Incomplete evidence", not_run: "Not run" }[acceptance.status] ?? "Not run";
 }
 
-function renderDesktop(data) {
-  const host = $("#desktop-results");
+function renderDesktop(data, selector = "#desktop-results") {
+  const host = $(selector);
   if (!data || !host) return;
   const link = (url, label) => typeof url === "string" && url.startsWith(`${REPO}/`)
     ? el("a", { href: url, text: label }) : el("span", { text: label });
@@ -180,7 +181,7 @@ function renderDesktop(data) {
         row ? provenance(row) : null),
     ));
   });
-  host.replaceChildren(el("h3", { text: "Current desktop evidence" }),
+  host.replaceChildren(...(selector === "#desktop-results" ? [el("h3", { text: "Current desktop evidence" })] : []),
     el("p", { class: "section-lede", text: `Imported series: ${data.series}. Eligible measured invocations are separate from acceptance checks. A separate dark-startup failure remains visible even when a light-start measured invocation passed.` }),
     ...panels,
     el("h3", { text: "egui matched profile difference" }),
@@ -560,3 +561,4 @@ load().then((data) => {
 });
 // Fetch/render separately: optional fresh results never block the historical page.
 loadDesktop().then(renderDesktop).catch(() => {});
+loadDesktop(MATCHED_DESKTOP_PATH).then((data) => renderDesktop(data, "#desktop-results-2026-12-07")).catch(() => {});

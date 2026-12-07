@@ -171,6 +171,18 @@ function desktopFixture() {
     platforms: [{ id: "linux", name: "Linux", candidates: [{ framework: "egui", name: "egui / eframe", experiments: [] }] }] };
 }
 
+test("the matched series loads and renders independently of November", async () => {
+  const data = { ...desktopFixture(), series: "measurements/desktop-integrated-2026-12-07" };
+  const { scope, host } = rendererContext(data);
+  scope.fetch = async (url) => url === "data/desktop-results-2026-12-07.json"
+    ? { ok: true, json: async () => data } : { ok: false };
+  scope.document.querySelector = (selector) => selector === "#desktop-results-2026-12-07" ? host : null;
+  assert.equal(await vm.runInContext("loadDesktop()", scope), null);
+  await vm.runInContext('loadDesktop(MATCHED_DESKTOP_PATH).then((data) => renderDesktop(data, "#desktop-results-2026-12-07"))', scope);
+  assert.match(host.textContent, /desktop-integrated-2026-12-07/);
+  assert.match(host.textContent, /Not measured/);
+});
+
 test("overview labels GPUI as unmeasured in the historical series", () => {
   const features = JSON.parse(fs.readFileSync(path.join(__dirname, "../data/features.json"), "utf8"));
   const { scope, host } = rendererContext({ features, memory: { egui: { linux: { median: 45 } } } });

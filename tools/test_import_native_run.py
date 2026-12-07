@@ -121,6 +121,13 @@ class ImportNativeRunTests(unittest.TestCase):
         self.assertTrue(summary["follows_dark_mode"])
         self.assertEqual(summary["scope"], "primary")
 
+    def test_summary_rounds_the_full_precision_outcome_once(self):
+        primary = 203.0546875
+        self.save(self.outcome(primary=primary))
+        rows = self.rows()
+        self.assertEqual(rows[0]["primary_median_mib"], primary)
+        self.assertEqual(importer.aggregate(rows, {})[0]["primary_median_mib"], 203.05)
+
     def test_missing_historical_profile_is_not_relabelled_as_desktop(self):
         self.save(self.outcome(profile=None))
         row = self.rows()[0]
@@ -391,6 +398,19 @@ class ImportNativeRunTests(unittest.TestCase):
         self.assertEqual(report["pairs"][0]["primary_delta_mib"], 10)
         self.assertEqual(report["pairs"][0]["primary_delta_percent"], 10)
         self.assertEqual(report["summary"][0]["paired_repetitions"], 1)
+
+    def test_paired_summary_does_not_round_individual_differences(self):
+        delta1, delta2 = 1.234375, 1.2352294921875
+        self.save(self.outcome(primary=100 + delta1))
+        self.save(self.outcome("egui_reduced", "diagnostic-reduced", primary=100))
+        rows = self.rows()
+        rows.extend([
+            dict(row, repetition=2, primary_median_mib=100 + delta2 if row["framework"] == "egui" else 100)
+            for row in rows
+        ])
+        report = importer.paired_egui(rows)
+        self.assertEqual([pair["primary_delta_mib"] for pair in report["pairs"]], [delta1, delta2])
+        self.assertEqual(report["summary"][0]["primary_delta_median_mib"], 1.235)
 
     def test_reduced_name_with_wrong_profile_cannot_enter_either_summary(self):
         self.save(self.outcome("egui_reduced", "legacy-ui-only", primary=100))

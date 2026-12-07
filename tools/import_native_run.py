@@ -631,11 +631,12 @@ def rows_for(run_id: str, runner: str, repetition: int, source: Path):
             summary = data.get("summary", {})
             errors = metadata_errors + (measurement_evidence_errors(outcome, directory, phase, data) if measured else [])
 
-            def number(value, label, digits=3):
+            def number(value, label, legacy_digits=3):
                 if not finite(value) or value < 0:
                     errors.append(f"missing/invalid {label}")
                     return ""
-                return round(value, digits)
+                # UI-only archives without a profile keep their published precision.
+                return value if outcome.get("measurement_profile") else round(value, legacy_digits)
 
             row = dict(os=runner, framework=fw, phase=phase, repetition=repetition,
                        status=outcome.get("status", "missing"), cleanup=outcome.get("cleanup_status", ""), run_id=run_id,
@@ -758,9 +759,9 @@ def paired_egui(rows):
         pair.update(status="not_paired", desktop=desktop, reduced=reduced)
         if desktop and reduced and desktop["eligibility"] == "primary" and reduced["eligibility"] == "control":
             pair.update(status="paired",
-                        primary_delta_mib=round(desktop["primary_median_mib"] - reduced["primary_median_mib"], 3),
-                        rss_delta_mib=round(desktop["rss_median_mib"] - reduced["rss_median_mib"], 3),
-                        cpu_delta_percentage_points=round(desktop["cpu_percent_one_core"] - reduced["cpu_percent_one_core"], 6),
+                        primary_delta_mib=desktop["primary_median_mib"] - reduced["primary_median_mib"],
+                        rss_delta_mib=desktop["rss_median_mib"] - reduced["rss_median_mib"],
+                        cpu_delta_percentage_points=desktop["cpu_percent_one_core"] - reduced["cpu_percent_one_core"],
                         primary_delta_percent=round(100 * (desktop["primary_median_mib"] / reduced["primary_median_mib"] - 1), 2)
                         if reduced["primary_median_mib"] else None)
             if all(finite(row["executable_bytes"]) for row in (desktop, reduced)):
@@ -774,8 +775,8 @@ def paired_egui(rows):
         row = {field: group[0][field] for field in fields}
         row.update(paired_repetitions=len(group),
                    primary_delta_median_mib=round(statistics.median(p["primary_delta_mib"] for p in group), 3),
-                   primary_delta_min_mib=min(p["primary_delta_mib"] for p in group),
-                   primary_delta_max_mib=max(p["primary_delta_mib"] for p in group),
+                   primary_delta_min_mib=round(min(p["primary_delta_mib"] for p in group), 3),
+                   primary_delta_max_mib=round(max(p["primary_delta_mib"] for p in group), 3),
                    rss_delta_median_mib=round(statistics.median(p["rss_delta_mib"] for p in group), 3),
                    cpu_delta_median_percentage_points=round(statistics.median(p["cpu_delta_percentage_points"] for p in group), 6))
         summaries.append(row)

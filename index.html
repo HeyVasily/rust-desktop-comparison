@@ -36,6 +36,7 @@
     <div class="wrap">
       <ul>
         <li><a href="#desktop-results">Current results</a></li>
+        <li><a href="#desktop-matched">GPUI matched run</a></li>
         <li><a href="#desktop">Desktop baseline</a></li>
         <li><a href="#overview">Historical overview</a></li>
         <li><a href="#memory">Historical memory</a></li>
@@ -68,6 +69,14 @@
       <p class="note" id="desktop-evidence"><strong>Read the current evidence:</strong> the <a href="https://github.com/HeyVasily/rust-desktop-comparison/blob/main/docs/desktop-results.md">results report</a> records outcomes and limitations; the <a href="https://github.com/HeyVasily/rust-desktop-comparison/blob/main/docs/desktop-integration.md">profile specification</a> explains enabled features and acceptance gates. Each current row keeps its run, source commit, image, build and sample count. Only compatible repetitions are combined. The historical series below is preserved, not relabeled as the cost of these updated binaries.</p>
       <div id="desktop-results" aria-live="polite">
         <p class="note desktop-fallback">Current desktop measurement tables load here. If they do not appear, open the <a href="https://github.com/HeyVasily/rust-desktop-comparison/blob/main/docs/desktop-results.md">desktop results report</a> for recorded outcomes and limitations. The historical figures below describe a different profile.</p>
+      </div>
+    </section>
+
+    <section id="desktop-matched" aria-labelledby="desktop-matched-title">
+      <h2 id="desktop-matched-title">egui · GTK · GPUI, matched run 2026-12-07</h2>
+      <p class="section-lede">This run compares egui, GTK and three GPUI builds. The macOS repetition-one rerun was still queued at publication. Slint, Qt Widgets and Tauri have results in the November desktop series above.</p>
+      <div id="desktop-results-2026-12-07" aria-live="polite">
+        <p class="note desktop-fallback">Matched-run tables load here. The <a href="https://github.com/HeyVasily/rust-desktop-comparison/blob/main/docs/desktop-results.md#matched-egui-gtk-and-gpui-run-2026-12-07">results report</a> also records the run.</p>
       </div>
     </section>
 

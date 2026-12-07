@@ -1,0 +1,10 @@
+
+(gsd-xsettings:29378): dbind-WARNING **: 15:52:01.344: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+
+(gsd-xsettings:29378): xsettings-plugin-WARNING **: 15:52:01.348: Failed to get current display configuration state: GDBus.Error:org.freedesktop.DBus.Error.NameHasNoOwner: Name "org.gnome.Mutter.DisplayConfig" does not exist
+
+(gsd-xsettings:29378): xsettings-plugin-WARNING **: 15:52:01.352: Unable to register client: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.gnome.SessionManager was not provided by any .service files
+
+(gsd-xsettings:29378): accountsservice-WARNING **: 15:52:01.353: ActUserManager: user (null) has no username (uid: -1)
+
+(gsd-xsettings:29378): accountsservice-CRITICAL **: 15:52:01.353: act_user_set_input_sources: assertion 'ACCOUNTS_IS_USER (user->accounts_proxy)' failed

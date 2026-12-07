@@ -35,6 +35,10 @@ class SiteVisualSmokeTests(unittest.TestCase):
         self.assertEqual(smoke.inspect_dom(self.html(3), True)["status"], "passed")
         self.assertEqual(smoke.inspect_dom(self.html(2), True)["status"], "failed")
 
+    def test_two_datasets_require_six_os_tables(self):
+        self.assertEqual(smoke.inspect_dom(self.html(6), True, matched_present=True)["status"], "passed")
+        self.assertEqual(smoke.inspect_dom(self.html(3), True, matched_present=True)["status"], "failed")
+
     def test_historical_loader_failure_is_not_a_pass(self):
         self.assertEqual(smoke.inspect_dom(self.html(cards=0), False)["status"], "failed")
         self.assertEqual(smoke.inspect_dom(self.html() + '<p class="error">Failed</p>', False)["status"], "failed")

@@ -32,7 +32,7 @@ def capture_fragment(dataset_present):
     return "#desktop-results" if dataset_present else "#desktop"
 
 
-def inspect_dom(html, dataset_present, expected_cards=5):
+def inspect_dom(html, dataset_present, expected_cards=5, matched_present=False):
     class Counts(HTMLParser):
         cards = tables = errors = 0
 
@@ -47,8 +47,11 @@ def inspect_dom(html, dataset_present, expected_cards=5):
     checks = dict(historical_cards=counts.cards, desktop_tables=counts.tables,
                   rendered_error_elements=counts.errors,
                   desktop_table_assertion="required" if dataset_present else "skipped: desktop-results.json is absent")
+    expected_tables = 3 * (dataset_present + matched_present)
+    if matched_present:
+        checks["desktop_table_assertion"] = "required for every published desktop dataset"
     checks["status"] = "passed" if counts.cards == expected_cards and not counts.errors \
-        and (not dataset_present or counts.tables == 3) else "failed"
+        and counts.tables == expected_tables else "failed"
     return checks
 
 
@@ -102,6 +105,7 @@ def main():
     output = args.output.resolve()
     output.mkdir(parents=True, exist_ok=True)
     dataset_present = (ROOT / "data/desktop-results.json").is_file()
+    matched_present = (ROOT / "data/desktop-results-2026-12-07.json").is_file()
     report = dict(schema_version=1, status="failed", dataset_present=dataset_present,
                   target_fragment=capture_fragment(dataset_present),
                   scope="actual imported desktop evidence" if dataset_present else "baseline only; current-results table assertion skipped",
@@ -135,7 +139,8 @@ def main():
                 with tempfile.TemporaryDirectory(prefix="site-chrome-") as profile:
                     run_chrome(binary, profile, ["--dump-dom", url], output, "rendered-dom",
                                dbus_session=dbus_session, invocations=report["browser_invocations"])
-                    report["dom"] = inspect_dom((output / "rendered-dom.html").read_text(encoding="utf-8"), dataset_present, expected_cards)
+                    report["dom"] = inspect_dom((output / "rendered-dom.html").read_text(encoding="utf-8"),
+                                                dataset_present, expected_cards, matched_present)
                     report["screenshots"] = []
                     for name, width, height in (("desktop", 1440, 2400), ("narrow", 560, 2400)):
                         capture = output / f"{name}.png"

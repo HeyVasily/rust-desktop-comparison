@@ -1,0 +1,8 @@
+[
+  "egui",
+  "egui_reduced",
+  "gtk",
+  "gpui",
+  "gpui_bare",
+  "gpui_fast"
+]

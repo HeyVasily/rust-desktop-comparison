@@ -114,4 +114,33 @@ trip and Ctrl/Cmd+F focus. [Desktop acceptance](desktop-integration.md)
 
 ## Results
 
-CI results will be added after the comparison run.
+[Run 47847919240](https://github.com/HeyVasily/rust-desktop-comparison/actions/runs/47847919240)
+measured all GPUI variants on the same runner images and repetitions as egui
+and GTK. The [matched results](desktop-results.md#matched-egui-gtk-and-gpui-run-2026-12-07)
+give the per-candidate memory, CPU, executable size, and observed renderer.
+Linux and Windows contribute three repetitions each. macOS contributes two
+because r1 had no artifact at publication. GTK failed macOS live-theme
+acceptance and has no eligible memory sample on that OS.
+
+The table gives the median and range of within-repetition memory differences.
+The component comparison includes the fixture's choice of widgets and list
+implementation. The fast comparison uses the same component application source
+with the fork and its dependency stack.
+
+| Runner metric | Paired n | GPUI − GPUI bare, MiB | GPUI fast − GPUI, MiB |
+| --- | ---: | ---: | ---: |
+| Linux PSS | 3 | +20.45 [+20.16 to +26.25] | +11.89 [+10.50 to +11.99] |
+| Windows private working set | 3 | +7.84 [+7.15 to +8.79] | +13.16 [+13.03 to +15.73] |
+| macOS physical footprint | 2 | −0.51 [−2.89 to +1.87] | +4.60 [+3.28 to +5.92] |
+
+GPUI fast used more idle memory in each matched repetition. The component
+fixture used more memory than the bare fixture in every Linux and Windows pair.
+The two macOS component differences had opposite signs.
+[Per-repetition data](../measurements/desktop-integrated-2026-12-07/runs.csv)
+
+On Linux, visible idle CPU medians for the GPUI variants spanned about
+0.26–0.30% of one logical core. Over roughly two minutes per repetition they
+accrued 0.25–0.49 CPU-seconds while visible and 0.00–0.02 when minimized.
+Visible egui accrued 0.01–0.02 CPU-seconds and GTK accrued 0.00. These
+per-process totals lack the thread and frame traces needed to identify the
+cause. [Linux results](desktop-results.md#linux-ubuntu-2404-image-20261129291)
