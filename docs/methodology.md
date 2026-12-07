@@ -10,7 +10,7 @@ and [native runner procedure](github-runners.md).
 
 ## Current desktop measurement contract
 
-All five applications show the same synthetic ten-yard, 100-project interface,
+All applications show the same synthetic ten-yard, 100-project interface,
 with selection, scrolling, an editable filter and an in-memory Refresh counter.
 There is no backend, disk inventory or periodic data refresh. The intended
 window is 960×640 logical pixels; Linux/Windows probes also verify the requested
@@ -23,6 +23,7 @@ The primary build must include normal desktop text and appearance integration:
 | --- | --- | --- |
 | egui | eframe `desktop` default: OS clipboard, link opening, system-font fallback, AccessKit, existing renderers/backends, Linux Settings portal observer | Its former explicit feature list disabled OS clipboard, links and system fonts; a lockfile entry alone does not prove an enabled feature |
 | GTK | GTK4 + libadwaita, initialized with system-following StyleManager | Native libadwaita is a real dependency; this is not the historical bare-GTK build |
+| [GPUI](gpui.md) | gpui-pre 0.3.16 + gpui-component 0.13.0: system clipboard, editable component input, appearance observer and native backends | Measure both crates and the selected platform renderer in the app process |
 | Slint | Existing winit/software widget setup and accessibility integration | Keep these enabled; validate the actual widget/backend rather than infer behavior from the API |
 | Qt Widgets | Modern Qt with native platform integration; Linux uses Qt 6.8.3 and its matching GTK3 theme plugin; Windows uses the built-in Fusion style with the native platform palette; macOS retains its native style | GTK3 and QtDBus loaded in the Linux Qt process count toward memory; old Qt 6.4/generic-theme or Windows Vista-style measurements do not describe this setup |
 | Tauri | System webview with the application's light/dark CSS and normal editable control | Attribute webview helper processes; do not compare only the launcher process |
@@ -148,6 +149,12 @@ dependency count nor executable-size growth determines the resident-memory
 delta. Report what was measured without assuming either a large increase or a
 negligible one.
 
+`gpui_bare` uses the pinned core with a minimal application input. `gpui_fast`
+builds the same component app source on gpui-fast. Each variant exercises the
+same clipboard, appearance and focus checks before sampling. Compare the bare
+variant as a complete fixture implementation and the fork variant as a backend
+and dependency comparison. [GPUI variants](gpui.md#measurement-variants)
+
 ### Provenance and interpretation limits
 
 Retain source commit, Cargo.lock, target-specific enabled feature tree,
@@ -157,9 +164,11 @@ samples. Feature configuration, build success, API availability and behavioral
 acceptance are distinct claims. Historical rows missing modern profile/evidence
 fields stay historical; an importer must not upgrade them to desktop passes.
 
-The Linux CI display is **X11/Xvfb with software rendering (Mesa llvmpipe)**, not
-a real native-Wayland session or hardware-GPU benchmark. The pinned/profile
-changes do not make old software-rendered data representative of a laptop GPU.
+The Linux CI display is **X11/Xvfb with software rendering**. The OpenGL path
+uses Mesa llvmpipe. The GPUI wgpu/Vulkan path can use Mesa lavapipe. Record the
+backend and any adapter information exposed by the app. On macOS, all three
+GPUI variants report `renderer=Metal adapter=unavailable` because both pinned
+macOS backends return `None` from `gpu_specs()`. [Hosted renderers](gpui.md#rendering-on-hosted-runners)
 The [historical X11/Wayland series](linux-display-comparison.md) and
 [GTK renderer experiment](gtk-memory-investigation.md) remain separate datasets.
 Startup latency, interactive frame rate, full IME/font/screen-reader behavior,

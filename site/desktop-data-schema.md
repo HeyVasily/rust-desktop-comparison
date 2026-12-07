@@ -32,7 +32,7 @@ historical results are not promoted to current primary measurements.
 | `limitations` | Array of plain-text interpretation limits |
 | `platforms` | Linux, Windows and macOS entries, even when no result exists |
 | `platforms[].id`, `.name` | Stable OS identifier and display name |
-| `platforms[].candidates` | All five expected desktop candidates |
+| `platforms[].candidates` | All eight expected desktop candidates on each OS, in order: `egui`, `gtk`, `gpui`, `gpui_bare`, `gpui_fast`, `slint`, `qt`, `tauri` |
 | `candidates[].framework`, `.name` | Importer framework ID and current-profile display name |
 | `candidates[].experiments` | One entry per exact runner/run/source/build/image identity; empty means missing evidence |
 | `experiments[].identity` | `os`, `run_id`, `source_commit`, `source_hash`, `source_manifest_sha256`, `build_inputs_sha256`, `image_version` |

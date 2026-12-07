@@ -201,9 +201,10 @@ function renderOverview({ features, memory }) {
     best[os] = Math.min(...features.frameworks.map((fw) => memory[fw.id]?.[os]?.median ?? Infinity));
   }
   const cards = features.frameworks.map((fw) => {
+    const hasHistory = OS_ORDER.some((os) => memory[fw.id]?.[os]);
     const paletteLevel = palettes?.support[fw.id]?.level ?? "unknown";
     const paletteLabel = paletteLevel === "yes" ? "Supported" : features.levels[paletteLevel].label;
-    const strip = el("div", { class: "mem-strip", "aria-label": "Historical UI-only idle memory in MiB" },
+    const strip = hasHistory ? el("div", { class: "mem-strip", "aria-label": "Historical UI-only idle memory in MiB" },
       OS_ORDER.map((os) => {
         const m = memory[fw.id]?.[os];
         const value = m ? fmt(m.median) : "—";
@@ -212,24 +213,27 @@ function renderOverview({ features, memory }) {
           el("span", { text: isBest ? `${OS_NAME[os]} · lowest` : OS_NAME[os] }),
           el("b", { text: value }), el("small", { text: " MiB" }),
         );
-      }));
+      })) : null;
     return el("article", { class: "card fw" },
-      el("header", {}, el("h3", { text: fw.name }), el("span", { class: "ver", title: "Versions in the historical matrix", text: fw.version })),
+      el("header", {}, el("h3", { text: fw.name }), el("span", { class: "ver",
+        title: hasHistory ? "Versions in the historical matrix" : "Current example versions", text: fw.version })),
       el("p", { class: "model", text: fw.model }),
-      el("p", { class: "profile-label", text: "Historical UI-only profile · 2026-11-09" }),
+      el("p", { class: "profile-label", text: hasHistory ? "Historical UI-only profile · 2026-11-09" : "Unmeasured in the historical UI-only series" }),
       strip,
       el("dl", {},
         el("dt", { text: "Language" }), el("dd", { text: fw.language }),
         el("dt", { text: "Licence" }), el("dd", { text: fw.license }),
         fw.desktop_profile ? el("dt", { text: "Default build" }) : null,
         fw.desktop_profile ? el("dd", { text: fw.desktop_profile }) : null,
-        el("dt", { text: "Executable (old)" }), el("dd", { text: OS_ORDER.map((os) => {
+        hasHistory ? el("dt", { text: "Executable (old)" }) : null,
+        hasHistory ? el("dd", { text: OS_ORDER.map((os) => {
           const b = memory[fw.id]?.[os]?.bytes;
           return b ? `${fmtSize(b)} ${OS_NAME[os]}` : null;
-        }).filter(Boolean).join(" · ") }),
+        }).filter(Boolean).join(" · ") }) : null,
         el("dt", { text: "Light/dark palette" }), el("dd", { text: paletteLabel }),
-        el("dt", { text: "Startup test (old)" }), el("dd", { text: OS_ORDER.map((os) =>
-          `${OS_NAME[os]} ${startupLabel(memory[fw.id]?.[os]?.dark)}`).join(" · ") }),
+        hasHistory ? el("dt", { text: "Startup test (old)" }) : null,
+        hasHistory ? el("dd", { text: OS_ORDER.map((os) =>
+          `${OS_NAME[os]} ${startupLabel(memory[fw.id]?.[os]?.dark)}`).join(" · ") }) : null,
       ),
       el("ul", { class: "pros", "aria-label": "Strengths" }, fw.strengths.map((s) => el("li", { text: s }))),
       el("ul", { class: "cons", "aria-label": "Limits" }, fw.limits.map((s) => el("li", { text: s }))),

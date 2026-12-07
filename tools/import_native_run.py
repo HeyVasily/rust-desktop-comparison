@@ -36,7 +36,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(os.environ.get("IMPORT_ROOT", Path(__file__).resolve().parent.parent))
-FRAMEWORKS = ("egui", "gtk", "slint", "qt", "tauri", "egui_reduced")
+FRAMEWORKS = ("egui", "gtk", "gpui", "gpui_bare", "gpui_fast", "slint", "qt", "tauri", "egui_reduced")
 OUTLIER_FRACTION = 0.10
 BUILD_SUFFIXES = {".txt", ".json", ".log", ".lock", ".toml", ".rs", ".slint", ".h",
                   ".c", ".cpp", ".sha256", ".md", ".yaml", ".yml", ".py", ".js", ".css", ".html", ".csv"}
@@ -702,7 +702,8 @@ def aggregate(rows, dark, *, controls=False):
         if (row["framework"] == "egui_reduced") == controls:
             groups.setdefault(key, []).append(row)
     out = []
-    for _, group in sorted(groups.items()):
+    for _, group in sorted(groups.items(), key=lambda item: (
+            item[0][0], FRAMEWORKS.index(item[0][1]), item[0][2:])):
         accepted = ("control",) if controls else ("primary", "historical")
         passed = [r for r in group if r["eligibility"] in accepted]
         if not passed:

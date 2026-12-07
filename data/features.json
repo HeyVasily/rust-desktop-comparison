@@ -1,6 +1,6 @@
 {
   "checked": "2026-11-09",
-  "about": "Framework capabilities, enabled example integrations and observed test outcomes are different kinds of evidence. 'docs' cells cite upstream documentation or release notes; 'repo' cells cite this repository's source, feature configuration, captures or checks. A Cargo.lock entry alone does not prove a feature was enabled. The historical UI-only series tested system-theme startup by relaunching an example after changing the OS setting; it did not test live theme changes or external clipboard interoperability. Its Linux jobs used GTK 4.14 and Qt 6.4. The current desktop profile and its acceptance/footprint evidence are described in docs/desktop-integration.md. Optional tray, badge, shortcut and single-instance checks remain a separate build and dataset (docs/shell-integration.md); their cost is not included in the historical idle figures.",
+  "about": "Framework capabilities, enabled example integrations and observed test outcomes are different kinds of evidence. 'docs' cells cite upstream documentation or release notes; 'repo' cells cite this repository's source, feature configuration, captures or checks. A Cargo.lock entry alone does not prove a feature was enabled. The historical UI-only series tested system-theme startup by relaunching an example after changing the OS setting; it did not test live theme changes or external clipboard interoperability. Its Linux jobs used GTK 4.14 and Qt 6.4. The current desktop profile and its acceptance/footprint evidence are described in docs/desktop-integration.md. Optional tray, badge, shortcut and single-instance checks remain a separate build and dataset (docs/shell-integration.md); their cost is not included in the historical idle figures. GPUI capabilities were checked against the pinned releases on 2026-12-07.",
   "levels": {
     "yes": {
       "label": "Built in",
@@ -86,6 +86,27 @@
         "System-theme following depends on the GTK version and application integration",
         "Windows/macOS screen-reader backend is new and opt-in",
         "No tray icon API; runtime must be bundled on Windows/macOS"
+      ]
+    },
+    {
+      "id": "gpui",
+      "name": "GPUI",
+      "desktop_profile": "gpui-pre + gpui-component with system appearance and clipboard",
+      "version": "gpui-pre 0.3.16 + gpui-component 0.13.0",
+      "language": "Rust",
+      "model": "Retained entities and declarative Rust element trees rebuilt for rendering",
+      "license": "Apache-2.0",
+      "source": "examples/gpui/src/main.rs",
+      "home": "https://docs.rs/crate/gpui-pre/0.3.16/source/README.md",
+      "strengths": [
+        "Custom GPU-rendered layouts and virtual lists",
+        "AccessKit bridge and native clipboard, IME and file dialogs",
+        "Native X11 and Wayland backends on Linux"
+      ],
+      "limits": [
+        "Pre-1.0 APIs may change between weekly snapshots",
+        "Editable widgets come from gpui-component or application code",
+        "Tray integration requires application or dependency code"
       ]
     },
     {
@@ -175,6 +196,12 @@
               "evidence": "repo",
               "source": "docs/full-native-results.md#interfaces-captured-during-measurement"
             },
+            "gpui": {
+              "level": "no",
+              "note": "GPUI draws its own elements. gpui-component supplies its own styled controls.",
+              "evidence": "docs",
+              "source": "https://docs.rs/crate/gpui-component/0.13.0/source/README.md"
+            },
             "slint": {
               "level": "partial",
               "note": "Built-in styles imitate Fluent, Cupertino and Material; the native style renders through Qt when the Qt backend is used. Controls are drawn by Slint.",
@@ -216,6 +243,12 @@
               "note": "GTK themes can supply a dark variant. GTK 4.20 deprecates gtk-application-prefer-dark-theme in favor of CssProvider properties; libadwaita has a StyleManager. A plain GTK app still needs the appropriate system-preference integration.",
               "evidence": "docs",
               "source": "https://docs.gtk.org/gtk4/property.Settings.gtk-application-prefer-dark-theme.html"
+            },
+            "gpui": {
+              "level": "yes",
+              "note": "gpui-component provides light and dark themes. GPUI exposes current window appearance and change observers for system following.",
+              "evidence": "docs",
+              "source": "https://docs.rs/crate/gpui-component/0.13.0/source/src/theme/mod.rs"
             },
             "slint": {
               "level": "yes",
@@ -264,6 +297,12 @@
               "evidence": "repo",
               "source": "docs/full-native-results.md#system-dark-mode"
             },
+            "gpui": {
+              "level": "unknown",
+              "note": "GPUI was added after the 2026-11-09 startup test.",
+              "evidence": "repo",
+              "source": "docs/full-native-results.md#system-dark-mode"
+            },
             "slint": {
               "level": "pass",
               "note": "The std-widgets style switched to dark on Windows, macOS and Linux (portal).",
@@ -306,6 +345,12 @@
               "evidence": "docs",
               "source": "https://docs.gtk.org/gtk4/running.html"
             },
+            "gpui": {
+              "level": "yes",
+              "note": "gpui-pre-platform can compile both native Linux backends. Runtime coverage depends on the display session.",
+              "evidence": "docs",
+              "source": "https://docs.rs/crate/gpui-pre-platform/0.3.16/source/Cargo.toml"
+            },
             "slint": {
               "level": "yes",
               "note": "Through winit, plus a LinuxKMS backend without a compositor.",
@@ -347,6 +392,17 @@
               "note": "No API; GTK draws an opaque surface. Linux blur is up to the compositor.",
               "evidence": "docs",
               "source": "https://docs.gtk.org/gtk4/"
+            },
+            "gpui": {
+              "level": "partial",
+              "os": {
+                "windows": "yes",
+                "macos": "yes",
+                "linux": "partial"
+              },
+              "note": "Windows 11 exposes Mica and Mica Alt. macOS maps Blurred to NSVisualEffectView. Linux offers compositor-dependent transparency and blur with different protocols.",
+              "evidence": "docs",
+              "source": "https://docs.rs/crate/gpui-pre/0.3.16/source/src/platform.rs"
             },
             "slint": {
               "level": "crate",
@@ -401,6 +457,12 @@
               "evidence": "docs",
               "source": "https://docs.gtk.org/gdk4/class.Clipboard.html"
             },
+            "gpui": {
+              "level": "yes",
+              "note": "GPUI App exposes OS text clipboard read/write. gpui-component Input uses the platform clipboard.",
+              "evidence": "docs",
+              "source": "https://docs.rs/crate/gpui-pre/0.3.16/source/src/app.rs"
+            },
             "slint": {
               "level": "yes",
               "note": "TextInput exposes cut/copy/paste, used by LineEdit. The selected backend implements access to the system clipboard; an external Unicode round-trip must still pass for the deployed backend.",
@@ -443,6 +505,17 @@
               "evidence": "docs",
               "source": "https://blog.gtk.org/2025/05/12/an-accessibility-update/"
             },
+            "gpui": {
+              "level": "yes",
+              "os": {
+                "windows": "yes",
+                "macos": "yes",
+                "linux": "yes"
+              },
+              "note": "The pinned Windows, macOS, Wayland and X11 backends create AccessKit adapters and publish tree updates. Fixture screen-reader behavior is not verified.",
+              "evidence": "repo",
+              "source": "docs/gpui.md#ime-and-accessibility-backends"
+            },
             "slint": {
               "level": "yes",
               "note": "The example enables Slint's accessibility feature and platform adapters. Complete reader workflows and application semantics remain outside this comparison's acceptance coverage.",
@@ -480,6 +553,17 @@
               "evidence": "docs",
               "source": "https://docs.gtk.org/gtk4/class.IMContext.html"
             },
+            "gpui": {
+              "level": "yes",
+              "os": {
+                "windows": "yes",
+                "macos": "yes",
+                "linux": "yes"
+              },
+              "note": "The pinned backends handle composition through Win32 IME, AppKit text input, Wayland text-input-v3 and X11 XIM. Wayland requires the compositor to offer the protocol.",
+              "evidence": "repo",
+              "source": "docs/gpui.md#ime-and-accessibility-backends"
+            },
             "slint": {
               "level": "yes",
               "note": "IME events through winit.",
@@ -516,6 +600,12 @@
               "note": "Pango shaping and bidi; widgets mirror with the text direction.",
               "evidence": "docs",
               "source": "https://docs.gtk.org/gtk4/method.Widget.set_direction.html"
+            },
+            "gpui": {
+              "level": "partial",
+              "note": "gpui-component Input has RTL layout handling. Complete mixed-direction editing, shaping and mirroring across platforms are not verified.",
+              "evidence": "docs",
+              "source": "https://docs.rs/crate/gpui-component/0.13.0/source/src/input/input.rs"
             },
             "slint": {
               "level": "partial",
@@ -565,6 +655,17 @@
               "evidence": "docs",
               "source": "https://docs.gtk.org/gtk4/method.Application.set_menubar.html"
             },
+            "gpui": {
+              "level": "partial",
+              "os": {
+                "windows": "partial",
+                "macos": "yes",
+                "linux": "partial"
+              },
+              "note": "macOS installs an AppKit global menu bar. Windows and Linux expose the menu model for app-drawn menus.",
+              "evidence": "docs",
+              "source": "https://docs.rs/crate/gpui-pre-macos/0.3.16/source/src/platform.rs"
+            },
             "slint": {
               "level": "yes",
               "os": {
@@ -607,6 +708,12 @@
               "evidence": "repo",
               "source": "docs/shell-integration.md"
             },
+            "gpui": {
+              "level": "crate",
+              "note": "GPUI has no built-in status icon API. The tray-icon crate exposes one independently of the toolkit. GPUI integration is not verified.",
+              "evidence": "docs",
+              "source": "https://docs.rs/tray-icon/"
+            },
             "slint": {
               "level": "yes",
               "note": "SystemTrayIcon since 1.17; worked on all three runners. Linux uses StatusNotifierItem; plain X11 trays are not supported.",
@@ -643,6 +750,12 @@
               "note": "GtkFileDialog uses Win32/macOS dialogs and the XDG portal.",
               "evidence": "docs",
               "source": "https://docs.gtk.org/gtk4/class.FileDialog.html"
+            },
+            "gpui": {
+              "level": "yes",
+              "note": "Core open/save prompts use native Windows and macOS dialogs and the Linux desktop portal.",
+              "evidence": "docs",
+              "source": "https://docs.rs/crate/gpui-pre/0.3.16/source/src/app.rs"
             },
             "slint": {
               "level": "crate",
@@ -686,6 +799,12 @@
               "evidence": "docs",
               "source": "https://docs.gtk.org/gio/class.Notification.html"
             },
+            "gpui": {
+              "level": "yes",
+              "note": "Core notification APIs route to the platform notification service. Windows and macOS require appropriate app identity and OS setup.",
+              "evidence": "docs",
+              "source": "https://docs.rs/crate/gpui-pre/0.3.16/source/src/app.rs"
+            },
             "slint": {
               "level": "crate",
               "note": "Not built in.",
@@ -722,6 +841,17 @@
               "note": "GtkDragSource and GtkDropTarget.",
               "evidence": "docs",
               "source": "https://docs.gtk.org/gtk4/drag-and-drop.html"
+            },
+            "gpui": {
+              "level": "partial",
+              "os": {
+                "windows": "partial",
+                "macos": "yes",
+                "linux": "partial"
+              },
+              "note": "Receives external file drops on all three systems. Outbound file drags are implemented on macOS and Wayland. Windows and X11 provide incoming file drops only.",
+              "evidence": "docs",
+              "source": "https://docs.rs/crate/gpui-pre/0.3.16/source/src/window.rs"
             },
             "slint": {
               "level": "partial",
@@ -760,6 +890,12 @@
               "evidence": "docs",
               "source": "https://docs.gtk.org/gtk4/class.Window.html"
             },
+            "gpui": {
+              "level": "yes",
+              "note": "App::open_window creates additional native top-level windows.",
+              "evidence": "docs",
+              "source": "https://docs.rs/crate/gpui-pre/0.3.16/source/src/app.rs"
+            },
             "slint": {
               "level": "yes",
               "note": "Each component with a Window root can be shown separately.",
@@ -796,6 +932,12 @@
               "note": "keyring or oo7 (Secret Service; libsecret's protocol).",
               "evidence": "docs",
               "source": "https://docs.rs/keyring/latest/keyring/"
+            },
+            "gpui": {
+              "level": "yes",
+              "note": "App credential APIs use Windows Credential Manager, macOS Keychain and Linux Secret Service through oo7.",
+              "evidence": "docs",
+              "source": "https://docs.rs/crate/gpui-pre/0.3.16/source/src/app.rs"
             },
             "slint": {
               "level": "crate",
@@ -839,6 +981,12 @@
               "note": "No GTK API. On Linux, docks such as Dash to Dock and KDE Plasma read the com.canonical.Unity.LauncherEntry D-Bus signal, which gio can emit; Windows and macOS need native calls.",
               "evidence": "docs",
               "source": "https://wiki.ubuntu.com/Unity/LauncherAPI"
+            },
+            "gpui": {
+              "level": "unknown",
+              "note": "App icon badge support is not verified for this GPUI profile.",
+              "evidence": "docs",
+              "source": "https://docs.rs/crate/gpui-pre/0.3.16/source/src/platform.rs"
             },
             "slint": {
               "level": "manual",
@@ -887,6 +1035,12 @@
               "evidence": "docs",
               "source": "https://wiki.ubuntu.com/Unity/LauncherAPI"
             },
+            "gpui": {
+              "level": "unknown",
+              "note": "App icon progress support is not verified for this GPUI profile.",
+              "evidence": "docs",
+              "source": "https://docs.rs/crate/gpui-pre/0.3.16/source/src/platform.rs"
+            },
             "slint": {
               "level": "manual",
               "note": "No Slint API; native code through the winit window handle.",
@@ -934,6 +1088,17 @@
               "evidence": "repo",
               "source": "docs/shell-integration.md"
             },
+            "gpui": {
+              "level": "partial",
+              "os": {
+                "windows": "yes",
+                "macos": "yes",
+                "linux": "partial"
+              },
+              "note": "Window::request_attention flashes the Windows taskbar, requests macOS attention and sets X11 urgency. The Wayland hook is a no-op.",
+              "evidence": "docs",
+              "source": "https://docs.rs/crate/gpui-pre/0.3.16/source/src/window.rs"
+            },
             "slint": {
               "level": "partial",
               "note": "No Slint property; winit's request_user_attention through the unstable winit accessor (unstable-winit-030). Tested: Windows flash and X11 urgency hint observed.",
@@ -975,6 +1140,17 @@
               "note": "No GTK 4 API. Linux .desktop Actions are static packaging.",
               "evidence": "docs",
               "source": "https://specifications.freedesktop.org/desktop-entry-spec/latest/extra-actions.html"
+            },
+            "gpui": {
+              "level": "partial",
+              "os": {
+                "windows": "yes",
+                "macos": "yes",
+                "linux": "no"
+              },
+              "note": "App::set_dock_menu maps to the macOS Dock menu and Windows Jump List. Linux leaves this hook unimplemented.",
+              "evidence": "docs",
+              "source": "https://docs.rs/crate/gpui-pre/0.3.16/source/src/app.rs"
             },
             "slint": {
               "level": "manual",
@@ -1023,6 +1199,17 @@
               "evidence": "docs",
               "source": "https://developer.apple.com/documentation/bundleresources/information-property-list/lsuielement"
             },
+            "gpui": {
+              "level": "partial",
+              "os": {
+                "windows": "unknown",
+                "macos": "yes",
+                "linux": "unknown"
+              },
+              "note": "The macOS backend supports the accessory activation policy to hide the Dock icon. Equivalent Windows and Linux configurations are not verified.",
+              "evidence": "docs",
+              "source": "https://docs.rs/crate/gpui-pre-macos/0.3.16/source/src/platform.rs"
+            },
             "slint": {
               "level": "partial",
               "os": {
@@ -1070,6 +1257,12 @@
               "note": "tray-icon with the ksni backend: clicks arrived on Windows and Linux; macOS not tested. GTK 3-based AppIndicator libraries cannot load into a GTK 4 process.",
               "evidence": "repo",
               "source": "docs/shell-integration.md"
+            },
+            "gpui": {
+              "level": "crate",
+              "note": "The separate tray-icon crate exposes tray events with platform-specific coverage. GPUI integration is not verified.",
+              "evidence": "docs",
+              "source": "https://docs.rs/tray-icon/"
             },
             "slint": {
               "level": "partial",
@@ -1128,6 +1321,12 @@
               "evidence": "repo",
               "source": "docs/shell-integration.md"
             },
+            "gpui": {
+              "level": "unknown",
+              "note": "System-wide shortcut registration and delivery are not verified for this GPUI profile.",
+              "evidence": "docs",
+              "source": "https://docs.rs/crate/gpui-pre/0.3.16/source/src/platform.rs"
+            },
             "slint": {
               "level": "crate",
               "os": {
@@ -1180,6 +1379,12 @@
               "evidence": "docs",
               "source": "https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.Background.html"
             },
+            "gpui": {
+              "level": "unknown",
+              "note": "Login launch registration is not verified for this GPUI profile.",
+              "evidence": "docs",
+              "source": "https://docs.rs/crate/gpui-pre/0.3.16/source/src/platform.rs"
+            },
             "slint": {
               "level": "crate",
               "note": "auto-launch crate.",
@@ -1222,6 +1427,12 @@
               "evidence": "repo",
               "source": "docs/shell-integration.md"
             },
+            "gpui": {
+              "level": "unknown",
+              "note": "Second-launch argument forwarding is not verified for this GPUI profile.",
+              "evidence": "docs",
+              "source": "https://docs.rs/crate/gpui-pre/0.3.16/source/src/app.rs"
+            },
             "slint": {
               "level": "crate",
               "note": "Not built in; the single-instance crate made a second launch exit on all three runners.",
@@ -1263,6 +1474,17 @@
               "note": "GApplication open signal with the HANDLES_OPEN flag; registration through the .desktop file on Linux. Not documented for macOS.",
               "evidence": "docs",
               "source": "https://docs.gtk.org/gio/class.Application.html"
+            },
+            "gpui": {
+              "level": "partial",
+              "os": {
+                "windows": "unknown",
+                "macos": "partial",
+                "linux": "unknown"
+              },
+              "note": "macOS can register a URL scheme for an installed app bundle and receive URLs. Windows and Linux leave the registration hook unimplemented. File association handling is not verified.",
+              "evidence": "docs",
+              "source": "https://docs.rs/crate/gpui-pre-macos/0.3.16/source/src/platform.rs"
             },
             "slint": {
               "level": "manual",
@@ -1317,6 +1539,12 @@
               "evidence": "repo",
               "source": "measurements/native-42420765503/windows-2022/build/windows-gtk-runtime.json"
             },
+            "gpui": {
+              "level": "unknown",
+              "note": "Official installer and update tooling for standalone GPUI apps is not verified.",
+              "evidence": "docs",
+              "source": "https://docs.rs/crate/gpui-pre/0.3.16/source/README.md"
+            },
             "slint": {
               "level": "crate",
               "note": "General Rust packagers.",
@@ -1351,6 +1579,10 @@
               "text": "Desktop only",
               "source": "https://www.gtk.org/"
             },
+            "gpui": {
+              "text": "Web (WebAssembly), iOS and FreeBSD backends",
+              "source": "https://docs.rs/crate/gpui-pre-platform/0.3.16/source/Cargo.toml"
+            },
             "slint": {
               "text": "Embedded MCUs, Linux KMS, Android, WebAssembly",
               "source": "https://slint.dev/"
@@ -1379,6 +1611,10 @@
               "text": "gtk4-rs bindings (measured here)",
               "source": "https://gtk-rs.org/"
             },
+            "gpui": {
+              "text": "Native Rust",
+              "source": "https://docs.rs/crate/gpui-pre/0.3.16/source/README.md"
+            },
             "slint": {
               "text": "Native Rust + .slint markup",
               "source": "https://docs.rs/slint"
@@ -1406,6 +1642,10 @@
             "gtk": {
               "text": "LGPL-2.1-or-later",
               "source": "https://www.gtk.org/"
+            },
+            "gpui": {
+              "text": "Apache-2.0",
+              "source": "https://docs.rs/crate/gpui-pre/0.3.16/source/Cargo.toml"
             },
             "slint": {
               "text": "GPL-3.0, royalty-free or commercial",

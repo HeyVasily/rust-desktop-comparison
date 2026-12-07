@@ -32,6 +32,19 @@ class CandidateSelectionTests(unittest.TestCase):
         self.assertEqual(paths["qt"], self.target / "qt/Release/veranda-qt-comparison.exe")
         self.assertEqual(paths["egui"], self.target / "release/veranda-egui-comparison.exe")
 
+    def test_gpui_variants_have_distinct_titles_and_release_executables(self):
+        names = ["gpui", "gpui_bare", "gpui_fast"]
+        expected = [("gpui", "GPUI"), ("gpui-bare", "GPUI bare"), ("gpui-fast", "GPUI fast")]
+        for windows, suffix in ((False, ""), (True, ".exe")):
+            with self.subTest(windows=windows):
+                selected = runner.selected_candidates(names, self.target, windows=windows)
+                self.assertEqual(selected, [
+                    (name, f"Veranda {title} comparison",
+                     self.target / "release" / f"veranda-{binary}-comparison{suffix}")
+                    for name, (binary, title) in zip(names, expected)
+                ])
+        self.assertEqual(list(runner.NAMES), ["egui", "gtk", *names, "slint", "qt", "tauri"])
+
     def test_control_is_adjacent_and_alternates_order_without_replacing_primary(self):
         for repetition, expected in ((1, ["egui_reduced", "egui", "gtk"]),
                                      (2, ["egui", "egui_reduced", "gtk"]),

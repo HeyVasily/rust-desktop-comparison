@@ -171,6 +171,17 @@ function desktopFixture() {
     platforms: [{ id: "linux", name: "Linux", candidates: [{ framework: "egui", name: "egui / eframe", experiments: [] }] }] };
 }
 
+test("overview labels GPUI as unmeasured in the historical series", () => {
+  const features = JSON.parse(fs.readFileSync(path.join(__dirname, "../data/features.json"), "utf8"));
+  const { scope, host } = rendererContext({ features, memory: { egui: { linux: { median: 45 } } } });
+  vm.runInContext("renderOverview(data)", scope);
+  const [gpui] = host.children.filter((card) => card.children[0].textContent.startsWith("GPUI"));
+  assert.match(gpui.textContent, /Unmeasured in the historical UI-only series/);
+  assert.doesNotMatch(gpui.textContent, /2026-11-09|Executable \(old\)|Startup test \(old\)/);
+  assert.equal(gpui.children[0].children[1].attributes.title, "Current example versions");
+  assert.match(host.children[0].textContent, /Historical UI-only profile · 2026-11-09/);
+});
+
 test("renderer leaves static notice when optional data is absent", () => {
   const { scope, host } = rendererContext(null);
   vm.runInContext("renderDesktop(data)", scope);

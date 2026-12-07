@@ -18,8 +18,9 @@ import re
 
 ROOT = Path(__file__).resolve().parent.parent
 REPO = "https://github.com/HeyVasily/rust-desktop-comparison"
-FRAMEWORKS = {"egui": "egui / eframe", "gtk": "GTK4 + libadwaita", "slint": "Slint",
-              "qt": "Qt Widgets", "tauri": "Tauri"}
+FRAMEWORKS = {"egui": "egui / eframe", "gtk": "GTK4 + libadwaita",
+              "gpui": "GPUI + gpui-component", "gpui_bare": "GPUI bare", "gpui_fast": "GPUI fast",
+              "slint": "Slint", "qt": "Qt Widgets", "tauri": "Tauri"}
 PLATFORMS = {"linux": "Linux", "windows": "Windows", "macos": "macOS"}
 IDENTITY = ("os", "run_id", "source_commit", "source_hash", "source_manifest_sha256",
             "build_inputs_sha256", "image_version")

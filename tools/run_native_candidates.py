@@ -18,7 +18,7 @@ import psutil
 from desktop_probe import SystemTheme
 
 
-NAMES = ("egui", "gtk", "slint", "qt", "tauri")
+NAMES = ("egui", "gtk", "gpui", "gpui_bare", "gpui_fast", "slint", "qt", "tauri")
 
 
 def selected_candidates(selected, target, *, windows=False, reduced=False, repetition=1):
@@ -28,6 +28,9 @@ def selected_candidates(selected, target, *, windows=False, reduced=False, repet
     candidates = [
         ("egui", "Veranda egui comparison", target / "release" / ("veranda-egui-comparison" + extension)),
         ("gtk", "Veranda GTK comparison", (Path("target/msys2") if windows else target) / "release" / ("veranda-gtk-comparison" + extension)),
+        ("gpui", "Veranda GPUI comparison", target / "release" / ("veranda-gpui-comparison" + extension)),
+        ("gpui_bare", "Veranda GPUI bare comparison", target / "release" / ("veranda-gpui-bare-comparison" + extension)),
+        ("gpui_fast", "Veranda GPUI fast comparison", target / "release" / ("veranda-gpui-fast-comparison" + extension)),
         ("slint", "Veranda Slint comparison", target / "release" / ("veranda-slint-comparison" + extension)),
         ("qt", "Veranda Qt Widgets comparison", target / "qt" / ("Release" if windows else "") / ("veranda-qt-comparison" + extension)),
         ("tauri", "Veranda Tauri comparison", target / "release" / ("veranda-tauri-comparison" + extension)),
