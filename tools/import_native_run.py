@@ -33,13 +33,14 @@ import re
 import shutil
 import statistics
 import sys
+from tempfile import TemporaryDirectory
 from pathlib import Path
 
 ROOT = Path(os.environ.get("IMPORT_ROOT", Path(__file__).resolve().parent.parent))
 FRAMEWORKS = ("egui", "gtk", "gpui", "gpui_bare", "gpui_fast", "slint", "qt", "tauri", "egui_reduced")
 OUTLIER_FRACTION = 0.10
 BUILD_SUFFIXES = {".txt", ".json", ".log", ".lock", ".toml", ".rs", ".slint", ".h",
-                  ".c", ".cpp", ".sha256", ".md", ".yaml", ".yml", ".py", ".js", ".css", ".html", ".csv"}
+                  ".c", ".cpp", ".sha256", ".md", ".yaml", ".yml", ".py", ".js", ".css", ".html", ".csv", ".xml"}
 INPUT_SUFFIXES = {".lock", ".toml", ".rs", ".slint", ".h", ".c", ".cpp", ".py", ".js", ".css", ".html"}
 VERSION_FILES = {"rust-version.txt", "cmake-version.txt", "gtk-version.txt", "gtk-rust-version.txt",
                  "libadwaita-version.txt", "native-versions.txt", "webview2-version.txt", "msys2-packages.txt",
@@ -64,7 +65,7 @@ SUMMARY_FIELDS = ("os", "framework", "phase", "repetitions", "failed_repetitions
 ACCEPTANCE_FIELDS = ("os", "framework", "repetition", "case", "status", "cleanup_status", "foreign_new_web_helpers",
                      "measurement_profile",
                      *DESKTOP_FIELDS, *CONTROL_FIELDS, "startup_theme", "run_id", "source_commit", "source_hash",
-                     "source_manifest_sha256", "build_inputs_sha256", "image_version", "renderer", "evidence_errors", "reason")
+                     "source_manifest_sha256", "build_inputs_sha256", "image_version", "renderer", "planned_case", "evidence_errors", "reason")
 
 
 def read_json(path):
@@ -118,7 +119,7 @@ def copy_file(source, target):
     shutil.copy2(source, target)
 
 
-def copy_case(source, target):
+def stage_case(source, target):
     outcomes = {}
     for item in regular_files(source):
         relative = item.relative_to(source)
@@ -144,6 +145,27 @@ def copy_case(source, target):
             copy_file(item, target / relative)
 
 
+def replace_evidence_directory(target, populate):
+    # Stage on the same filesystem and keep the previous directory until the
+    # replacement is ready. This also removes files dropped by a rerun.
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=target.parent) as scratch:
+        next_directory = Path(scratch) / "next"
+        previous = Path(scratch) / "previous"
+        populate(next_directory)
+        if target.is_symlink():
+            raise ValueError(f"Symlink evidence directory is not accepted: {target}")
+        if target.exists():
+            target.rename(previous)
+        try:
+            if next_directory.exists():
+                next_directory.rename(target)
+        except OSError:
+            if previous.exists():
+                previous.rename(target)
+            raise
+
+
 def copy_evidence(source: Path, target: Path, repetition: int, runner: str, shots: Path):
     del runner  # Kept in the signature for callers of the historical importer.
     target.mkdir(parents=True, exist_ok=True)
@@ -163,17 +185,16 @@ def copy_evidence(source: Path, target: Path, repetition: int, runner: str, shot
         # sha256(json.dumps(this, sort_keys=True)) is the group's build_inputs_sha256.
         (target / "build" / "inputs-sha256.json").write_text(
             json.dumps(inputs, sort_keys=True) + "\n", encoding="utf-8")
-    for fw in FRAMEWORKS:
-        copy_case(source / fw, target / fw)
-        if repetition == 1 and (source / fw / "comparison.png").is_file():
-            copy_file(source / fw / "comparison.png", shots / f"{fw}.png")
-    # Preserve all dark-startup repetitions, not merely a boolean and r1 image.
-    copy_case(source / "dark", target / "dark")
+    for case in (*FRAMEWORKS, "dark"):
+        replace_evidence_directory(target / case, lambda stage: stage_case(source / case, stage))
     if repetition == 1:
-        for fw in FRAMEWORKS:
-            path = source / "dark" / fw / "diagnostic.png"
-            if path.is_file():
-                copy_file(path, shots / f"{fw}-dark.png")
+        def overview(stage):
+            for fw in FRAMEWORKS:
+                for path, name in ((source / fw / "comparison.png", f"{fw}.png"),
+                                   (source / "dark" / fw / "diagnostic.png", f"{fw}-dark.png")):
+                    if path.is_file():
+                        copy_file(path, stage / name)
+        replace_evidence_directory(shots, overview)
 
 
 def build_inputs(build):
@@ -249,9 +270,9 @@ def desktop_focus_valid(focus, window, os_name):
     return focus.get("source") == source and identifier(focus.get("observed_window")) == window_id
 
 
-def ready_state_valid(record):
-    from desktop_probe import READY_STATE
-    return record == dict(status="passed", line=READY_STATE)
+def ready_state_valid(record, contract):
+    from desktop_probe import LEGACY_READY_STATE, READY_STATE
+    return record == dict(status="passed", line=READY_STATE if contract == 2 else LEGACY_READY_STATE)
 
 
 def desktop_metadata(outcome, directory):
@@ -297,7 +318,7 @@ def desktop_metadata(outcome, directory):
 
     def appearance_valid(appearance, expected):
         luma = appearance.get("mean_client_luma")
-        if outcome.get("fixture_contract") == 1:
+        if outcome.get("fixture_contract") in (1, 2):
             elapsed, timeout = (appearance.get(key) for key in ("elapsed_seconds", "timeout_seconds"))
             if not all(map(finite, (elapsed, timeout))) or not 0 <= elapsed <= timeout:
                 return False
@@ -328,7 +349,8 @@ def desktop_metadata(outcome, directory):
             or not all(screenshot_present(directory, clipboard.get(key))
                        for key in ("pasted_screenshot", "restored_fixture_screenshot")):
         errors.append("external clipboard evidence or pre-idle helper cleanup is incomplete")
-    if outcome.get("fixture_contract") == 1 and not ready_state_valid(clipboard.get("post_reset_state")):
+    contract = outcome.get("fixture_contract")
+    if contract in (1, 2) and not ready_state_valid(clipboard.get("post_reset_state"), contract):
         errors.append("post-reset fixture state is unverified")
     fields["desktop_evidence_status"] = "incomplete" if errors else "complete"
     return fields, errors
@@ -355,7 +377,8 @@ def control_metadata(outcome, directory):
             or result.get("observed_after", {}).get("theme") != "light" \
             or result.get("cleanup", {}).get("status") != "passed":
         errors.append("reduced control system-theme prerequisite or cleanup failed")
-    if outcome.get("fixture_contract") == 1 and not ready_state_valid(outcome.get("post_reset_state")):
+    contract = outcome.get("fixture_contract")
+    if contract in (1, 2) and not ready_state_valid(outcome.get("post_reset_state"), contract):
         errors.append("reduced control fixture state is unverified")
     fields["control_theme_evidence_status"] = "incomplete" if errors else "complete"
     return fields, errors
@@ -408,6 +431,9 @@ def measurement_evidence_errors(outcome, directory, phase, data):
     """
     if outcome.get("measurement_profile") not in ("desktop-integrated", "diagnostic-reduced"):
         return []
+    if (outcome.get("fixture_contract") == 2 and data.get("status") == "passed"
+            and not ready_state_valid(data.get("fixture_state_at_start"), 2)):
+        return ["fixture state at sample boundary is missing or invalid"]
     if not component(phase):
         return ["unsafe measurement phase name"]
     paths = [directory / f"{phase}-samples.json", directory / f"{phase}-samples.json.gz"]
@@ -557,9 +583,9 @@ def placeholder_outcome(fw, source, base, startup_theme, run_id, runner, repetit
             others[sub] = [outcome for name, _, path in artifact_dirs(source.parent, run_id)
                            if name == runner and path != source for outcome in probe_outcomes(path / sub)]
         return others[sub]
-    pool = vm or other_repetitions(Path(".")) + other_repetitions(Path("dark"))
-    if planned is not None and not source.is_dir():
-        pool = []  # There is no runner image or build evidence for a missing VM.
+    # Planned jobs may upload before they reach the probe. A neighboring VM
+    # cannot establish this VM's runner image, even if its plan is identical.
+    pool = vm if planned is not None else vm or other_repetitions(Path(".")) + other_repetitions(Path("dark"))
     desktop = [o for o in pool if o.get("measurement_profile") == "desktop-integrated"]
     identity = desktop if fw != "egui_reduced" and desktop else pool
     env = {}
@@ -585,17 +611,18 @@ def placeholder_outcome(fw, source, base, startup_theme, run_id, runner, repetit
     outcome = dict(name=fw, status=status, cleanup_status=cleanup, environment=env, reason=reason,
                    primary_memory_metric=agreed(pool, lambda o: o.get("primary_memory_metric"), ""),
                    memory_metric=agreed(pool, lambda o: o.get("memory_metric"), ""))
-    mode = same_case or other_repetitions(case)
-    requested = agreed(mode, lambda o: o.get("comparison_requested"), UNKNOWN)
     if planned is not None:
         requested = planned["comparison"]
         outcome.update(comparison_requested=requested, phases={
             name: dict(status="not_run", reason=reason) for name in comparison_phases(requested, runner)})
-    elif requested is UNKNOWN:
-        outcome.update(comparison_requested="unknown", phases={"comparison": {}})
     else:
-        outcome.update(comparison_requested=requested,
-                       phases={name: {} for o in mode for name in o.get("phases", {}) if name != "diagnostic"})
+        mode = same_case or other_repetitions(case)
+        requested = agreed(mode, lambda o: o.get("comparison_requested"), UNKNOWN)
+        if requested is UNKNOWN:
+            outcome.update(comparison_requested="unknown", phases={"comparison": {}})
+        else:
+            outcome.update(comparison_requested=requested,
+                           phases={name: {} for o in mode for name in o.get("phases", {}) if name != "diagnostic"})
     if fw == "egui_reduced":
         outcome.update(measurement_profile="diagnostic-reduced",
                        control_system_theme=dict(schema_version=1, profile="control-system-theme-v1", status=status))
@@ -744,7 +771,7 @@ def acceptance_rows(run_id, runner, repetition, source, plan=None):
             phases = outcome.get("phases", {})
             renderer = renderer_json(phases.get("comparison", {})) or renderer_json(phases.get("diagnostic", {}))
             yield dict(os=runner, framework=fw, repetition=repetition, case=case, status=outcome.get("status", ""), renderer=renderer,
-                       cleanup_status=outcome.get("cleanup_status", ""),
+                       planned_case="yes" if planned is not None else "", cleanup_status=outcome.get("cleanup_status", ""),
                        foreign_new_web_helpers=len(foreign) if isinstance(foreign, list) else "",
                        measurement_profile=outcome.get("measurement_profile", ""), **desktop, **control,
                        startup_theme=outcome.get("desktop_integration", {}).get("startup_theme", {}).get("expected", ""),
@@ -825,7 +852,12 @@ def paired_egui(rows):
         reference = desktop or reduced
         pair = {field: reference.get(field, "") for field in (*fields, "repetition")}
         pair.update(status="not_paired", desktop=desktop, reduced=reduced)
-        if desktop and reduced and desktop["eligibility"] == "primary" and reduced["eligibility"] == "control":
+        renderers = (desktop or {}).get("renderer", ""), (reduced or {}).get("renderer", "")
+        if any(renderers):
+            pair.update(desktop_renderer=renderers[0], reduced_renderer=renderers[1])
+        if desktop and reduced and renderers[0] != renderers[1]:
+            pair["reason"] = "Desktop and reduced renderer records differ; no delta computed"
+        elif desktop and reduced and desktop["eligibility"] == "primary" and reduced["eligibility"] == "control":
             pair.update(status="paired",
                         primary_delta_mib=round(desktop["primary_median_mib"] - reduced["primary_median_mib"], 3),
                         rss_delta_mib=round(desktop["rss_median_mib"] - reduced["rss_median_mib"], 3),
@@ -834,9 +866,6 @@ def paired_egui(rows):
                         if reduced["primary_median_mib"] else None)
             if all(finite(row["executable_bytes"]) for row in (desktop, reduced)):
                 pair["executable_delta_bytes"] = desktop["executable_bytes"] - reduced["executable_bytes"]
-            renderers = desktop.get("renderer", ""), reduced.get("renderer", "")
-            if any(renderers):
-                pair.update(desktop_renderer=renderers[0], reduced_renderer=renderers[1])
             summary_groups.setdefault(key[:-1] + renderers, []).append(pair)
         else:
             pair["reason"] = "Missing same-provenance counterpart or one profile is not eligible; no delta computed"

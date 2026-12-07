@@ -38,6 +38,9 @@ test("renderer labels preserve the selected backend and unknown device evidence"
   assert.equal(vm.runInContext("rendererLabel(record)", scope), "Renderer Vulkan · adapter Mesa device · software");
   scope.record = JSON.stringify({ backend: "GskGLRenderer" });
   assert.equal(vm.runInContext("rendererLabel(record)", scope), "Renderer GskGLRenderer · adapter unknown · unknown");
+  scope.record = JSON.stringify({ backend: "Qt Widgets", backend_source: "configured",
+    display_backend: "xcb", display_backend_source: "observed" });
+  assert.match(vm.runInContext("rendererLabel(record)", scope), /Qt Widgets \(configured\).*xcb \(observed\)/);
   scope.record = "invalid";
   assert.equal(vm.runInContext("rendererLabel(record)", scope), "Renderer unknown");
 });

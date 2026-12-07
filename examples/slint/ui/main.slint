@@ -21,6 +21,9 @@ export component Demo inherits Window {
     callback filter-changed(string);
     callback refresh();
     callback editor-focus-changed();
+    callback project-scroll-changed();
+    out property <int> first-row: max(0, floor(-project-list.content-y / 38px));
+    changed first-row => { root.project-scroll-changed(); }
     out property <bool> editor-focused: filter-input.has-focus;
     changed editor-focused => { root.editor-focus-changed(); }
 
@@ -84,7 +87,7 @@ export component Demo inherits Window {
                 horizontal-stretch: 1;
                 Text { text: root.list-title; font-weight: 700; }
                 Text { text: "Project                                      State"; }
-                ListView {
+                project-list := ListView {
                     for project in root.projects: Button {
                         text: project.name + "                 NOT_CREATED";
                         height: 38px;

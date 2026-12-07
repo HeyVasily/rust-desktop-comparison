@@ -1,4 +1,5 @@
 use gpui::{prelude::*, *};
+use std::rc::Rc;
 
 #[path = "../../comparison_log.rs"]
 mod comparison_log;
@@ -164,14 +165,13 @@ pub fn project_columns(name: impl Into<SharedString>, status: &'static str) -> i
 
 pub trait FixtureView: Sized + 'static {
     fn fixture(&mut self) -> &mut Fixture;
-    fn report_state(&mut self, window: &mut Window, cx: &mut Context<Self>);
 }
 
 pub struct Fixture {
     yard: usize,
     project: usize,
     refreshes: u32,
-    log: Option<comparison_log::StateLog>,
+    log: Option<Rc<comparison_log::StateLog>>,
 }
 
 impl Default for Fixture {
@@ -180,23 +180,37 @@ impl Default for Fixture {
             yard: 0,
             project: 0,
             refreshes: 0,
-            log: comparison_log::enabled().then(comparison_log::StateLog::default),
+            log: comparison_log::enabled().then(Rc::default),
         }
     }
 }
 
 impl Fixture {
-    pub fn report_state(&self, filter: &str, focused: bool) {
-        if let Some(log) = &self.log {
+    pub fn watch_viewport(
+        &self,
+        list: Div,
+        filter: SharedString,
+        focus: FocusHandle,
+        projects: Rc<Vec<usize>>,
+        offset: impl Fn() -> Pixels + 'static,
+    ) -> Div {
+        let Some(log) = self.log.clone() else {
+            return list;
+        };
+        let (yard, project, snapshot) = (self.yard, self.project + 1, self.refreshes);
+        // Both list implementations clamp their offset during child prepaint.
+        list.on_children_prepainted(move |_, window, _| {
+            let index = comparison_log::row_at_offset(-offset().to_f64());
             log.update(
-                filter,
-                self.projects(filter).len(),
-                self.yard,
-                self.project + 1,
-                self.refreshes,
-                focused,
+                &filter,
+                projects.len(),
+                yard,
+                project,
+                snapshot,
+                window.is_window_active() && focus.is_focused(window),
+                projects.get(index).copied(),
             );
-        }
+        })
     }
 
     pub fn projects(&self, filter: &str) -> Vec<usize> {
@@ -219,9 +233,8 @@ impl Fixture {
             Some("NOT_CREATED"),
             colors,
             Some(self.project + 1 == project),
-            Box::new(cx.listener(move |view, _, window, cx| {
+            Box::new(cx.listener(move |view, _, _, cx| {
                 view.fixture().project = project - 1;
-                view.report_state(window, cx);
                 println!("project {project}");
                 cx.notify();
             })),
@@ -250,13 +263,12 @@ impl Fixture {
                 None,
                 colors,
                 Some(self.yard == yard),
-                Box::new(cx.listener(move |view, _, window, cx| {
+                Box::new(cx.listener(move |view, _, _, cx| {
                     let fixture = view.fixture();
                     fixture.yard = yard;
                     if yard > 0 {
                         fixture.project = (yard - 1) * 10;
                     }
-                    view.report_state(window, cx);
                     println!("yard {yard}");
                     cx.notify();
                 })),
@@ -276,12 +288,11 @@ impl Fixture {
                     .child("Synthetic comparison · 10 yards · 100 projects · no backend")
                     .child(div().flex().items_center().gap_3()
                         .child(control("refresh".into(), "Refresh".to_owned(), None, colors, None,
-                            Box::new(cx.listener(move |view, _, window, cx| {
+                            Box::new(cx.listener(move |view, _, _, cx| {
                                 let fixture = view.fixture();
                                 fixture.refreshes += 1;
                                 println!("refresh {}", fixture.refreshes);
-                                view.report_state(window, cx);
-                                cx.notify();
+                                                cx.notify();
                             }))))
                         .child(format!("Snapshot {} · local fixture", self.refreshes))
                         .child("Filter:")

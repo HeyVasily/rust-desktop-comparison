@@ -23,7 +23,9 @@ entirely in memory.
 
 With `COMPARISON_STATE_LOG=1`, each app flushes initial state and updates to
 stdout. The record includes the filter's Unicode code point count, the number
-of matches, the selected project ID, snapshot and editor focus. The app also
+of matches, the selected project ID, snapshot, editor focus and first visible
+project, including a partially visible top row. Empty lists report `none`.
+The app also
 reports client size in logical and physical pixels and the scale after showing
 its window. macOS Quartz captures still include the titlebar.
 
@@ -182,6 +184,36 @@ builds the same component app source on gpui-fast. Each variant exercises the
 same clipboard, appearance and focus checks before sampling. Compare the bare
 variant as a complete fixture implementation and the fork variant as a backend
 and dependency comparison. [GPUI variants](gpui.md#measurement-variants)
+
+### Windows heap and DPI policy
+
+The pinned GPUI platform crate forces its own Windows manifest for GPUI and
+GPUI bare. GPUI fast embeds the matching policy in the example's host manifest.
+The table distinguishes source configuration from runtime evidence. Verify
+the embedded resources when comparing Windows builds.
+
+| Candidate | Heap policy in the build source | DPI policy on current Windows |
+| --- | --- | --- |
+| egui desktop and reduced | No fixture manifest or heap override | Winit requests PerMonitorV2 with fallbacks |
+| GTK | No fixture manifest or heap override | GDK Win32 4.24.1 defaults to system awareness. Its per-monitor override is unset in the comparison |
+| GPUI | Pinned gpui-pre manifest requests SegmentHeap | Manifest requests PerMonitorV2 |
+| GPUI bare | Same pinned gpui-pre manifest requests SegmentHeap | Manifest requests PerMonitorV2 |
+| GPUI fast | Host manifest requests SegmentHeap, matching the pinned toolkit | Manifest requests PerMonitorV2 |
+| Slint | No fixture manifest or heap override | Winit requests PerMonitorV2 with fallbacks |
+| Qt Widgets | No fixture heap override | Qt 6 Windows QPA defaults to PerMonitorV2 |
+| Tauri | Default tauri-build manifest has no heap override | Tao requests PerMonitorV2 with fallbacks |
+
+The policies describe the benchmark's application builds. The effective PE
+resources and runtime policies await native Windows evidence. SegmentHeap can
+affect the Windows comparison across toolkits. Configuration alone gives no
+size or direction for its effect.
+[gpui-pre manifest](https://docs.rs/crate/gpui-pre/0.3.16/source/resources/windows/gpui.manifest.xml) ·
+[GPUI fast host manifest](../examples/gpui-fast/windows.manifest.xml) ·
+[Winit DPI implementation](https://docs.rs/crate/winit/0.30.13/source/src/platform_impl/windows/dpi.rs) ·
+[GDK Win32 DPI implementation](https://github.com/GNOME/gtk/blob/4.24.1/gdk/win32/gdkdisplay-win32.c#L887) ·
+[Qt 6 high DPI](https://doc.qt.io/qt-6/highdpi.html#configuring-windows) ·
+[Tauri build manifest](https://docs.rs/crate/tauri-build/2.7.4/source/src/windows-app-manifest.xml) ·
+[Tao DPI implementation](https://docs.rs/crate/tao/0.37.2/source/src/platform_impl/windows/dpi.rs)
 
 ### Provenance and interpretation limits
 

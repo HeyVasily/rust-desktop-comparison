@@ -9,6 +9,7 @@
 #include <QPalette>
 #include <QPushButton>
 #include <QShortcut>
+#include <QScrollBar>
 #include <QSignalBlocker>
 #include <QStyle>
 #include <QStyleHints>
@@ -187,10 +188,13 @@ int main(int argc, char **argv) {
 
     auto reportState = [&] {
         if (!logComparison) return;
+        const auto *first = projects->itemAt(0, 0);
         std::ostringstream line;
         line << "COMPARISON_STATE filter_len=" << filter->text().toUcs4().size()
              << " matches=" << matches << " selected=" << projectName(selectedProject).toStdString()
-             << " snapshot=" << refreshes << " editor_focused=" << int(filter->hasFocus());
+             << " snapshot=" << refreshes << " editor_focused=" << int(filter->hasFocus())
+             << " first_visible="
+             << (first ? projectName(first->data(Qt::UserRole).toInt()).toStdString() : "none");
         writeLog(line.str());
     };
     auto updateFilter = [&] {
@@ -240,6 +244,8 @@ int main(int argc, char **argv) {
     refresh->setFocus(Qt::OtherFocusReason);
     if (logComparison) {
         reportState();
+        QObject::connect(projects->verticalScrollBar(), &QScrollBar::valueChanged, &stateSignals,
+                         reportState);
         QObject::connect(&app, &QApplication::focusChanged, &stateSignals,
                          [&](QWidget *old, QWidget *current) {
             if (old == filter || current == filter) reportState();

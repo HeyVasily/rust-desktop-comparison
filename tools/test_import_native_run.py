@@ -392,6 +392,21 @@ class ImportNativeRunTests(unittest.TestCase):
         self.assertEqual(report["pairs"][0]["primary_delta_percent"], 10)
         self.assertEqual(report["summary"][0]["paired_repetitions"], 1)
 
+    def test_import_never_computes_delta_for_renderer_mismatch(self):
+        for name, profile, device in (("egui", "desktop-integrated", "hardware"),
+                                      ("egui_reduced", "diagnostic-reduced", "software")):
+            outcome = self.outcome(name, profile)
+            outcome["phases"]["comparison"]["renderer"] = dict(backend="Vulkan", device_class=device)
+            self.save(outcome)
+        status, root = self.import_series("123")
+        self.assertEqual(status, 0)
+        pairs = importer.read_json(root / "measurements" / "desktop-test" / "paired-egui-ab.json")
+        self.assertEqual(len(pairs["pairs"]), 1)
+        self.assertIn("renderer records differ", pairs["pairs"][0]["reason"])
+        self.assertEqual(pairs["pairs"][0]["status"], "not_paired")
+        self.assertNotIn("primary_delta_mib", pairs["pairs"][0])
+        self.assertEqual(pairs["summary"], [])
+
     def test_reduced_name_with_wrong_profile_cannot_enter_either_summary(self):
         self.save(self.outcome("egui_reduced", "legacy-ui-only", primary=100))
         rows = self.rows()
@@ -534,6 +549,45 @@ class ImportNativeRunTests(unittest.TestCase):
         report = importer.read_json(series / "import-report.json")
         self.assertEqual(report["artifact_count"], 1)
         self.assertEqual(report["missing_artifacts"], [dict(run_id="123", os="macos-15", repetition=1)])
+
+    def test_plan_only_vm_does_not_inherit_the_next_repetitions_image(self):
+        self.json(self.source / "run-plan.json", dict(
+            schema_version=1, runners=["ubuntu-24.04"], repetitions=3,
+            cases={"normal": dict(candidates=["egui"], comparison=True)}))
+        self.repetition(2, image="other-VM", frameworks=("egui",))
+        status, root = self.import_series("123")
+        self.assertEqual(status, 0)
+        series = root / "measurements" / "desktop-test"
+        invocations = {row["repetition"]: row for row in self.csv_rows(series / "desktop-acceptance.csv")}
+        self.assertEqual(invocations["1"]["status"], "not_run")
+        self.assertEqual(invocations["1"]["image_version"], "")
+        self.assertEqual(invocations["2"]["image_version"], "other-VM")
+
+    def test_reimport_replaces_failed_case_files_and_site_links(self):
+        import build_desktop_site_data as site
+        outcome = self.outcome()
+        outcome.update(status="failed", reason="fixture failure")
+        failed = self.save(outcome)
+        Image.new("RGB", (100, 100)).save(failed / "refused.png")
+        self.json(failed / "previous-phase-samples.json", [])
+        status, root = self.import_series("123")
+        self.assertEqual(status, 0)
+        target = root / "measurements/native-123/r1/ubuntu-24.04/egui"
+        self.assertTrue((target / "refused.png").is_file())
+        retry_artifacts = self.base / "rerun"
+        retry = retry_artifacts / self.source.name
+        directory = self.save(self.outcome(), retry)
+        Image.new("RGB", (100, 100)).save(directory / "comparison.png")
+        self.artifacts = retry_artifacts
+        status, root = self.import_series("123")
+        self.assertEqual(status, 0)
+        self.assertFalse((target / "refused.png").exists())
+        self.assertFalse((target / "previous-phase-samples.json.gz").exists())
+        data = site.build(root / "measurements/desktop-test", root=root)
+        invocation, = data["platforms"][0]["candidates"][0]["experiments"][0]["invocations"]
+        self.assertEqual(invocation["status"], "comparison_passed")
+        self.assertEqual({shot["label"] for shot in invocation["links"]["screenshots"]},
+                         {"comparison", "desktop-ready-for-idle"})
 
     def test_minimized_failure_retains_visible_comparison_with_clean_scope(self):
         outcome = self.outcome()

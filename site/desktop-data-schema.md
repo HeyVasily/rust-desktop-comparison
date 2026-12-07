@@ -58,17 +58,19 @@ when both sets are nonempty and identical, with no duplicate `(case, repetition)
 `missing_cases` contains `{case, repetition}` records for a missing counterpart;
 `duplicate_cases` adds `count` for repeated invocations of the same case. A normal
 case in r2 with dark cases in r1/r2/r3 remains incomplete, while its valid memory
-observation remains n=1. Planned cases with missing artifacts appear as `not_run` in the invocation
-list and can form an experiment with incomplete provenance.
+observation remains n=1. Planned cases carry `planned_case=yes` and appear as `not_run` if missing.
+Missing planned cases prevent coverage from passing for the runner, run and
+candidate even when their unknown image or build creates a separate experiment.
 
 New series carry a `renderer` CSV field with a JSON object for each measured
 phase and acceptance invocation. The object identifies the backend, adapter,
 device class, display backend, driver and driver information where observed.
-Unavailable fields read `unknown`. Renderer changes create separate measurement
+The backend and display backend identify their source as observed, configured
+or unknown. Renderer changes create separate measurement
 rows within the same experiment. Each measurement row's
 `executables_by_repetition` field maps repetition numbers to executable SHA-256
-values. The A/B summaries also carry each profile's renderer record when
-available.
+values. The A/B summaries carry matching renderer records where available.
+A renderer mismatch leaves both runs visible without a paired delta.
 
 Memory `n` is the number of eligible measured comparison invocations. Acceptance
 invocation counts are displayed separately: a successful smoke test can have

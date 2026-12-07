@@ -27,6 +27,8 @@ struct Demo {
     refreshes: u32,
     state_log: Option<comparison_log::StateLog>,
     comparison_frames: u8,
+    reported_row: Option<usize>,
+    editor_focused: bool,
 }
 
 impl Default for Demo {
@@ -44,6 +46,8 @@ impl Default for Demo {
             refreshes: 0,
             state_log: comparison_log::enabled().then(comparison_log::StateLog::default),
             comparison_frames: 0,
+            reported_row: None,
+            editor_focused: false,
         }
     }
 }
@@ -67,14 +71,41 @@ impl eframe::App for Demo {
             report_display("egui", _frame, size.x.round() as u32, size.y.round() as u32);
             self.reported_display = true;
         }
-        let mut editor_focused = false;
-        let mut matches = 0;
+        let logging = self.state_log.is_some();
+        let startup = logging && self.comparison_frames == 0;
+        let mut fixture_changed = startup;
+        let may_change_focus = logging
+            && (startup
+                || focus_filter
+                || ui.input(|input| {
+                    input.events.iter().any(|event| {
+                        matches!(
+                            event,
+                            egui::Event::WindowFocused(_)
+                                | egui::Event::PointerButton { .. }
+                                | egui::Event::Key {
+                                    key: egui::Key::Tab
+                                        | egui::Key::Enter
+                                        | egui::Key::Escape
+                                        | egui::Key::ArrowUp
+                                        | egui::Key::ArrowDown
+                                        | egui::Key::ArrowLeft
+                                        | egui::Key::ArrowRight,
+                                    pressed: true,
+                                    ..
+                                }
+                                | egui::Event::AccessKitActionRequest(_)
+                        )
+                    })
+                }));
+        let mut first_index = None;
         egui::Panel::top("header").exact_size(100.0).show(ui, |ui| {
             ui.add_space(12.0);
             ui.heading("Veranda / egui");
             ui.label("Synthetic comparison · 10 yards · 100 projects · no backend");
             ui.horizontal(|ui| {
                 if ui.button("Refresh").clicked() {
+                    fixture_changed |= logging;
                     self.refreshes += 1;
                     println!("refresh {}", self.refreshes);
                 }
@@ -88,8 +119,8 @@ impl eframe::App for Demo {
                 if focus_filter {
                     filter.request_focus();
                 }
-                editor_focused = filter.has_focus();
                 if filter.changed() {
+                    fixture_changed |= logging;
                     println!("filter {:?}", self.filter);
                 }
             });
@@ -111,6 +142,7 @@ impl eframe::App for Demo {
                         )
                         .clicked()
                     {
+                        fixture_changed |= logging;
                         self.yard = yard + 1;
                         self.project = yard * 10;
                         println!("yard {}", self.yard);
@@ -120,6 +152,7 @@ impl eframe::App for Demo {
                     .selectable_label(self.yard == 0, "All projects")
                     .clicked()
                 {
+                    fixture_changed |= logging;
                     self.yard = 0;
                     println!("yard 0");
                 }
@@ -144,13 +177,15 @@ impl eframe::App for Demo {
             ui.label("Project                                      State");
             ui.separator();
             ui.spacing_mut().item_spacing.y = 0.0;
-            egui::ScrollArea::vertical().show(ui, |ui| {
+            egui::ScrollArea::vertical().show_viewport(ui, |ui, viewport| {
+                if logging {
+                    first_index = Some(comparison_log::row_at_offset(f64::from(viewport.min.y)));
+                }
                 for project in 0..100 {
                     let name = format!("project-{:03}", project + 1);
                     if (self.yard == 0 || project / 10 + 1 == self.yard)
                         && name.contains(&self.filter)
                     {
-                        matches += 1;
                         if ui
                             .add_sized(
                                 [ui.available_width(), 38.0],
@@ -161,6 +196,7 @@ impl eframe::App for Demo {
                             )
                             .clicked()
                         {
+                            fixture_changed |= logging;
                             self.project = project;
                             println!("project {}", self.project + 1);
                         }
@@ -169,14 +205,36 @@ impl eframe::App for Demo {
             });
         });
         if let Some(log) = &self.state_log {
-            log.update(
-                &self.filter,
-                matches,
-                self.yard,
-                self.project + 1,
-                self.refreshes,
-                editor_focused,
-            );
+            if may_change_focus {
+                let focused = ui.input(|input| input.focused)
+                    && ui.memory(|memory| memory.has_focus(egui::Id::unique("project-filter")));
+                fixture_changed |= focused != self.editor_focused;
+                self.editor_focused = focused;
+            }
+            if fixture_changed || first_index != self.reported_row {
+                self.reported_row = first_index;
+                let mut matches = 0;
+                let mut first_visible = None;
+                for project in 0..100 {
+                    if (self.yard == 0 || project / 10 + 1 == self.yard)
+                        && format!("project-{:03}", project + 1).contains(&self.filter)
+                    {
+                        if Some(matches) == first_index {
+                            first_visible = Some(project + 1);
+                        }
+                        matches += 1;
+                    }
+                }
+                log.update(
+                    &self.filter,
+                    matches,
+                    self.yard,
+                    self.project + 1,
+                    self.refreshes,
+                    self.editor_focused,
+                    first_visible,
+                );
+            }
             match self.comparison_frames {
                 0 => {
                     // Eframe shows the native window after painting its first frame.
@@ -260,9 +318,11 @@ fn main() -> eframe::Result {
             #[cfg(not(target_os = "windows"))]
             if let Some(gl) = &cc.gl {
                 // The creation callback owns a current OpenGL context.
-                println!("renderer {}", unsafe {
-                    gl.get_parameter_string(eframe::glow::RENDERER)
-                });
+                let renderer = unsafe { gl.get_parameter_string(eframe::glow::RENDERER) };
+                let version = unsafe { gl.get_parameter_string(eframe::glow::VERSION) };
+                println!(
+                    "renderer source=egui backend=OpenGL adapter={renderer:?} gl_version={version:?}"
+                );
             }
             // Follow the OS light/dark preference (egui's default ThemePreference::System);
             // when the OS reports none, use light instead of egui's dark fallback.

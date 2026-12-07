@@ -611,7 +611,12 @@ def acceptance_status(result):
     return "environment_error" if "environment_error" in statuses and "failed" not in statuses else "failed"
 
 
-READY_STATE = "COMPARISON_STATE filter_len=0 matches=100 selected=project-001 snapshot=0 editor_focused=0"
+class BlankFrameError(RuntimeError):
+    """A frame was acquired but its client does not show rendered content."""
+
+
+LEGACY_READY_STATE = "COMPARISON_STATE filter_len=0 matches=100 selected=project-001 snapshot=0 editor_focused=0"
+READY_STATE = LEGACY_READY_STATE + " first_visible=project-001"
 
 
 def last_log_line(path, prefix, *, offset=0):
@@ -623,16 +628,24 @@ def last_log_line(path, prefix, *, offset=0):
                  for line in reversed(lines) if line.startswith(prefix.encode())), None)
 
 
-def wait_ready_state(path, *, offset=0, timeout=5):
+def wait_ready_state(path, *, offset=0, timeout=5, expected=READY_STATE):
     deadline = time.monotonic() + timeout
     while True:
         state = last_log_line(path, "COMPARISON_STATE ", offset=offset)
-        if state == READY_STATE:
+        if state == expected:
             return dict(status="passed", line=state)
         remaining = deadline - time.monotonic()
         if remaining <= 0:
-            raise RuntimeError(f"Post-reset state gate expected {READY_STATE}; last state: {state or 'missing'}")
+            raise RuntimeError(f"Post-reset state gate expected {expected}; last state: {state or 'missing'}")
         time.sleep(min(.05, remaining))
+
+
+def leave_filter(driver, state_log):
+    offset = state_log.stat().st_size if state_log else 0
+    driver.key("Tab")
+    driver.park_pointer()
+    if state_log:
+        return wait_ready_state(state_log, offset=offset)
 
 
 class DesktopChecks:
@@ -715,9 +728,15 @@ class DesktopChecks:
                     else:
                         reason = "Matching frame arrived after appearance deadline"
                     break
+            except BlankFrameError as error:
+                observed = time.monotonic()
+                status, reason = "failed", str(error)
+                luma = None
+                if attempt_path.is_file():
+                    attempt_path.replace(path)
             except Exception as error:
                 observed = time.monotonic()
-                if luma is None:
+                if status == "environment_error":
                     reason = f"Capture unavailable: {type(error).__name__}: {error}"
                     if attempt_path.is_file():
                         attempt_path.replace(path)
@@ -734,6 +753,8 @@ class DesktopChecks:
         window = self.stable_window(get_window, identity)
         try:
             capture(window, self.output / filename)
+        except BlankFrameError:
+            raise
         except Exception as error:
             raise DesktopEnvironmentError(f"Clipboard capture {filename} unavailable: {error}") from error
 
@@ -775,14 +796,11 @@ class DesktopChecks:
                 result.update(copied_utf8=copied, reason="External clipboard did not receive the exact widget text")
                 break
             time.sleep(.1)
-        # Require a fresh state report after sending the reset keys.
-        offset = state_log.stat().st_size if state_log else 0
         self.input.key("a", command_modifier=True)
         self.input.key("BackSpace")
-        self.input.key("Tab")
-        self.input.park_pointer()
-        if state_log:
-            result["post_reset_state"] = wait_ready_state(state_log, offset=offset)
+        reset = leave_filter(self.input, state_log)
+        if reset:
+            result["post_reset_state"] = reset
         self.clipboard_capture(get_window, identity, capture, "desktop-ready-for-idle.png")
         result["restored_fixture_screenshot"] = "desktop-ready-for-idle.png"
         return result

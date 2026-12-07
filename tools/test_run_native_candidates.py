@@ -62,6 +62,34 @@ class CandidateSelectionTests(unittest.TestCase):
         self.assertEqual([item[0] for item in runner.selected_candidates(["egui"], self.target, reduced=False)], ["egui"])
 
 
+class WindowsBuildEvidenceTests(unittest.TestCase):
+    def test_manifest_resource_is_read_as_data_and_retained_in_build_evidence(self):
+        import ctypes
+        manifest = b"<assembly><heapType>SegmentHeap</heapType></assembly>"
+        data = ctypes.create_string_buffer(manifest)
+        api = Mock()
+        api.LoadLibraryExW.return_value = 10
+        api.FindResourceW.return_value = 20
+        api.LoadResource.return_value = 30
+        api.SizeofResource.return_value = len(manifest)
+        api.LockResource.return_value = ctypes.addressof(data)
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)
+            (output / "build").mkdir()
+            executable = output / "fixture.exe"
+            executable.write_bytes(b"fixture")
+            with patch.object(ctypes, "WinDLL", return_value=api, create=True), \
+                    patch.object(runner.sys, "platform", "win32"), \
+                    patch.dict(os.environ, COMPARISON_DUMPBIN="dumpbin"), patch.object(runner.subprocess, "run"):
+                runner.record_sizes([("egui", "Test", executable)], output)
+            sizes = json.loads((output / "build/binary-sizes.json").read_text())
+            self.assertEqual(sizes["egui"]["embedded_manifest"], dict(status="captured", path="egui-manifest.xml"))
+            self.assertEqual((output / "build/egui-manifest.xml").read_bytes(), manifest)
+        api.LoadLibraryExW.assert_called_once_with(str(executable.resolve()), None, 0x22)
+        api.FindResourceW.assert_called_once_with(10, 1, 24)
+        api.FreeLibrary.assert_called_once_with(10)
+
+
 class VerificationGateTests(unittest.TestCase):
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory()

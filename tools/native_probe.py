@@ -17,7 +17,7 @@ import time
 import psutil
 from PIL import Image, ImageGrab, ImageStat
 
-from desktop_probe import DesktopEnvironmentError, last_log_line, wait_ready_state
+from desktop_probe import BlankFrameError, DesktopEnvironmentError, READY_STATE, last_log_line, leave_filter, wait_ready_state
 
 
 PRIMARY_METRIC = {
@@ -282,9 +282,10 @@ def activate_reduced_control(window, result, state_log):
     driver = DesktopInput()
     try:
         result["startup_focus"] = driver.focus(window)
-        driver.key("Tab")
-        driver.park_pointer()
-        result["post_reset_state"] = wait_ready_state(state_log)
+        offset = state_log.stat().st_size
+        driver.key("f", command_modifier=True)
+        wait_ready_state(state_log, offset=offset, expected=READY_STATE.replace("editor_focused=0", "editor_focused=1"))
+        result["post_reset_state"] = leave_filter(driver, state_log)
     finally:
         if hasattr(driver, "last_focus"):
             result["startup_focus"] = driver.last_focus
@@ -322,7 +323,7 @@ def capture_once(window, path, *, timeout=None):
         # GTK client count as rendered. This remains a heuristic, requiring review.
         content = screenshot.convert("RGB").crop((20, 60, screenshot.width - 20, screenshot.height - 20))
         if min(screenshot.size) < 100 or max(ImageStat.Stat(content).stddev) < 2:
-            raise RuntimeError("Capture is too small or near-uniform; desktop rendering not established")
+            raise BlankFrameError("Captured client is too small or near-uniform; desktop rendering not established")
         return dict(width=screenshot.width, height=screenshot.height,
                     inspection="Nonuniform capture only; inspect PNG to confirm correct UI and no occlusion")
 
@@ -402,27 +403,49 @@ def window_units(log_path, window, logical_size):
                 physical_size_source="logical × backing scale" if window["bounds_kind"] == "window_including_titlebar" else "client rectangle")
 
 
-def renderer_record(log_path):
-    record = dict(backend="unknown", adapter="unknown", device_class="unknown",
-                  display_backend="unknown", driver="unknown", driver_info="unknown")
+def renderer_record(log_path, candidate=None):
+    record = dict(backend="unknown", backend_source="unknown", adapter="unknown", device_class="unknown",
+                  display_backend="unknown", display_backend_source="unknown", driver="unknown", driver_info="unknown")
+    if candidate == "slint":
+        record.update(backend="winit/software", backend_source="configured")
+    elif candidate == "qt":
+        record.update(backend="Qt Widgets", backend_source="configured")
     if not log_path.is_file():
         return record
+
+    qt_log = last_log_line(log_path, "system_theme source=qt-platform ")
+    if qt_log:
+        qpa = re.search(r"\bplatform=(\S+)", qt_log)
+        if qpa and qpa[1] != "unknown":
+            record.update(display_backend=qpa[1], display_backend_source="observed")
+
     line = last_log_line(log_path, "renderer ")
     if not line:
         return record
     if "=" not in line:
-        record.update(backend="OpenGL", adapter=line.removeprefix("renderer "))
+        record.update(backend="OpenGL", backend_source="observed", adapter=line.removeprefix("renderer "))
     else:
         fields = {}
         for match in re.finditer(r'(\w+)=("(?:[^"\\]|\\.)*"|\S+)', line):
             key, value = match.groups()
-            fields[key] = value.strip('"')
+            if value.strip('"') not in ("", "unavailable", "unknown", "wgpu"):
+                fields[key] = value.strip('"')
         for key in ("adapter", "display_backend", "driver", "driver_info"):
-            if fields.get(key) not in (None, "", "unavailable"):
+            if key in fields:
                 record[key] = fields[key]
+        if "gl_version" in fields:
+            record["driver_info"] = fields["gl_version"]
+        if "gl_vendor" in fields and "driver" not in fields:
+            record["driver"] = fields["gl_vendor"]
+        if "display_backend" in fields:
+            record["display_backend_source"] = "observed"
         for key in ("backend", "renderer", "gsk_type"):
-            if fields.get(key) not in (None, "", "unavailable", "unknown", "wgpu"):
-                record["backend"] = fields[key]
+            if key in fields:
+                if key == "renderer" and "adapter" not in fields:
+                    source = "configured"
+                else:
+                    source = "observed"
+                record.update(backend=fields[key], backend_source=source)
                 break
         if fields.get("software") == "true" or fields.get("device_type") == "Cpu":
             record["device_class"] = "software"
@@ -460,7 +483,8 @@ def sample_phase(family, seconds, sample_path):
     return rows, missed_polls
 
 
-def phase(family, title, output, name, settle, seconds, minimized_window=None, client_size=None, logical_size=None):
+def phase(family, title, output, name, settle, seconds, minimized_window=None, client_size=None,
+          logical_size=None, accepted_state=None, candidate=None):
     log_path = output / "application.log"
     if logical_size and not minimized_window:
         # Validate before settling so a wrong client does not enter sampling.
@@ -487,9 +511,13 @@ def phase(family, title, output, name, settle, seconds, minimized_window=None, c
             if [right - left, bottom - top] != client_size:
                 raise RuntimeError(f"Client size {[right-left, bottom-top]} differs from expected {client_size}")
         evidence = capture(window, output / f"{name}.png", readiness_timeout=45 if name == "diagnostic" else 0)
-    renderer = renderer_record(log_path)
+    renderer = renderer_record(log_path, candidate)
+    if accepted_state:
+        latest = last_log_line(log_path, "COMPARISON_STATE ")
+        if latest != accepted_state["line"]:
+            raise RuntimeError(f"{name} sample boundary fixture state differs from reset: {latest or 'missing'}")
     rows, missed_polls = sample_phase(family, seconds, output / f"{name}-samples.json")
-    if renderer_record(log_path) != renderer:
+    if renderer_record(log_path, candidate) != renderer:
         raise RuntimeError("Renderer selection changed during sampling")
     if minimized_window:
         check_minimized(window)
@@ -504,7 +532,8 @@ def phase(family, title, output, name, settle, seconds, minimized_window=None, c
     summary.update(missed_poll_ticks=missed_polls, missed_sample_intervals=sum(row["missed_interval"] for row in rows[1:]))
     if summary["late_discovered_preexisting_processes"]:
         raise RuntimeError("Process predating CPU baseline was discovered late; complete idle CPU accounting unavailable")
-    return dict(status="passed", window=window, capture=evidence, summary=summary, renderer=renderer)
+    return dict(status="passed", window=window, capture=evidence, summary=summary, renderer=renderer,
+                fixture_state_at_start=accepted_state)
 
 
 # Only webview candidates can own WebKit/WebView2 helpers. A new helper during
@@ -559,7 +588,7 @@ def main():
         parser.error("egui_reduced is a diagnostic control, not a desktop-integrated candidate")
     args.output.mkdir(parents=True, exist_ok=True)
     result = dict(name=args.name, status="failed", build_mode="release", environment=environment(),
-                  comparison_requested=args.comparison, fixture_contract=1 if args.logical_size else None,
+                  comparison_requested=args.comparison, fixture_contract=2 if args.logical_size else None,
                   measurement_profile=("desktop-integrated" if args.desktop_checks else
                                        "diagnostic-reduced" if args.name == "egui_reduced" else "legacy-ui-only"),
                   memory_metric="Windows Working Set" if sys.platform == "win32" else ("macOS RSS" if sys.platform == "darwin" else "Linux RSS"),
@@ -627,6 +656,7 @@ def main():
                 time.sleep(.2)
             else:
                 raise RuntimeError("No matching GUI window in 45s; GUI session/title visibility may be unavailable")
+            accepted_state = None
             if desktop:
                 result["desktop_integration"]["application_process"] = dict(
                     pid=family.root.pid, created=family.root.create_time())
@@ -643,11 +673,14 @@ def main():
                 if acceptance["status"] != "passed":
                     result["status"] = acceptance["status"]
                     raise RuntimeError(f"Desktop acceptance {acceptance['status']}; inspect desktop-integration.json and screenshots; idle comparison refused")
+                accepted_state = acceptance["clipboard"]["post_reset_state"]
             elif args.name == "egui_reduced":
                 activate_reduced_control(discovered, result, state_log)
+                accepted_state = result.get("post_reset_state")
             current_phase = "diagnostic"
             result["phases"]["diagnostic"] = phase(family, args.title, args.output, "diagnostic", 5, 10,
-                                                   client_size=args.client_size, logical_size=args.logical_size)
+                                                   client_size=args.client_size, logical_size=args.logical_size,
+                                                   accepted_state=accepted_state, candidate=args.name)
             unassigned, report = scope_snapshot(family, before_helpers)
             result["unassigned_new_web_helpers"] = list(unassigned.values())
             scope_complete = True
@@ -661,7 +694,8 @@ def main():
                 if args.comparison:
                     current_phase = "comparison"
                     result["phases"]["comparison"] = phase(family, args.title, args.output, "comparison", 30, 120,
-                                                           client_size=args.client_size, logical_size=args.logical_size)
+                                                           client_size=args.client_size, logical_size=args.logical_size,
+                                                           accepted_state=accepted_state, candidate=args.name)
                     unassigned, report = scope_snapshot(family, before_helpers)
                     result["unassigned_new_web_helpers"] = list(unassigned.values())
                     if report:
@@ -672,14 +706,15 @@ def main():
                         window = result["phases"]["comparison"]["window"]
                         subprocess.run(["xdotool", "windowminimize", str(window["id"])], check=True, timeout=5)
                         result["phases"]["minimized"] = phase(
-                            family, args.title, args.output, "minimized", 30, 120, minimized_window=window)
+                            family, args.title, args.output, "minimized", 30, 120, minimized_window=window,
+                            accepted_state=accepted_state, candidate=args.name)
     except Exception as error:
         reason = f"{type(error).__name__}: {error}"
         result.update(status="environment_error" if isinstance(error, DesktopEnvironmentError)
                       or result["status"] == "environment_error" else "failed",
                       reason=reason)
         if current_phase and result["phases"][current_phase]["status"] == "not_run":
-            result["phases"][current_phase] = dict(status="failed", reason=reason, renderer=renderer_record(state_log))
+            result["phases"][current_phase] = dict(status="failed", reason=reason, renderer=renderer_record(state_log, args.name))
         failure_frame = args.output / "refused.png"
         result["refusal_capture"] = dict(status="unavailable", reason="No live visible owned window")
         if discovered and app and app.poll() is None:
@@ -731,7 +766,7 @@ def main():
         for record in result["phases"].values():
             if record["status"] == "not_run":
                 record["reason"] = result.get("reason", "An earlier measurement prerequisite failed")
-                record["renderer"] = renderer_record(state_log)
+                record["renderer"] = renderer_record(state_log, args.name)
         write_json(args.output / "outcome.json", result)
         print(json.dumps(dict(name=args.name, status=result["status"], reason=result.get("reason"))))
     return 0 if result["status"] in ("diagnostic_passed", "comparison_passed") else 1

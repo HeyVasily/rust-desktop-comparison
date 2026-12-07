@@ -5,6 +5,7 @@ const state = { yard: 0, project: 0, refreshes: 0 };
 const projectName = (project) => `project-${String(project + 1).padStart(3, "0")}`;
 const yardName = (yard) => `yard-${String(yard).padStart(2, "0")}`;
 const filter = document.getElementById("filter");
+const projects = document.getElementById("projects");
 const projectRows = [];
 const yardButtons = [];
 
@@ -13,9 +14,19 @@ let previousState;
 function logState() {
   if (!window.comparisonStateLog) return;
   const text = filter.value;
-  const matches = projectRows.filter((row) => !row.hidden).length;
+  const top = projects.getBoundingClientRect().top + projects.clientTop;
+  const bottom = top + projects.clientHeight;
+  let matches = 0;
+  let firstVisible = null;
+  projectRows.forEach((row, index) => {
+    if (row.hidden) return;
+    matches += 1;
+    if (firstVisible !== null) return;
+    const rect = row.getBoundingClientRect();
+    if (rect.bottom > top && rect.top < bottom) firstVisible = index + 1;
+  });
   const focused = document.hasFocus() && document.activeElement === filter;
-  const current = JSON.stringify([text, matches, state.yard, state.project, state.refreshes, focused]);
+  const current = JSON.stringify([text, matches, state.yard, state.project, state.refreshes, focused, firstVisible]);
   if (current === previousState) return;
   previousState = current;
   const args = {
@@ -24,6 +35,7 @@ function logState() {
     project: state.project + 1,
     snapshot: state.refreshes,
     focused,
+    firstVisible,
   };
   // Preserve event order across IPC, including focus changes followed by edits.
   pendingLog = pendingLog.then(() => window.__TAURI_INTERNALS__.invoke("comparison_state", args))
@@ -60,7 +72,7 @@ function selectYard(yard) {
   yardButtons.forEach((button, index) => button.setAttribute("aria-pressed", String(index + 1 === yard)));
   if (yard > 0) selectProject((yard - 1) * 10);
   updateFilter();
-  document.getElementById("projects").scrollTop = 0;
+  projects.scrollTop = 0;
   logState();
 }
 
@@ -87,7 +99,7 @@ for (let project = 0; project < 100; project += 1) {
     selectProject(project);
     logState();
   });
-  document.getElementById("projects").append(row);
+  projects.append(row);
   projectRows.push(row);
 }
 
@@ -106,6 +118,7 @@ document.getElementById("refresh").focus();
 if (window.comparisonStateLog) {
   logState();
   // Let focusout finish so activeElement reflects the new target.
+  projects.addEventListener("scroll", logState, { passive: true });
   filter.addEventListener("focusin", logState);
   filter.addEventListener("focusout", () => queueMicrotask(logState));
   window.addEventListener("focus", logState);

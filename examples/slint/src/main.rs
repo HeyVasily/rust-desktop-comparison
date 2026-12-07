@@ -70,6 +70,9 @@ fn main() -> Result<(), slint::PlatformError> {
                     ui.get_selected_project() as usize + 1,
                     ui.get_snapshot() as u32,
                     ui.get_editor_focused(),
+                    ui.get_projects()
+                        .row_data(ui.get_first_row() as usize)
+                        .map(|row| row.id as usize + 1),
                 );
             }
         })
@@ -114,6 +117,9 @@ fn main() -> Result<(), slint::PlatformError> {
     let weak = ui.as_weak();
     let log = log_state.clone();
     ui.on_editor_focus_changed(move || log(&weak.unwrap()));
+    let weak = ui.as_weak();
+    let log = log_state.clone();
+    ui.on_project_scroll_changed(move || log(&weak.unwrap()));
     log_state(&ui);
     #[cfg(target_os = "windows")]
     {

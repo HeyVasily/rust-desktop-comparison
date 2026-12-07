@@ -112,28 +112,50 @@ fn build_ui(app: &Application) {
     filter.set_size_request(240, -1);
     let editor_focus = gtk::EventControllerFocus::new();
     filter.add_controller(editor_focus.clone());
+    let projects = ListBox::new();
+    let scroll = ScrolledWindow::new();
+    let adjustment = scroll.vadjustment();
     let log_state = {
         let selected_yard = selected_yard.clone();
         let selected_project = selected_project.clone();
         let refreshes = refreshes.clone();
         let filter = filter.downgrade();
         let editor_focus = editor_focus.downgrade();
+        let adjustment = adjustment.downgrade();
+        let projects = projects.downgrade();
         let log = comparison_log::enabled().then(comparison_log::StateLog::default);
         Rc::new(move || {
-            if let (Some(log), Some(filter), Some(focus)) =
-                (&log, filter.upgrade(), editor_focus.upgrade())
-            {
+            if let (Some(log), Some(filter), Some(focus), Some(adjustment), Some(projects)) = (
+                &log,
+                filter.upgrade(),
+                editor_focus.upgrade(),
+                adjustment.upgrade(),
+                projects.upgrade(),
+            ) {
                 let text = filter.text();
                 let yard = selected_yard.get();
+                let matches: Vec<_> = (0..100)
+                    .filter(|&p| project_matches(p, yard, &text))
+                    .collect();
+                // Use the allocated pitch when available. The filter can change
+                // the row set before GTK lays it out and clamps the adjustment.
+                let scroll_top = adjustment.value();
+                let row_height = f64::from(
+                    projects
+                        .row_at_y(scroll_top.floor() as i32)
+                        .map_or(38, |row| row.height().max(38)),
+                );
+                let offset = scroll_top
+                    .min((matches.len() as f64 * row_height - adjustment.page_size()).max(0.0));
+                let first_index = (offset / row_height).floor() as usize;
                 log.update(
                     text.as_str(),
-                    (0..100)
-                        .filter(|&p| project_matches(p, yard, &text))
-                        .count(),
+                    matches.len(),
                     yard,
                     selected_project.get() + 1,
                     refreshes.get(),
                     focus.contains_focus(),
+                    matches.get(first_index).map(|p| p + 1),
                 );
             }
         })
@@ -141,6 +163,10 @@ fn build_ui(app: &Application) {
     if comparison_log::enabled() {
         let log = log_state.clone();
         editor_focus.connect_contains_focus_notify(move |_| log());
+        let log = log_state.clone();
+        adjustment.connect_value_changed(move |_| log());
+        let log = log_state.clone();
+        adjustment.connect_changed(move |_| log());
         root.add_tick_callback(|root, _| {
             // The root fills the client apart from its own margins.
             let width = root.width() + root.margin_start() + root.margin_end();
@@ -201,7 +227,6 @@ fn build_ui(app: &Application) {
     yards.append(&heading("Yards"));
     body.append(&yards);
 
-    let projects = ListBox::new();
     {
         let selected_yard = selected_yard.clone();
         let filter = filter.downgrade();
@@ -225,7 +250,6 @@ fn build_ui(app: &Application) {
     let list_title = heading("All projects");
     project_pane.append(&list_title);
     project_pane.append(&project_columns("Project", "State"));
-    let scroll = ScrolledWindow::new();
     scroll.set_hexpand(true);
     scroll.set_vexpand(true);
     scroll.set_child(Some(&projects));

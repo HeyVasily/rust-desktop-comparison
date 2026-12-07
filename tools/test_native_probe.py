@@ -15,20 +15,65 @@ import native_probe as probe
 
 class NativeProbeTests(unittest.TestCase):
     def test_reduced_control_uses_same_foreground_driver_without_desktop_acceptance(self):
-        evidence = dict(status="passed", requested_pid=42, observed_pid="42")
-        driver = Mock(focus=Mock(return_value=evidence), last_focus=evidence)
-        result = dict(measurement_profile="diagnostic-reduced")
-        window = dict(pid=42, id=123)
-        with patch("desktop_probe.DesktopInput", return_value=driver), \
-                patch.object(probe, "wait_ready_state", return_value={"status": "passed"}) as gate:
-            probe.activate_reduced_control(window, result, Path("application.log"))
-        gate.assert_called_once_with(Path("application.log"))
-        driver.key.assert_called_once_with("Tab")
-        driver.park_pointer.assert_called_once_with()
-        self.assertEqual(result["post_reset_state"]["status"], "passed")
-        driver.focus.assert_called_once_with(window)
-        self.assertEqual(result["startup_focus"], evidence)
-        self.assertNotIn("desktop_integration", result)
+        for tab_reports in (True, False):
+            with self.subTest(tab_reports=tab_reports), tempfile.TemporaryDirectory() as directory:
+                log = Path(directory) / "application.log"
+                log.write_text(probe.READY_STATE + "\n", encoding="utf-8")
+                evidence = dict(status="passed", requested_pid=42, observed_pid="42")
+                driver = Mock(focus=Mock(return_value=evidence), last_focus=evidence)
+                result = dict(measurement_profile="diagnostic-reduced")
+                window = dict(pid=42, id=123)
+                clock = [0]
+
+                def key(name, *, command_modifier=False):
+                    if name == "f":
+                        self.assertTrue(command_modifier)
+                        state = probe.READY_STATE.replace("editor_focused=0", "editor_focused=1")
+                    elif name == "Tab" and tab_reports:
+                        state = probe.READY_STATE
+                    else:
+                        return
+                    with log.open("a", encoding="utf-8") as stream:
+                        stream.write(state + "\n")
+
+                def sleep(delay):
+                    clock[0] += delay
+
+                driver.key.side_effect = key
+                with patch("desktop_probe.DesktopInput", return_value=driver), \
+                        patch.object(probe.time, "sleep", side_effect=sleep), \
+                        patch.object(probe.time, "monotonic", side_effect=lambda: clock[0]):
+                    if tab_reports:
+                        probe.activate_reduced_control(window, result, log)
+                        self.assertEqual(result["post_reset_state"]["line"], probe.READY_STATE)
+                    else:
+                        with self.assertRaisesRegex(RuntimeError, "last state: missing"):
+                            probe.activate_reduced_control(window, result, log)
+                        self.assertNotIn("post_reset_state", result)
+                self.assertEqual([call.args for call in driver.key.call_args_list], [("f",), ("Tab",)])
+                driver.park_pointer.assert_called_once_with()
+                driver.focus.assert_called_once_with(window)
+                self.assertEqual(result["startup_focus"], evidence)
+                self.assertNotIn("desktop_integration", result)
+
+    def test_phase_refuses_new_scrolled_state_before_taking_samples(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)
+            log = output / "application.log"
+            log.write_text(probe.READY_STATE + "\n", encoding="utf-8")
+            from desktop_probe import wait_ready_state
+            accepted_state = wait_ready_state(log, timeout=0)
+            family = Mock(refresh=Mock(return_value=[]))
+            window = dict(id=1, rectangle=[0, 0, 960, 640])
+
+            def capture(*args, **kwargs):
+                with log.open("a", encoding="utf-8") as stream:
+                    stream.write(probe.READY_STATE.replace("first_visible=project-001", "first_visible=project-032") + "\n")
+
+            with patch.object(probe, "find_window", return_value=window), patch.object(probe, "capture", side_effect=capture):
+                with self.assertRaisesRegex(RuntimeError, "comparison sample boundary.*first_visible=project-032"):
+                    probe.phase(family, "app", output, "comparison", 0, 120, accepted_state=accepted_state)
+            family.sample.assert_not_called()
 
     def test_reduced_control_foreground_failure_is_preserved_and_propagates(self):
         from desktop_probe import DesktopEnvironmentError
@@ -192,6 +237,27 @@ class NativeProbeTests(unittest.TestCase):
             evidence = probe.renderer_record(log)
             self.assertEqual((evidence["backend"], evidence["display_backend"], evidence["device_class"]),
                              ("GskGLRenderer", "GdkX11Display", "unknown"))
+
+    def test_renderer_key_preserves_qpa_observation_and_gl_driver_version(self):
+        with tempfile.TemporaryDirectory() as directory:
+            log = Path(directory) / "application.log"
+            keys = []
+            for platform in ("xcb", "wayland"):
+                log.write_text(f"system_theme source=qt-platform scheme=light platform={platform} qpa_theme_request=gtk3\n",
+                               encoding="utf-8")
+                record = probe.renderer_record(log, "qt")
+                self.assertEqual((record["backend_source"], record["display_backend_source"]), ("configured", "observed"))
+                self.assertEqual(record["display_backend"], platform)
+                keys.append(record)
+            self.assertNotEqual(*keys)
+            keys = []
+            for version in ("4.6 Mesa 24.2", "4.6 Mesa 24.3"):
+                log.write_text(f'renderer source=egui backend=OpenGL adapter="llvmpipe" driver_info="{version}"\n',
+                               encoding="utf-8")
+                record = probe.renderer_record(log, "egui")
+                self.assertEqual((record["backend_source"], record["driver_info"]), ("observed", version))
+                keys.append(record)
+            self.assertNotEqual(*keys)
 
     def test_sampling_uses_absolute_deadlines_and_writes_once(self):
         clock = [10.0]

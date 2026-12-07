@@ -6,6 +6,7 @@ and replaces the clipboard with synthetic text. The reduced egui control is not
 a desktop candidate and is never allowed into the primary ranking.
 """
 import argparse
+import ctypes
 import hashlib
 import json
 import os
@@ -104,6 +105,44 @@ class ControlTheme:
         return self.result["status"] == "passed" and self.result["cleanup"]["status"] == "passed"
 
 
+def embedded_windows_manifest(executable):
+    """Read RT_MANIFEST #1 as data without loading any executable code."""
+    api = ctypes.WinDLL("kernel32", use_last_error=True)
+    pointer = ctypes.c_void_p
+    signatures = (
+        (api.LoadLibraryExW, pointer, (ctypes.c_wchar_p, pointer, ctypes.c_ulong)),
+        (api.FindResourceW, pointer, (pointer, pointer, pointer)),
+        (api.SizeofResource, ctypes.c_ulong, (pointer, pointer)),
+        (api.LoadResource, pointer, (pointer, pointer)),
+        (api.LockResource, pointer, (pointer,)),
+        (api.FreeLibrary, ctypes.c_int, (pointer,)),
+    )
+    for function, result_type, parameters in signatures:
+        function.restype = result_type
+        function.argtypes = parameters
+    module = api.LoadLibraryExW(str(executable.resolve()), None, 0x02 | 0x20)
+    if not module:
+        raise ctypes.WinError(ctypes.get_last_error())
+    try:
+        # Resource ID 1 is CREATEPROCESS_MANIFEST_RESOURCE_ID, type 24 is RT_MANIFEST.
+        resource = api.FindResourceW(module, 1, 24)
+        if not resource:
+            error = ctypes.get_last_error()
+            if error in (1812, 1813, 1814, 1815):
+                return None
+            raise ctypes.WinError(error)
+        size = api.SizeofResource(module, resource)
+        if not size:
+            raise OSError("Embedded Windows manifest has no data")
+        loaded = api.LoadResource(module, resource)
+        address = api.LockResource(loaded) if loaded else None
+        if not address:
+            raise OSError("Embedded Windows manifest could not be read")
+        return ctypes.string_at(address, size)
+    finally:
+        api.FreeLibrary(module)
+
+
 def record_sizes(candidates, output):
     sizes = {}
     for name, _, executable in candidates:
@@ -122,6 +161,16 @@ def record_sizes(candidates, output):
                         entry["pe_inspection"] = dict(status="failed", reason=str(error))
                 else:
                     entry["pe_inspection"] = dict(status="failed", reason="MSVC dumpbin unavailable")
+                try:
+                    manifest = embedded_windows_manifest(executable)
+                    if manifest is None:
+                        entry["embedded_manifest"] = dict(status="absent")
+                    else:
+                        filename = f"{name}-manifest.xml"
+                        (output / "build" / filename).write_bytes(manifest)
+                        entry["embedded_manifest"] = dict(status="captured", path=filename)
+                except OSError as error:
+                    entry["embedded_manifest"] = dict(status="failed", reason=str(error))
             if sys.platform == "win32" and name == "qt":
                 entry["deployed_directory_bytes"] = sum(p.stat().st_size for p in executable.parent.rglob("*") if p.is_file())
             sizes[name] = entry
@@ -185,6 +234,10 @@ def main():
             sizes = json.loads((args.output / "build" / "binary-sizes.json").read_text(encoding="utf-8"))
             for name, _, _ in candidates:
                 assert sizes[name]["pe_inspection"]["status"] == "passed", f"{name}: PE subsystem/import inspection failed"
+                manifest = sizes[name]["embedded_manifest"]
+                assert manifest["status"] in ("captured", "absent"), f"{name}: PE manifest inspection failed"
+                if manifest["status"] == "captured":
+                    assert (args.output / "build" / f"{name}-manifest.xml").is_file(), f"{name}: manifest evidence missing"
         return 0
     args.output.mkdir(parents=True, exist_ok=True)
     write_json(args.output / "selected-candidates.json", [name for name, _, _ in candidates])

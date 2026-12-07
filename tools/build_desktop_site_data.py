@@ -60,6 +60,8 @@ def repo_file(path, root):
 
 
 def invocation_links(row, root):
+    if row["status"] == "not_run":
+        return {"screenshots": []}
     run, rep, runner, framework = (str(row.get(key, "")) for key in ("run_id", "repetition", "os", "framework"))
     if not run.isdecimal() or not rep.isdecimal() or int(rep) < 1 or not re.fullmatch(r"[A-Za-z0-9._-]+", runner):
         raise ValueError("Unsafe or missing artifact identity")
@@ -90,7 +92,7 @@ def check_status(rows, field, *, success="passed"):
     return "passed" if all(value == success for value in values) else "incomplete"
 
 
-def acceptance(rows, provenance):
+def acceptance(rows, provenance, planned_missing=()):
     light = [row for row in rows if row["case"] == "normal" and row["startup_theme"] == "light"]
     dark = [row for row in rows if row["case"] == "dark-startup" and row["startup_theme"] == "dark"]
     light_repetitions = {int(row["repetition"]) for row in light if row["status"] != "not_run"}
@@ -98,10 +100,11 @@ def acceptance(rows, provenance):
     case_counts = Counter((row["case"], int(row["repetition"])) for row in rows)
     duplicates = [dict(case=case, repetition=repetition, count=count)
                   for (case, repetition), count in sorted(case_counts.items()) if count > 1]
-    missing = [dict(case=case, repetition=repetition)
-               for case, repetitions in (("normal", dark_repetitions - light_repetitions),
-                                          ("dark-startup", light_repetitions - dark_repetitions))
-               for repetition in sorted(repetitions)]
+    missing_cases = set(planned_missing)
+    missing_cases.update((row["case"], int(row["repetition"])) for row in rows if row["status"] == "not_run")
+    missing_cases.update(("normal", rep) for rep in dark_repetitions - light_repetitions)
+    missing_cases.update(("dark-startup", rep) for rep in light_repetitions - dark_repetitions)
+    missing = [dict(case=case, repetition=repetition) for case, repetition in sorted(missing_cases, key=lambda x: (x[0] != "normal", x[1]))]
     # Observed passes remain passes, but one repetition's startup cannot cover
     # another repetition's missing invocation within the same source/build group.
     coverage_complete = bool(light_repetitions) and light_repetitions == dark_repetitions and not duplicates and not missing
@@ -149,6 +152,7 @@ def build(series, *, root=ROOT):
     if paired.get("schema_version") != 1:
         raise ValueError("Unsupported paired-egui-ab schema")
     groups = {}
+    expected, started = {}, {}
 
     def group(row):
         key = row["framework"], identity(row)
@@ -168,6 +172,12 @@ def build(series, *, root=ROOT):
             continue  # Reduced controls are never primary candidates.
         if row.get("measurement_profile") != "desktop-integrated":
             continue  # Historical rows cannot become current acceptance.
+        key = row["run_id"], row["os"], row["framework"]
+        case = row["case"], int(row["repetition"])
+        if row.get("planned_case") == "yes":
+            expected.setdefault(key, set()).add(case)
+        if row["status"] != "not_run":
+            started.setdefault(key, set()).add(case)
         entry = dict(row, links=invocation_links(row, root))
         group(row)["invocations"].append(entry)
     for row in summaries:
@@ -192,7 +202,10 @@ def build(series, *, root=ROOT):
             experiments = [value for (fw, ident), value in sorted(groups.items())
                            if fw == framework and platform(ident[0]) == os_id]
             for experiment in experiments:
-                experiment["acceptance"] = acceptance(experiment["invocations"], experiment["identity"])
+                provenance = experiment["identity"]
+                key = provenance["run_id"], provenance["os"], framework
+                experiment["acceptance"] = acceptance(
+                    experiment["invocations"], provenance, expected.get(key, set()) - started.get(key, set()))
             candidates.append(dict(framework=framework, name=name, experiments=experiments))
         platforms.append(dict(id=os_id, name=label, candidates=candidates))
     ab = []
@@ -209,8 +222,8 @@ def build(series, *, root=ROOT):
         ab.append(dict(row, platform=os_id, source_url=repo_file(series / "paired-egui-ab.json", root)))
     renderer_limit = "Linux CI is X11/Xvfb with Mesa llvmpipe, not native Wayland or hardware-GPU acceptance."
     if any("renderer" in row for row in summaries + invocations):
-        renderer_limit = ("Linux uses X11/Xvfb. Renderer lines identify the backend, adapter and device class "
-                          "reported for each measurement. Unknown fields have no runtime evidence.")
+        renderer_limit = ("Linux uses X11/Xvfb. Renderer lines distinguish observed selections from configured settings. "
+                          "Unknown fields have no runtime evidence.")
     return dict(schema_version=1, series=relative.as_posix(), platforms=platforms, paired_ab=ab,
                 sources=[dict(label=name, url=repo_file(series / name, root)) for name in
                          ("summary.csv", "desktop-acceptance.csv", "paired-egui-ab.json")],

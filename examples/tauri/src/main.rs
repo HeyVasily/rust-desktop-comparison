@@ -18,9 +18,17 @@ fn comparison_state(
     project: usize,
     snapshot: u32,
     focused: bool,
+    first_visible: Option<usize>,
 ) {
     if comparison_log::enabled() {
-        comparison_log::state(filter_len, matches, project, snapshot, focused);
+        comparison_log::state(
+            filter_len,
+            matches,
+            project,
+            snapshot,
+            focused,
+            first_visible,
+        );
     }
 }
 

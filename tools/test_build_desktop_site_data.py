@@ -143,6 +143,23 @@ class DesktopSiteDataTests(unittest.TestCase):
         self.assertEqual(experiment["measurements"], self.summaries)
         self.assertEqual(len(experiment["invocations"]), 4)
 
+    def test_planned_missing_both_cases_blocks_coverage_even_across_image_groups(self):
+        for missing_image in ("image-a", ""):
+            with self.subTest(missing_image=missing_image):
+                self.invocations = [self.invocation(case, planned_case="yes")
+                                    for case in ("normal", "dark-startup")]
+                self.invocations += [self.invocation(case, evidence=False, status="not_run",
+                                                     image_version=missing_image, planned_case="yes", repetition=str(rep))
+                                     for case in ("normal", "dark-startup") for rep in (2, 3)]
+                experiments = self.egui(self.build())["experiments"]
+                observed = next(item for item in experiments if item["identity"]["image_version"] == "image-a")
+                result = observed["acceptance"]
+                self.assertEqual(result["status"], "incomplete")
+                self.assertEqual(result["repetition_coverage"], "incomplete")
+                self.assertEqual(result["normal_repetitions"], [1])
+                self.assertEqual(result["missing_cases"], [dict(case=case, repetition=rep)
+                                 for case in ("normal", "dark-startup") for rep in (2, 3)])
+
     def test_equal_case_counts_cannot_hide_mismatched_repetitions(self):
         self.invocations = [self.invocation(repetition="1"), self.invocation("dark-startup", repetition="2")]
         result = self.egui(self.build())["experiments"][0]["acceptance"]

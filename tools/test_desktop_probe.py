@@ -466,6 +466,30 @@ class DesktopProbeTests(unittest.TestCase):
             stream.write("\n")
         self.assertEqual(probe.wait_ready_state(log, offset=offset, timeout=0)["status"], "passed")
 
+    def test_clipboard_reset_refuses_a_fresh_but_scrolled_viewport(self):
+        checker = self.checks()
+        log = self.output / "application.log"
+        log.write_text(probe.READY_STATE + "\n", encoding="utf-8")
+        original_key = checker.input.key
+
+        def key(name, **kwargs):
+            original_key(name, **kwargs)
+            if name == "Tab":
+                with log.open("a", encoding="utf-8") as stream:
+                    stream.write(probe.READY_STATE.replace("first_visible=project-001", "first_visible=project-032") + "\n")
+
+        checker.input.key = key
+        clock = [0]
+
+        def sleep(delay):
+            clock[0] += delay
+
+        with patch.object(probe.time, "sleep", side_effect=sleep), \
+                patch.object(probe.time, "monotonic", side_effect=lambda: clock[0]):
+            with self.assertRaisesRegex(RuntimeError, "last state: .*first_visible=project-032"):
+                checker.check_clipboard(lambda: self.window, (42, 123), Mock(), state_log=log)
+        self.assertNotIn("post_reset_state", checker.result["clipboard"])
+
     def test_matching_late_frame_does_not_pass_and_gets_remaining_budget(self):
         checker = self.checks()
 
@@ -533,20 +557,31 @@ class DesktopProbeTests(unittest.TestCase):
         self.assertEqual(result["timeout_seconds"], 30)
         self.assertEqual(result["elapsed_seconds"], 10)
 
-    def test_startup_rendering_wait_is_bounded_and_does_not_accept_blank_content(self):
+    def test_startup_rendering_wait_refuses_a_real_blank_frame_as_application_failure(self):
+        import native_probe
         checker = self.checks()
-        capture = Mock(side_effect=RuntimeError("Capture is near-uniform"))
-        with patch.object(probe.time, "monotonic", side_effect=[0, 0, 31]):
-            result = checker.appearance(
-                "light", "startup", lambda **kwargs: self.window, (42, 123), capture, timeout_seconds=30)
-        self.assertEqual(result["status"], "environment_error")
+        clock = [0]
+
+        def acquire(command, **kwargs):
+            Image.new("RGB", (960, 640), "white").save(command[-1])
+            clock[0] += 31
+
+        with patch.object(probe.sys, "platform", "linux"), patch.object(probe.subprocess, "run", side_effect=acquire), \
+                patch.object(probe.time, "monotonic", side_effect=lambda: clock[0]):
+            result = checker.appearance("light", "startup", lambda **kwargs: self.window, (42, 123),
+                                        native_probe.capture, timeout_seconds=30)
+            with self.assertRaises(probe.BlankFrameError):
+                checker.clipboard_capture(lambda: self.window, (42, 123), native_probe.capture, "pasted.png")
+        self.assertEqual(result["status"], "failed")
+        self.assertTrue((self.output / result["screenshot"]).is_file())
+        self.assertIn("near-uniform", result["reason"])
         self.assertIsNone(result["mean_client_luma"])
         self.assertEqual(result["timeout_seconds"], 30)
         self.assertEqual(result["elapsed_seconds"], 31)
 
     def test_live_transition_retains_short_deadline_despite_longer_startup_budget(self):
         checker = self.checks()
-        capture = Mock(side_effect=RuntimeError("Capture is near-uniform"))
+        capture = Mock(side_effect=RuntimeError("Capture acquisition unavailable"))
         with patch.object(probe.time, "monotonic", side_effect=[0, 0, 9]):
             result = checker.appearance("dark", "live-1-dark", lambda **kwargs: self.window, (42, 123), capture)
         self.assertEqual(result["status"], "environment_error")

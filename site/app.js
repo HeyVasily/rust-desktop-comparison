@@ -109,8 +109,12 @@ function acceptanceLabel(acceptance = {}) {
 function rendererLabel(record) {
   if (!record) return null;
   try {
-    const { backend = "unknown", adapter = "unknown", device_class = "unknown" } = JSON.parse(record);
-    return `Renderer ${backend} · adapter ${adapter} · ${device_class}`;
+    const { backend = "unknown", backend_source, adapter = "unknown", device_class = "unknown",
+      display_backend, display_backend_source } = JSON.parse(record);
+    const origin = (source) => source === "observed" || source === "configured" ? ` (${source})` : "";
+    const display = display_backend && display_backend !== "unknown"
+      ? ` · display ${display_backend}${origin(display_backend_source)}` : "";
+    return `Renderer ${backend}${origin(backend_source)} · adapter ${adapter} · ${device_class}${display}`;
   } catch {
     return "Renderer unknown";
   }
