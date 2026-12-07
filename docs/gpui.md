@@ -118,9 +118,12 @@ trip and Ctrl/Cmd+F focus. [Desktop acceptance](desktop-integration.md)
 measured all GPUI variants on the same runner images and repetitions as egui
 and GTK. The [matched results](desktop-results.md#matched-egui-gtk-and-gpui-run-2026-12-07)
 give the per-candidate memory, CPU, executable size, and observed renderer.
-Linux and Windows contribute three repetitions each. macOS contributes two
-because r1 had no artifact at publication. GTK failed macOS live-theme
-acceptance and has no eligible memory sample on that OS.
+Linux and Windows contribute three repetitions each. The macOS-only
+[run 47869746819](https://github.com/HeyVasily/rust-desktop-comparison/actions/runs/47869746819)
+contributes the primary macOS group of three, with the original two repetitions
+listed separately. Both macOS groups used image `20261130.0572.1`. The original
+run recorded source `8011a37` and the macOS-only run recorded `acbf4cc`. GTK
+failed macOS live-theme acceptance across both groups.
 
 The table gives the median and range of within-repetition memory differences.
 The component comparison includes the fixture's choice of widgets and list
@@ -131,11 +134,14 @@ with the fork and its dependency stack.
 | --- | ---: | ---: | ---: |
 | Linux PSS | 3 | +20.45 [+20.16 to +26.25] | +11.89 [+10.50 to +11.99] |
 | Windows private working set | 3 | +7.84 [+7.15 to +8.79] | +13.16 [+13.03 to +15.73] |
-| macOS physical footprint | 2 | −0.51 [−2.89 to +1.87] | +4.60 [+3.28 to +5.92] |
+| macOS physical footprint, primary run 47869746819 | 3 | +1.75 [+1.58 to +6.23] | +0.84 [−1.80 to +5.27] |
+| macOS physical footprint, supplementary run 47847919240 | 2 | −0.51 [−2.89 to +1.87] | +4.60 [+3.28 to +5.92] |
 
-GPUI fast used more idle memory in each matched repetition. The component
-fixture used more memory than the bare fixture in every Linux and Windows pair.
-The two macOS component differences had opposite signs.
+GPUI fast used more idle memory in every Linux and Windows pair. In the
+primary macOS group it used more in two pairs and less in one. The component
+fixture used more memory than the bare fixture in every Linux, Windows and
+primary macOS pair. The two supplementary macOS component differences had
+opposite signs.
 [Per-repetition data](../measurements/desktop-integrated-2026-12-07/runs.csv)
 
 On Linux, visible idle CPU medians for the GPUI variants spanned about

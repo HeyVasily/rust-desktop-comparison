@@ -5,10 +5,14 @@
 [Run 47847919240](https://github.com/HeyVasily/rust-desktop-comparison/actions/runs/47847919240)
 measured [`8011a37`](https://github.com/HeyVasily/rust-desktop-comparison/commit/8011a3750cc9501a2846acd2df351653105b147a)
 with the same fixture and acceptance gate on every runner. Linux and Windows
-contributed r1–r3. macOS contributed r2–r3. Its r1 rerun was still queued at
-publication. GTK failed the known dark-to-light repaint on both macOS
-repetitions in the light- and dark-start cases, so those invocations produced
-no eligible memory or idle CPU measurements. [GTK repaint issue](roadmap.md#gtk-live-light-repaint-on-macos)
+contributed r1–r3. The primary macOS table uses the three completed repetitions
+from the macOS-only [run 47869746819](https://github.com/HeyVasily/rust-desktop-comparison/actions/runs/47869746819).
+That run recorded [`acbf4cc`](https://github.com/HeyVasily/rust-desktop-comparison/commit/acbf4ccd9ce5d72dac5ee44dc93dc4014f217d0f),
+which kept the examples, native workflow, and probe sources from `8011a37`.
+The original run's two macOS repetitions are listed separately. Its r1 never
+got a runner. GTK failed the known dark-to-light repaint in both startup cases
+on all five macOS repetitions. Those invocations produced no eligible memory
+or idle CPU measurements. [GTK repaint issue](roadmap.md#gtk-live-light-repaint-on-macos)
 
 Each range spans the eligible repetition medians. CPU is the median percentage
 of one logical core. Executable size measures the file itself in MiB and excludes
@@ -51,7 +55,23 @@ Render Driver, version `10.0.20348.5756`. The two GPUI snapshot builds logged
 `software=false` and GPUI fast logged `software=true` for that same adapter
 name and driver. GTK reported GSK Cairo. [Renderer logs](../measurements/native-47847919240/r1/windows-2022/)
 
-### macOS 15 image `20261130.0572.1`
+### macOS 15 image `20261130.0572.1`, primary run 47869746819
+
+| Candidate | n | Physical footprint, MiB median [range] | Idle CPU, % | Executable, MiB |
+| --- | ---: | ---: | ---: | ---: |
+| egui | 3 | 31.46 [29.14–32.71] | 0.00150 | 6.93 |
+| GTK | 0 | Failed live-theme acceptance | — | 0.40 |
+| GPUI | 3 | 27.80 [27.42–30.24] | 0.00124 | 19.81 |
+| GPUI bare | 3 | 25.85 [24.00–26.05] | 0.00030 | 8.33 |
+| GPUI fast | 3 | 28.44 [28.27–33.06] | 0.00000 | 21.73 |
+
+egui reported Apple Software Renderer (OpenGL) and GTK reported GSK GL.
+All three GPUI variants reported Metal and an unavailable adapter name.
+[Renderer logs](../measurements/native-47869746819/r1/macos-15/)
+
+### Supplementary macOS group from run 47847919240
+
+Repetitions 2 and 3, image `20261130.0572.1` and source `8011a37`.
 
 | Candidate | n | Physical footprint, MiB median [range] | Idle CPU, % | Executable, MiB |
 | --- | ---: | ---: | ---: | ---: |
@@ -68,7 +88,8 @@ All three GPUI variants reported Metal and an unavailable adapter name.
 [Variant comparisons](gpui.md#results) ·
 [Primary summaries](../measurements/desktop-integrated-2026-12-07/summary.csv) ·
 [All acceptance outcomes](../measurements/desktop-integrated-2026-12-07/desktop-acceptance.csv) ·
-[Repetition-one screenshots](../screenshots/native-47847919240/)
+[Linux and Windows r1 screenshots](../screenshots/native-47847919240/) ·
+[macOS r1 screenshots](../screenshots/native-47869746819/macos-15/)
 
 ## November desktop-integrated series (2026-11-14)
 

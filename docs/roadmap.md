@@ -23,6 +23,15 @@ it changes the published comparison.
 - macOS Tauri needs the existing responsibility launcher and external scope for
   every launch, which is the main source of complexity.
 
+## GPUI follow-ups
+
+- Linux idle CPU: the visible GPUI windows accrue about 0.3% of one core under
+  lavapipe and almost none when minimized. Record per-thread CPU and frame
+  timestamps for one GPUI run to attribute it (redraw, caret, driver).
+- Align the GPUI project column headings with the row text.
+- Hardware-GPU run: GPUI is GPU-first, so the hosted software-renderer numbers
+  are its least favourable case.
+
 ## Consistent example layouts
 
 - Replace space-padded "project      NOT_CREATED" labels with real two-column rows

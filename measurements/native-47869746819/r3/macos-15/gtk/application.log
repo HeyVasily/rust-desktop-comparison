@@ -1,0 +1,10 @@
+desktop_profile gtk4+libadwaita system_theme=true clipboard=gtk
+theme source=libadwaita dark=false elapsed_ms=30
+project 1
+renderer source=gtk display_backend=GdkMacosDisplay gsk_type=GskGLRenderer
+theme source=libadwaita dark=true elapsed_ms=7915
+
+(veranda-gtk-comparison:35941): Gdk-WARNING **: 17:12:09.665: gdk_frame_timings_presented() called on skipped frame.
+theme source=libadwaita dark=false elapsed_ms=8943
+filter desktop-9edc98df20a5 München — Привет ✓
+filter 

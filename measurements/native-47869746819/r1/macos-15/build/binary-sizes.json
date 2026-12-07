@@ -1,0 +1,32 @@
+{
+  "egui_reduced": {
+    "executable": "/Users/runner/work/rust-desktop-comparison/rust-desktop-comparison/target/release/veranda-egui-reduced-comparison",
+    "executable_bytes": 5664656,
+    "sha256": "86263160048ec856baf4825810a0b1e6efc399565feacda68af27558cfc09e89"
+  },
+  "egui": {
+    "executable": "/Users/runner/work/rust-desktop-comparison/rust-desktop-comparison/target/release/veranda-egui-comparison",
+    "executable_bytes": 7264928,
+    "sha256": "57bfb42cac1fa4cc220b2e489b77f07ee8e4e3f3a86d1f8d13beda14177956ae"
+  },
+  "gtk": {
+    "executable": "/Users/runner/work/rust-desktop-comparison/rust-desktop-comparison/target/release/veranda-gtk-comparison",
+    "executable_bytes": 419104,
+    "sha256": "7af62335bd80ccf24729c7a39a59fbb029b3859a981609deab5a9078cf0f1325"
+  },
+  "gpui": {
+    "executable": "/Users/runner/work/rust-desktop-comparison/rust-desktop-comparison/target/release/veranda-gpui-comparison",
+    "executable_bytes": 20774208,
+    "sha256": "d4b56b9eecaebe5a866cff98800035a05c816d66dbe4f820ad350498b30a6921"
+  },
+  "gpui_bare": {
+    "executable": "/Users/runner/work/rust-desktop-comparison/rust-desktop-comparison/target/release/veranda-gpui-bare-comparison",
+    "executable_bytes": 8734720,
+    "sha256": "6724db26869eeba04e8100fd6fa2c0f8c40fed788b2e2994b5d47d9bcc6eaed5"
+  },
+  "gpui_fast": {
+    "executable": "/Users/runner/work/rust-desktop-comparison/rust-desktop-comparison/target/release/veranda-gpui-fast-comparison",
+    "executable_bytes": 22785024,
+    "sha256": "ede3174ed9d36ae06e4c2164ed474a522bc7e4d9319b4a239278c7335f0e3049"
+  }
+}

@@ -107,7 +107,7 @@ function acceptanceLabel(acceptance = {}) {
   return { failed: "Failed invocation(s)", environment_error: "Environment blocked", incomplete: "Incomplete evidence", not_run: "Not run" }[acceptance.status] ?? "Not run";
 }
 
-function renderDesktop(data, selector = "#desktop-results") {
+function renderDesktop(data, selector = "#desktop-results", primaryMacRun) {
   const host = $(selector);
   if (!data || !host) return;
   const link = (url, label) => typeof url === "string" && url.startsWith(`${REPO}/`)
@@ -146,8 +146,9 @@ function renderDesktop(data, selector = "#desktop-results") {
     return detail;
   };
   const panels = data.platforms.map((platform) => {
-    const rows = platform.candidates.flatMap((candidate) => {
-      const experiments = candidate.experiments.length ? candidate.experiments : [null];
+    const renderRows = (includeExperiment, showMissing) => platform.candidates.flatMap((candidate) => {
+      const selected = candidate.experiments.filter(includeExperiment);
+      const experiments = selected.length || !showMissing ? selected : [null];
       return experiments.flatMap((experiment) => {
         const measurements = experiment?.measurements?.length ? experiment.measurements : [null];
         return measurements.map((m) => el("tr", {},
@@ -164,10 +165,19 @@ function renderDesktop(data, selector = "#desktop-results") {
         ));
       });
     });
+    const isPrimary = (experiment) => experiment.identity.run_id === primaryMacRun;
+    const grouped = platform.id === "macos" && primaryMacRun
+      && platform.candidates.some((candidate) => candidate.experiments.some(isPrimary));
+    const group = (title, rows) => rows.length ? el("tbody", {},
+      el("tr", {}, el("th", { scope: "rowgroup", colspan: 5, text: title })), rows) : null;
+    const bodies = grouped ? [
+      group(`Primary macOS group · run ${primaryMacRun}`, renderRows(isPrimary, true)),
+      group("Supplementary macOS group", renderRows((experiment) => !isPrimary(experiment), false)),
+    ] : [el("tbody", {}, renderRows(() => true, true))];
     return el("article", { class: "desktop-panel" }, el("h3", { text: platform.name }),
       el("div", { class: "scroll-x" }, el("table", { class: "data desktop-table" },
         el("thead", {}, el("tr", {}, ["Desktop profile / source", "Memory median; repetition range", "n", "Idle CPU, % of one core", "Acceptance and snapshots"].map((text) => el("th", { text })))),
-        el("tbody", {}, rows))));
+        bodies)));
   });
   const abRows = OS_ORDER.flatMap((os) => {
     const summaries = data.paired_ab.filter((row) => row.platform === os);
@@ -561,4 +571,4 @@ load().then((data) => {
 });
 // Fetch/render separately: optional fresh results never block the historical page.
 loadDesktop().then(renderDesktop).catch(() => {});
-loadDesktop(MATCHED_DESKTOP_PATH).then((data) => renderDesktop(data, "#desktop-results-2026-12-07")).catch(() => {});
+loadDesktop(MATCHED_DESKTOP_PATH).then((data) => renderDesktop(data, "#desktop-results-2026-12-07", "47869746819")).catch(() => {});

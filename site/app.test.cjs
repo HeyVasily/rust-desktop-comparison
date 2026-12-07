@@ -183,6 +183,20 @@ test("the matched series loads and renders independently of November", async () 
   assert.match(host.textContent, /Not measured/);
 });
 
+test("the matched macOS table presents the primary run before the supplementary group", () => {
+  const data = desktopFixture();
+  const platform = data.platforms[0];
+  platform.id = "macos";
+  platform.name = "macOS";
+  platform.candidates[0].experiments = ["47847919240", "47869746819"].map((run_id) => ({
+    identity: { os: "macos-15", run_id },
+    links: {}, measurements: [], invocations: [],
+  }));
+  const { scope, host } = rendererContext(data);
+  vm.runInContext('renderDesktop(data, "#desktop-results-2026-12-07", "47869746819")', scope);
+  assert.match(host.textContent, /Primary macOS group · run 47869746819.*run 47869746819.*Supplementary macOS group.*run 47847919240/);
+});
+
 test("overview labels GPUI as unmeasured in the historical series", () => {
   const features = JSON.parse(fs.readFileSync(path.join(__dirname, "../data/features.json"), "utf8"));
   const { scope, host } = rendererContext({ features, memory: { egui: { linux: { median: 45 } } } });
