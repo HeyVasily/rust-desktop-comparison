@@ -33,6 +33,15 @@ test("startup labels describe a scoped test, not theme capability", () => {
   }
 });
 
+test("renderer labels preserve the selected backend and unknown device evidence", () => {
+  const scope = context({ record: JSON.stringify({ backend: "Vulkan", adapter: "Mesa device", device_class: "software" }) });
+  assert.equal(vm.runInContext("rendererLabel(record)", scope), "Renderer Vulkan · adapter Mesa device · software");
+  scope.record = JSON.stringify({ backend: "GskGLRenderer" });
+  assert.equal(vm.runInContext("rendererLabel(record)", scope), "Renderer GskGLRenderer · adapter unknown · unknown");
+  scope.record = "invalid";
+  assert.equal(vm.runInContext("rendererLabel(record)", scope), "Renderer unknown");
+});
+
 test("historical loader preserves a not-tested startup value", async () => {
   const csv = [
     "phase,framework,os,primary_median_mib,follows_dark_mode",

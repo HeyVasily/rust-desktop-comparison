@@ -47,8 +47,8 @@ class CandidateSelectionTests(unittest.TestCase):
 
     def test_control_is_adjacent_and_alternates_order_without_replacing_primary(self):
         for repetition, expected in ((1, ["egui_reduced", "egui", "gtk"]),
-                                     (2, ["egui", "egui_reduced", "gtk"]),
-                                     (3, ["egui_reduced", "egui", "gtk"])):
+                                     (2, ["gtk", "egui", "egui_reduced"]),
+                                     (3, ["gtk", "egui_reduced", "egui"])):
             with self.subTest(repetition=repetition):
                 selected = runner.selected_candidates(["egui", "gtk"], self.target,
                                                       reduced=True, repetition=repetition)
@@ -70,6 +70,7 @@ class VerificationGateTests(unittest.TestCase):
         self.candidates = runner.selected_candidates(["egui"], Path("target-fixture"), reduced=True)
         self.write("failed-candidates.json", [])
         self.write("selected-candidates.json", [name for name, _, _ in self.candidates])
+        self.write("executed-order.json", [name for name, _, _ in self.candidates])
         for name, _, _ in self.candidates:
             outcome = self.valid_outcome(name)
             self.write(f"{name}/outcome.json", outcome)
@@ -83,7 +84,9 @@ class VerificationGateTests(unittest.TestCase):
 
     def valid_outcome(self, name, comparison=True):
         outcome = dict(status="comparison_passed" if comparison else "diagnostic_passed",
-                       cleanup_status="clean", phases={"comparison": {"summary": {"sample_intervals": 120}}})
+                       cleanup_status="clean", phases={
+                           phase: dict(status="passed", summary={"sample_intervals": 120})
+                           for phase in ("comparison", "minimized")})
         if name == "egui_reduced":
             outcome["measurement_profile"] = "diagnostic-reduced"
             outcome["control_system_theme"] = dict(schema_version=1, profile="control-system-theme-v1",
@@ -194,6 +197,13 @@ class VerificationGateTests(unittest.TestCase):
         with self.assertRaisesRegex(AssertionError, "Outcome count"):
             runner.verify(self.output, self.candidates, comparison=True, desktop_checks=True)
 
+    def test_minimized_phase_is_required_on_linux_even_with_visible_pass(self):
+        outcome = self.valid_outcome("egui")
+        outcome["phases"]["minimized"] = dict(status="not_run")
+        self.write("egui/outcome.json", outcome)
+        with patch.object(runner.sys, "platform", "linux"), self.assertRaisesRegex(AssertionError, "minimized"):
+            runner.verify(self.output, self.candidates, comparison=True, desktop_checks=True)
+
     def test_missing_candidate_outcome_is_refused(self):
         (self.output / "egui/outcome.json").unlink()
         with self.assertRaisesRegex(AssertionError, "Outcome count"):
@@ -215,6 +225,7 @@ class VerificationGateTests(unittest.TestCase):
                 patch.object(runner.subprocess, "Popen", return_value=Mock(wait=Mock(return_value=0))) as launch:
             self.assertEqual(runner.main(), 0)  # Evidence first; --verify-only fails afterward.
         self.assertEqual(launch.call_count, 1)
+        self.assertEqual(json.loads((self.output / "executed-order.json").read_text()), ["egui"])
         self.assertEqual(json.loads((self.output / "failed-candidates.json").read_text(encoding="utf-8")), ["egui"])
         self.assertEqual(json.loads((self.output / "stopped-after.json").read_text(encoding="utf-8"))["name"], "egui")
 

@@ -11,7 +11,9 @@
 
 The same small desktop interface built with **egui/eframe, GTK4 (gtk4-rs),
 GPUI, Slint, Qt Widgets and Tauri**, with a sourced comparison of platform
-integration and reproducible probes for Windows, macOS and Linux.
+integration and reproducible probes for Windows, macOS and Linux. The main
+comparison has eight candidates across the six toolkits, including three GPUI
+variants.
 The current default builds use a **desktop-integrated baseline**: exercise real
 OS theme and clipboard integration before measuring idle memory. Current results
 and historical UI-only measurements are separate datasets, not interchangeable
@@ -23,9 +25,8 @@ repetitions (Linux split n=1 + n=2 by a runner-image rollout). GTK on macOS
 failed live-theme acceptance: its window does not repaint after a dark → light
 system change. Linux Qt PSS differed by about 5.7 MiB between two runs of the
 same executable, so treat it as run-dependent. Failed and unrun cases stay
-visible. These hosted software-rendering results do not establish hardware-iGPU
-performance or the footprint of the real Veranda RPC client; see the
-[product-specific follow-up](docs/desktop-results.md#applicability-to-veranda).
+visible. Performance on a hardware iGPU and the footprint of the real Veranda RPC
+client require a separate product experiment. See the [product-specific follow-up](docs/desktop-results.md#applicability-to-veranda).
 
 Every example shows 10 synthetic yards and 100 projects: navigation, selection,
 scrolling, an editable filter and a Refresh button that advances an in-memory
@@ -37,9 +38,11 @@ toolkit memory floors or the total cost of a production application.
 | --- | --- | --- | --- |
 | egui/eframe 0.37.0 | Rust | Immediate mode, own drawing (OpenGL/wgpu) | [main.rs](examples/egui/src/main.rs) |
 | GTK4 via gtk4-rs 0.11.5 + libadwaita | Rust | Retained widget tree, system-following libadwaita style | [main.rs](examples/gtk/src/main.rs) |
-| GPUI (gpui-pre 0.3.16 + gpui-component 0.13.0) | Rust | Retained entities and custom-rendered element trees | [main.rs](examples/gpui/src/main.rs) |
+| GPUI (gpui-pre 0.3.16 + gpui-component 0.13.0) | Rust | Retained entities and component controls | [main.rs](examples/gpui/src/main.rs) |
+| GPUI bare (gpui-pre 0.3.16) | Rust | Core GPUI elements and app-owned controls | [main.rs](examples/gpui-bare/src/main.rs) |
+| GPUI fast (gpui-fast 0.1.22 + gpui-component 0.13.0) | Rust | Same component app on Longbridge's GPUI fork | [Cargo.toml](examples/gpui-fast/Cargo.toml) |
 | Slint 1.18.1 | Rust + `.slint` markup | Declarative, own renderer (software here) | [main.slint](examples/slint/ui/main.slint) |
-| Qt Widgets | C++17 | Retained widget tree, platform styles | [main.cpp](examples/qt/main.cpp) |
+| Qt Widgets | C++17 | Retained widget tree, Qt styles with platform integration | [main.cpp](examples/qt/main.cpp) |
 | Tauri 2.12.5 | Rust + HTML/CSS/JS | System webview | [index.html](examples/tauri/frontend/index.html) |
 
 ## Start with the current results
@@ -56,6 +59,8 @@ split one OS into smaller groups. Dark-start acceptance is separate from the
 light-state memory sample. Compare toolkits within the same environment, not
 memory-accounting numbers across operating systems.
 
+The published November desktop results cover the five original candidates.
+The next matched run covers all eight under the same desktop protocol.
 The five-run 2026-11-09 UI-only series remains below under **Historical
 measurements**. GPUI joined the comparison after that series, which measured
 the other five toolkits before the current clipboard and live theme checks.
@@ -111,9 +116,8 @@ There is no assumption that desktop integration adds either a large or a small
 amount of resident memory. Optional tray, global shortcuts and single-instance
 checks remain a [separate profile](docs/shell-integration.md).
 
-GPUI also has two comparison variants. `gpui_bare` uses a minimal editable
-filter built with core GPUI primitives. `gpui_fast` builds the same component
-app on Longbridge’s fork. All three use the common desktop acceptance contract.
+`gpui_bare` uses a minimal editable filter built with core GPUI primitives.
+`gpui_fast` builds the same component app on Longbridge’s fork.
 [Variant details](docs/gpui.md#measurement-variants)
 
 ## Historical measurements
@@ -172,7 +176,10 @@ The old check switched the OS itself to dark and relaunched each example;
 see the [captures](docs/full-native-results.md#system-dark-mode). Here ✅ means
 that stated test passed and ❌ means it failed. Neither symbol describes whether
 the toolkit can render dark colors or whether the updated desktop profile passes
-startup/live checks. The executable sizes likewise belong to the old builds.
+startup/live checks. The executable column gives the size of one binary in
+the historical build. Required runtimes are indicated separately, and the Qt
+Windows deployment figure covers the deployed directory. These figures cannot
+rank total installed size.
 
 </details>
 
@@ -186,8 +193,8 @@ binary (the [C control](examples/gtk-c/main.c)) on one Ubuntu runner: the defaul
 OpenGL renderer under Mesa llvmpipe used **238.36 MiB RSS / 209.67 MiB PSS**, while
 `GSK_RENDERER=cairo` used **97.87 / 67.86 MiB**. On Debian, X11/Cairo still loaded
 Mesa/LLVM (119.45 MiB); disabling GL/Vulkan as well gave 31.68 MiB with
-byte-identical screenshots. The 212 MiB gtk4-rs PSS above uses the same default
-renderer, so it is mostly the software-GL path, not GTK's widget tree.
+byte-identical screenshots. The controlled experiment shows how much renderer
+choice can contribute to the GTK footprint.
 
 **[Paired X11 and native Wayland](docs/linux-display-comparison.md).** One binary per
 framework on one Ubuntu 24.04 runner, X11 (Xvfb/Openbox) versus native Wayland
@@ -203,7 +210,7 @@ framework on one Ubuntu 24.04 runner, X11 (Xvfb/Openbox) versus native Wayland
 
 Qt on Wayland maps 46.77 MiB of resident LLVM/Gallium that its X11 process does not;
 the report separates that observation from a causal claim. Slint barely changes.
-These are software-rendered idle runs; compositor memory is excluded.
+The experiment requested software OpenGL. Compositor memory falls outside the application scope.
 
 ## Native features and OS integration
 
@@ -245,7 +252,7 @@ Every cell links to its source in the [detailed matrix](docs/features.md); the
 | URL schemes and file associations | 🛠️ | 🟡 Win<br>❔ mac<br>✅ Linux | ❔ Win<br>🟡 mac<br>❔ Linux | 🛠️ | 🟡 Win<br>✅ mac<br>🟡 Linux | 🧩 |
 | Installers and updates | 📦 | 🟡 Win<br>🟡 mac<br>✅ Linux | ❔ | 📦 | 🟡 | ✅ |
 
-✅ Built in · 🟡 Partial · 🧩 Official plugin · 📦 Third-party crate · 🛠️ Application/platform code · ❌ Not available · ❔ Not verified · ✔️ Passed stated test · ✖️ Failed stated test. Checked 2026-11-09.
+✅ Built in · 🟡 Partial · 🧩 Official plugin · 📦 Third-party crate · 🛠️ Application/platform code · ❌ Not available · ❔ Not verified · ✔️ Passed stated test · ✖️ Failed stated test. Checked 2026-11-09 for egui, GTK, Slint, Qt and Tauri, and 2026-12-07 for GPUI.
 <!-- features:end -->
 
 ### Tray, badge, shortcut and single instance, tested

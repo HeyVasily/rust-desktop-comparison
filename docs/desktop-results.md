@@ -16,8 +16,8 @@ No hardware-iGPU or production Veranda 20/200 result is claimed.**
 | Windows | [43580078566](https://github.com/HeyVasily/rust-desktop-comparison/actions/runs/43580078566) | [`d1b3951`](https://github.com/HeyVasily/rust-desktop-comparison/commit/d1b3951dde8d17761509f8d5b383fa1c153a9a43) | 3 of 3 passed | All five profiles fully verified, n=3 |
 | macOS | [43579539989](https://github.com/HeyVasily/rust-desktop-comparison/actions/runs/43579539989) | `52b840e` | 0 of 3 passed | egui, Slint, Qt, Tauri fully verified, n=3; GTK failed |
 
-Each OS has three fresh runner VMs, all five primary candidates and a separately
-labeled reduced egui control. The macOS jobs fail only on the strict gate that
+In this archived series each OS has three fresh runner VMs, all five original
+primary candidates and a separately labeled reduced egui control. The macOS jobs fail only on the strict gate that
 requires every configured candidate to pass; the four passing candidates are
 reported at their actual scope, GTK's failure is retained, not replaced by zero.
 
@@ -62,12 +62,33 @@ future `stable`, Homebrew, MSYS2 or hosted-image install resolves identically.
 | Windows | Windows Server 2022 x64, image `20261112.366.7`; rustc/cargo **1.100.0**; four logical CPUs, approximately 16 GiB RAM | GTK **4.24.1**, libadwaita **1.10.0**, Qt **6.8.3**, WebView2 **131.0.2903.86** | egui reports Dx12 **Microsoft Basic Render Driver**, CPU device, driver **10.0.20348.5756**; GTK reports `GdkWin32Display` / `GskCairoRenderer`; Qt reports its Windows platform plugin / Fusion |
 | macOS | macOS **15.8.2 arm64**, image `20261104.0514.1`; rustc/cargo **1.100.0**; **Apple M1 (Virtual)**, three logical CPUs, 7 GiB RAM | GTK **4.24.1**, libadwaita **1.10.0**, Qt **6.12.0** (Homebrew `qtbase 6.12.0_2`), system WebKit **20621.3.11.11.3** | egui Glow reports **Apple Software Renderer**; GTK reports `GdkMacosDisplay` / `GskGLRenderer`; Qt reports `cocoa` / `macos` style |
 
-Slint is configured for its winit/software-renderer backend. Tauri's system
-webview can use its own compositor; no unsupported claim about its GPU backend
-is inferred from the other candidates' logs. The three Windows VMs reported
-three different CPU models (two AMD models, one Intel) on the same image.
-These are hosted-VM observations, not controlled identical hardware or
-hardware-GPU laptop measurements.
+The three Windows VMs reported three different CPU models (two AMD models,
+one Intel) on the same image.
+
+### Renderer evidence
+
+**Observed** refers to logs in the retained November desktop series.
+**Configured** refers to the source or runner settings. GPUI is part of the
+eight-candidate main comparison and awaits fresh hosted measurements. Local
+GPUI observations are identified separately. **Unknown** marks a backend or
+adapter without telemetry.
+
+| Candidate | Linux X11/Xvfb | Windows Server 2022 | macOS 15 |
+| --- | --- | --- | --- |
+| egui and reduced control | Configured Glow/OpenGL. Observed llvmpipe. | Configured wgpu DX12 and FXC. Observed Microsoft Basic Render Driver, CPU device. | Configured Glow/OpenGL. Observed Apple Software Renderer. |
+| GTK | Observed GSK GL on X11. Adapter unknown. | Configured Win32, Cairo and native decorations. Observed GSK Cairo on Win32. | Observed GSK GL on the macOS backend. Adapter unknown. |
+| GPUI | Configured wgpu. Local Xvfb observed Vulkan on lavapipe and GL on llvmpipe when Vulkan was disabled. Hosted selection pending. | Configured D3D11. Adapter unknown. | Configured Metal. Adapter unknown. |
+| GPUI bare | Configured wgpu. Same local observations as GPUI. Hosted selection pending. | Configured D3D11. Adapter unknown. | Configured Metal. Adapter unknown. |
+| GPUI fast | Configured wgpu. Same local observations as GPUI. Hosted selection pending. | Configured D3D11. Adapter unknown. | Configured Metal. Adapter unknown. |
+| Slint | Configured winit/software. | Configured winit/software. | Configured winit/software. |
+| Qt Widgets | Configured Widgets with the matching GTK3 theme plugin. Observed xcb/Fusion. | Configured Widgets with Fusion. Observed Windows QPA/Fusion. | Configured Widgets with system style. Observed Cocoa/macOS style. |
+| Tauri | Configured WebKitGTK. Compositor unknown. | Configured WebView2. Compositor unknown. | Configured WKWebView. Compositor unknown. |
+
+Qt's logs identify its widget style and platform plugin. GPUI's pinned macOS
+backends provide no adapter information through `gpu_specs()`. The observed
+software devices describe individual paths. A cross-toolkit renderer ranking
+or GPU-memory estimate would need different instrumentation.
+[GPUI renderer details](gpui.md#rendering-on-hosted-runners)
 
 The exact [Linux build evidence](../measurements/native-43579539989/r1/ubuntu-24.04/build/),
 [Windows build evidence](../measurements/native-43580078566/r1/windows-2022/build/)
@@ -160,8 +181,11 @@ source revisions, source/build hashes, profiles, memory metrics or runner images
 CPU is observed process user+system time as a percentage of **one logical core**.
 Zero recorded ticks means below accounting resolution over that interval, not
 literally no work. Tiny idle differences are not a useful performance ranking.
-Executable bytes are reported separately: they exclude required shared runtimes
-and do not predict warmed resident-memory cost.
+Executable bytes describe one binary. Shared runtimes and deployment bytes are
+separate. Qt on Windows has a recorded deployed-directory size; GTK on Windows
+loads the installed MSYS2 runtime through PATH, and Tauri uses the system
+webview. Compare deployed-directory sizes only where equivalent deployment
+boundaries were recorded. Resident memory is measured independently.
 
 ## Primary visible-idle results
 
@@ -170,7 +194,7 @@ median observed percentage of one logical core. Each memory observation follows
 its own light-start acceptance; each repetition also has a dark-start acceptance
 invocation, which is not an extra memory sample.
 
-### Linux: X11 / Adwaita / llvmpipe
+### Linux: X11 / Adwaita
 
 Run `43579539989`, source `52b840e`, build-input digest `73353e74650a…`. The
 hosted image rollout placed r1 on `20261111.127.1` and r2/r3 on `20261111.370.1`,
@@ -188,8 +212,8 @@ rerun disagrees with this run for Qt; see below.
 | Qt Widgets | 42.58 [42.56–42.59] | 42.55 | 60.72 | 0.00000 |
 | Tauri | 336.03 [335.72–336.33] | 335.45 | 511.66 | 0.02353 |
 
-GTK and egui use software OpenGL here; that cost is not a measurement of GTK's
-widget tree or Rust bindings alone. Qt's complete GNOME-like integration includes
+The Linux egui log identifies llvmpipe, and the GTK log identifies GSK GL.
+The observed footprint includes the corresponding renderer allocations. Qt's complete GNOME-like integration includes
 its GTK3/QtDBus dependencies. Shared session services are excluded for every app.
 **Qt's Linux figure is run-dependent, not image-dependent.** The not-selected
 rerun 43583529539 used the same two images, the same Qt executable
@@ -200,7 +224,7 @@ The other four candidates agree between the two runs within 2 MiB. Treat Linux
 Qt as about 37–43 MiB PSS; the cause of the 5.7 MiB run-level shift is not
 isolated.
 
-### Windows: native desktop / software graphics adapter
+### Windows: native desktop
 
 Run `43580078566`, image `20261112.366.7`, source `d1b3951`, build-input digest
 `29a2d2339dbb…`. All five desktop profiles are fully verified, n=3.
@@ -340,16 +364,12 @@ tests or 72 independent runner VMs.
 ## Applicability to Veranda
 
 These examples use **10 synthetic yards / 100 projects without RPC**, and the GTK
-example adds libadwaita; they do not measure replacing Veranda's GTK shell. All
-three hosted environments render in software (llvmpipe, Microsoft Basic Render
-Driver, Apple Software Renderer), so their values do not predict hardware-GPU
-memory, latency or battery use. The matched product experiment on real iGPU
-hardware is planned in the [roadmap](roadmap.md#hardware-gpu-product-slice).
+example adds libadwaita. A matched product experiment on real iGPU hardware is
+needed to measure Veranda's memory, latency and battery use. See the [roadmap](roadmap.md#hardware-gpu-product-slice).
 
 ## Limits of this baseline
 
-- Linux is the named **GNOME-like X11/Adwaita** profile on Xvfb with Mesa
-  llvmpipe, not native Wayland or a hardware-GPU benchmark. Its real Settings
+- Linux uses the named **GNOME-like X11/Adwaita** profile on Xvfb. Its real Settings
   portal and XSettings daemon expose both color preference and shared GTK3
   theme; both are changed and independently verified for every candidate.
   This does not claim all Linux desktops use the same integration route.

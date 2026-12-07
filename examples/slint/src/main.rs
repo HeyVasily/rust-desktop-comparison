@@ -1,7 +1,12 @@
 //! Synthetic UI only: stock Slint, in-memory data, no backend or polling.
-use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
+use std::rc::Rc;
 
 slint::include_modules!();
+#[path = "../../comparison_log.rs"]
+mod comparison_log;
 #[cfg(feature = "shell-checks")]
 mod shell;
 #[cfg(target_os = "linux")]
@@ -54,7 +59,23 @@ fn main() -> Result<(), slint::PlatformError> {
     select_project(&ui, 0);
     update_projects(&ui);
 
+    let log_state = {
+        let log = comparison_log::enabled().then(comparison_log::StateLog::default);
+        Rc::new(move |ui: &Demo| {
+            if let Some(log) = &log {
+                log.update(
+                    ui.get_filter().as_str(),
+                    ui.get_projects().row_count(),
+                    ui.get_selected_yard() as usize,
+                    ui.get_selected_project() as usize + 1,
+                    ui.get_snapshot() as u32,
+                    ui.get_editor_focused(),
+                );
+            }
+        })
+    };
     let weak = ui.as_weak();
+    let log = log_state.clone();
     ui.on_choose_yard(move |yard| {
         let ui = weak.unwrap();
         ui.set_selected_yard(yard);
@@ -62,26 +83,38 @@ fn main() -> Result<(), slint::PlatformError> {
             select_project(&ui, (yard - 1) * 10);
         }
         update_projects(&ui);
+        log(&ui);
         println!("yard {yard}");
     });
     let weak = ui.as_weak();
+    let log = log_state.clone();
     ui.on_choose_project(move |project| {
-        select_project(&weak.unwrap(), project);
+        let ui = weak.unwrap();
+        select_project(&ui, project);
+        log(&ui);
         println!("project {}", project + 1);
     });
     let weak = ui.as_weak();
+    let log = log_state.clone();
     ui.on_filter_changed(move |filter| {
         let ui = weak.unwrap();
         ui.set_filter(filter.clone());
         update_projects(&ui);
+        log(&ui);
         println!("filter {filter}");
     });
     let weak = ui.as_weak();
+    let log = log_state.clone();
     ui.on_refresh(move || {
         let ui = weak.unwrap();
         ui.set_snapshot(ui.get_snapshot() + 1);
+        log(&ui);
         println!("refresh {}", ui.get_snapshot());
     });
+    let weak = ui.as_weak();
+    let log = log_state.clone();
+    ui.on_editor_focus_changed(move || log(&weak.unwrap()));
+    log_state(&ui);
     #[cfg(target_os = "windows")]
     {
         // Place the entire client on the hosted desktop before the first paint.
@@ -122,5 +155,24 @@ fn main() -> Result<(), slint::PlatformError> {
     }
     #[cfg(feature = "shell-checks")]
     let _shell = shell::start(&ui.as_weak());
-    ui.run()
+    ui.show()?;
+    if comparison_log::enabled() {
+        // Winit may defer the native window until the event loop resumes.
+        ui.as_weak()
+            .upgrade_in_event_loop(|ui| {
+                let window = ui.window();
+                let size = window.size();
+                let scale = f64::from(window.scale_factor());
+                comparison_log::window(
+                    f64::from(size.width) / scale,
+                    f64::from(size.height) / scale,
+                    scale,
+                    size.width,
+                    size.height,
+                );
+            })
+            .map_err(|error| error.to_string())?;
+    }
+    slint::run_event_loop()?;
+    ui.hide()
 }

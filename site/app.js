@@ -106,6 +106,16 @@ function acceptanceLabel(acceptance = {}) {
   return { failed: "Failed invocation(s)", environment_error: "Environment blocked", incomplete: "Incomplete evidence", not_run: "Not run" }[acceptance.status] ?? "Not run";
 }
 
+function rendererLabel(record) {
+  if (!record) return null;
+  try {
+    const { backend = "unknown", adapter = "unknown", device_class = "unknown" } = JSON.parse(record);
+    return `Renderer ${backend} · adapter ${adapter} · ${device_class}`;
+  } catch {
+    return "Renderer unknown";
+  }
+}
+
 function renderDesktop(data) {
   const host = $("#desktop-results");
   if (!data || !host) return;
@@ -135,6 +145,7 @@ function renderDesktop(data) {
       detail.append(el("p", { class: "invocation" },
         el("b", { text: `${invocation.case}, r${invocation.repetition}: ${invocation.status || "not_run"}` }),
         el("span", { text: `Startup ${invocation.startup_theme_status || "not_run"} · live ${invocation.live_theme_status || "not_run"} · clipboard ${invocation.clipboard_status || "not_run"}` }),
+        invocation.renderer ? el("span", { text: rendererLabel(invocation.renderer) }) : null,
         invocation.reason || invocation.evidence_errors ? el("span", { text: invocation.reason || invocation.evidence_errors }) : null,
         el("span", { class: "evidence-links" },
           links.outcome ? link(links.outcome, "Outcome") : null,
@@ -156,7 +167,8 @@ function renderDesktop(data) {
               link(experiment.links.run, `run ${experiment.identity.run_id || "unknown"}`)) : null,
             experiment ? provenance(experiment.identity) : null),
           el("td", {}, m ? el("b", { text: `${value(m.primary_median_mib)} MiB` }) : el("span", { text: "Not measured" }),
-            el("small", { text: m ? `${m.primary_metric}; ${value(m.primary_min_mib)}–${value(m.primary_max_mib)} MiB` : "No eligible comparison result" })),
+            el("small", { text: m ? `${m.primary_metric}; ${value(m.primary_min_mib)}–${value(m.primary_max_mib)} MiB` : "No eligible comparison result" }),
+            m?.renderer ? el("small", { text: rendererLabel(m.renderer) }) : null),
           el("td", { class: "num", text: m ? value(m.repetitions, 0) : "—" }),
           el("td", { class: "num", text: m ? numberOrNull(m.cpu_median_percent) === 0 ? "0 recorded" : value(m.cpu_median_percent, 5) : "—" }),
           el("td", {}, evidence(experiment)),
@@ -177,7 +189,9 @@ function renderDesktop(data) {
       el("td", { class: "num", text: row ? `${value(row.primary_delta_min_mib, 3)}–${value(row.primary_delta_max_mib, 3)}` : "—" }),
       el("td", { class: "num", text: row ? value(row.paired_repetitions, 0) : "—" }),
       el("td", {}, row ? link(row.source_url, `Run ${row.run_id} · ${(row.source_commit ?? "").slice(0, 8)} · paired raw data`) : "No eligible same-run pairs",
-        row ? provenance(row) : null),
+        row ? provenance(row) : null,
+        row?.desktop_renderer ? el("small", { text: `Desktop: ${rendererLabel(row.desktop_renderer)}` }) : null,
+        row?.reduced_renderer ? el("small", { text: `Reduced: ${rendererLabel(row.reduced_renderer)}` }) : null),
     ));
   });
   host.replaceChildren(el("h3", { text: "Current desktop evidence" }),
@@ -188,7 +202,9 @@ function renderDesktop(data) {
     el("div", { class: "scroll-x" }, el("table", { class: "data" },
       el("thead", {}, el("tr", {}, ["OS", "Metric", "Median Δ, MiB", "Paired Δ range, MiB", "Pairs", "Evidence"].map((text) => el("th", { text })))),
       el("tbody", {}, abRows))),
-    el("ul", { class: "desktop-limits" }, data.limitations.map((text) => el("li", { text }))),
+    el("ul", { class: "desktop-limits" }, data.limitations.map((text) => el("li", { text: text.includes("X11/Xvfb with Mesa llvmpipe")
+      ? "Linux uses X11/Xvfb. This archived series has no structured per-candidate renderer records."
+      : text }))),
     el("p", { class: "evidence-links" }, data.sources.map((source) => link(source.url, source.label))),
   );
 }

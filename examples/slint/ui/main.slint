@@ -20,6 +20,9 @@ export component Demo inherits Window {
     callback choose-project(int);
     callback filter-changed(string);
     callback refresh();
+    callback editor-focus-changed();
+    out property <bool> editor-focused: filter-input.has-focus;
+    changed editor-focused => { root.editor-focus-changed(); }
 
     FocusScope {
       width: parent.width;
@@ -46,7 +49,7 @@ export component Demo inherits Window {
             Text { text: "Snapshot " + root.snapshot + " · local fixture"; }
             Text { text: "Filter:"; }
             filter-input := LineEdit {
-                preferred-width: 240px;
+                width: 240px;
                 text <=> root.filter;
                 edited(value) => { root.filter-changed(value); }
             }

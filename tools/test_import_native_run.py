@@ -497,7 +497,7 @@ class ImportNativeRunTests(unittest.TestCase):
             target = self.base / f"copy-{number}"
             importer.copy_evidence(self.source, target, 2, "ubuntu-24.04", self.base / "shots")
             self.assertTrue((target / "egui" / "desktop-integration.json").exists())
-            self.assertFalse((target / "egui" / "desktop-ready-for-idle.png").exists())
+            self.assertTrue((target / "egui" / "desktop-ready-for-idle.png").exists())
             self.assertTrue((target / "dark" / "egui" / "desktop-integration.json").exists())
             self.assertTrue((target / "egui_reduced" / "outcome.json").exists())
             self.assertTrue((target / "build" / "libadwaita-version.txt").exists())
@@ -514,6 +514,52 @@ class ImportNativeRunTests(unittest.TestCase):
         archives = [self.base / f"copy-{i}" / "egui" / "comparison-samples.json.gz" for i in (1, 2)]
         self.assertEqual(archives[0].read_bytes(), archives[1].read_bytes())
         self.assertEqual(json.loads(gzip.decompress(archives[0].read_bytes())), [{"synthetic": True}])
+
+    def test_plan_covers_missing_vm_and_missing_dark_case(self):
+        self.save(self.outcome())
+        self.json(self.source / "run-plan.json", dict(
+            schema_version=1, runners=["ubuntu-24.04", "macos-15"], repetitions=1,
+            cases={"normal": dict(candidates=["egui", "gtk", "egui_reduced"], comparison=True),
+                   "dark-startup": dict(candidates=["egui", "gtk"], comparison=False)}))
+        status, root = self.import_series("123")
+        self.assertEqual(status, 0)
+        series = root / "measurements" / "desktop-test"
+        cases = self.csv_rows(series / "desktop-acceptance.csv")
+        self.assertEqual(len(cases), 10)
+        self.assertEqual(sum(row["status"] == "not_run" for row in cases), 9)
+        self.assertTrue(all(row["status"] == "not_run" for row in cases if row["os"] == "macos-15"))
+        phases = self.csv_rows(series / "runs.csv")
+        self.assertEqual(len(phases), 9)
+        self.assertEqual({row["phase_status"] for row in phases if row["phase"] == "minimized"}, {"not_run"})
+        report = importer.read_json(series / "import-report.json")
+        self.assertEqual(report["artifact_count"], 1)
+        self.assertEqual(report["missing_artifacts"], [dict(run_id="123", os="macos-15", repetition=1)])
+
+    def test_minimized_failure_retains_visible_comparison_with_clean_scope(self):
+        outcome = self.outcome()
+        outcome.update(status="failed", reason="Minimized state not established")
+        outcome["phases"]["minimized"] = dict(status="failed", reason=outcome["reason"])
+        self.save(outcome)
+        phases = {row["phase"]: row for row in self.rows()}
+        self.assertEqual(phases["comparison"]["eligibility"], "primary")
+        self.assertEqual(phases["minimized"]["eligibility"], "excluded")
+        outcome["cleanup_status"] = "unknown"
+        self.save(outcome)
+        self.assertTrue(all(row["eligibility"] == "excluded" for row in self.rows()))
+
+    def test_renderer_changes_split_groups_and_binary_hashes_stay_with_each_run(self):
+        for repetition, backend in enumerate(("Vulkan", "GL", "Vulkan"), 1):
+            source = self.repetition(repetition, frameworks=("egui",))
+            path = source / "egui" / "outcome.json"
+            outcome = importer.read_json(path)
+            outcome["phases"]["comparison"]["renderer"] = dict(backend=backend)
+            self.json(path, outcome)
+            self.json(source / "build" / "binary-sizes.json", {"egui": {"sha256": str(repetition) * 64}})
+        status, root = self.import_series("123")
+        self.assertEqual(status, 0)
+        rows = self.csv_rows(root / "measurements" / "desktop-test" / "summary.csv")
+        self.assertEqual({json.loads(row["renderer"])["backend"]: json.loads(row["executables_by_repetition"])
+                          for row in rows}, {"Vulkan": {"1": "1" * 64, "3": "3" * 64}, "GL": {"2": "2" * 64}})
 
     def test_selected_but_unrun_candidates_count_as_failed_repetitions(self):
         control = self.outcome("egui_reduced", "diagnostic-reduced")
@@ -743,7 +789,7 @@ class ImportNativeRunTests(unittest.TestCase):
         self.assertEqual(len(report["exclusions"]), 1)
         self.assertEqual(report["exclusions"][0]["run_id"], "123")
         self.assertTrue((output_root / "measurements" / "native-123" / "r1" / "ubuntu-24.04" / "egui" / "desktop-integration.json").exists())
-        self.assertFalse((output_root / "measurements" / "native-123" / "r1" / "ubuntu-24.04" / "egui" / "desktop-startup.png").exists())
+        self.assertTrue((output_root / "measurements" / "native-123" / "r1" / "ubuntu-24.04" / "egui" / "desktop-startup.png").exists())
         self.assertTrue((series / "SHA256SUMS").exists())
 
     def test_multirun_same_source_never_pools_medians_or_paired_deltas(self):

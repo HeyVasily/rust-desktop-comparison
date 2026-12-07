@@ -86,6 +86,22 @@ class DesktopSiteDataTests(unittest.TestCase):
                              [c["framework"] for c in linux["candidates"]])
             self.assertTrue(all(c["experiments"] == [] for c in platform["candidates"]))
 
+    def test_renderer_variants_have_separate_rows_and_missing_dark_case_has_no_capture(self):
+        vk = json.dumps(dict(backend="Vulkan", adapter="Mesa device", device_class="software"))
+        gl = json.dumps(dict(backend="GL", adapter="unknown", device_class="unknown"))
+        self.summaries = [self.summary(renderer=vk), self.summary(renderer=gl)]
+        self.invocations = [self.invocation(renderer=vk),
+                            self.invocation("dark-startup", evidence=False, status="not_run")]
+        data = self.build()
+        experiment = self.egui(data)["experiments"][0]
+        self.assertEqual([row["renderer"] for row in experiment["measurements"]], [vk, gl])
+        self.assertFalse(any("llvmpipe" in line for line in data["limitations"]))
+        self.assertEqual(experiment["acceptance"]["dark_invocations"], 0)
+        self.assertEqual(experiment["acceptance"]["missing_cases"], [dict(case="dark-startup", repetition=1)])
+        self.assertTrue(experiment["invocations"][0]["links"]["screenshots"][0]["url"].endswith(
+            "measurements/native-123/r1/ubuntu-24.04/egui/desktop-startup.png"))
+        self.assertEqual(experiment["invocations"][1]["links"]["screenshots"], [])
+
     def test_measurement_values_and_provenance_are_preserved(self):
         self.summaries = [self.summary()]
         experiment = self.egui(self.build())["experiments"][0]

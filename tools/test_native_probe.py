@@ -19,8 +19,13 @@ class NativeProbeTests(unittest.TestCase):
         driver = Mock(focus=Mock(return_value=evidence), last_focus=evidence)
         result = dict(measurement_profile="diagnostic-reduced")
         window = dict(pid=42, id=123)
-        with patch("desktop_probe.DesktopInput", return_value=driver):
-            probe.activate_reduced_control(window, result)
+        with patch("desktop_probe.DesktopInput", return_value=driver), \
+                patch.object(probe, "wait_ready_state", return_value={"status": "passed"}) as gate:
+            probe.activate_reduced_control(window, result, Path("application.log"))
+        gate.assert_called_once_with(Path("application.log"))
+        driver.key.assert_called_once_with("Tab")
+        driver.park_pointer.assert_called_once_with()
+        self.assertEqual(result["post_reset_state"]["status"], "passed")
         driver.focus.assert_called_once_with(window)
         self.assertEqual(result["startup_focus"], evidence)
         self.assertNotIn("desktop_integration", result)
@@ -32,7 +37,7 @@ class NativeProbeTests(unittest.TestCase):
         result = {}
         with patch("desktop_probe.DesktopInput", return_value=driver):
             with self.assertRaisesRegex(DesktopEnvironmentError, "wrong foreground"):
-                probe.activate_reduced_control(dict(pid=42, id=123), result)
+                probe.activate_reduced_control(dict(pid=42, id=123), result, Path("application.log"))
         self.assertEqual(result["startup_focus"], evidence)
 
     def test_linux_window_discovery_uses_explicit_case_display_for_every_command(self):
@@ -92,7 +97,7 @@ class NativeProbeTests(unittest.TestCase):
         self.assertEqual(unassigned, helpers)
         self.assertEqual(family.foreign_web_helpers, {})
 
-    def run_main_with_new_web_helper(self, name):
+    def run_main_with_new_web_helper(self, name, *, minimization_fails=False):
         # A real child stands in for the application so Family tracking and
         # cleanup run unmodified; only window discovery and sampling are faked.
         directory = Path(tempfile.mkdtemp())
@@ -104,6 +109,8 @@ class NativeProbeTests(unittest.TestCase):
         window = dict(id=5, pid=0, rectangle=[0, 0, 10, 10])
         argv = ["native_probe.py", "--name", name, "--title", "T", "--executable", str(executable),
                 "--output", str(directory / "out")]
+        if minimization_fails:
+            argv.append("--comparison")
         spawned = []
         popen = probe.subprocess.Popen
 
@@ -124,7 +131,8 @@ class NativeProbeTests(unittest.TestCase):
                 patch.object(probe, "environment", return_value={}), \
                 patch.object(probe, "web_helpers", side_effect=[{}] + [helper] * 10), \
                 patch.object(probe, "find_window", return_value=window), patch.object(probe, "prepare_window"), \
-                patch.object(probe, "activate_reduced_control"), \
+                patch.object(probe, "activate_reduced_control"), patch.object(probe, "capture"), \
+                patch.object(probe.subprocess, "run", side_effect=RuntimeError("Cannot minimize mock window")), \
                 patch.object(probe, "phase", return_value=dict(status="passed", window=window, summary={})):
             code = probe.main()
         return code, json.loads((directory / "out" / "outcome.json").read_text(encoding="utf-8"))
@@ -147,6 +155,69 @@ class NativeProbeTests(unittest.TestCase):
         self.assertEqual(outcome["cleanup_status"], "unknown")
         self.assertEqual([h["pid"] for h in outcome["unassigned_new_web_helpers"]], [99])
         self.assertEqual(outcome["foreign_new_web_helpers"], [])
+
+    @unittest.skipIf(sys.platform == "win32", "uses a POSIX shell script as the application")
+    def test_minimize_failure_keeps_visible_phase_and_nonzero_probe_exit(self):
+        code, outcome = self.run_main_with_new_web_helper("egui_reduced", minimization_fails=True)
+        self.assertEqual(code, 1)
+        self.assertEqual(outcome["status"], "failed")
+        self.assertEqual(outcome["cleanup_status"], "clean")
+        self.assertEqual(outcome["phases"]["comparison"]["status"], "passed")
+        self.assertEqual(outcome["phases"]["minimized"]["status"], "failed")
+        self.assertIn("Cannot minimize mock window", outcome["phases"]["minimized"]["reason"])
+
+    def test_quartz_titlebar_bounds_do_not_replace_logical_content_gate(self):
+        with tempfile.TemporaryDirectory() as directory:
+            log = Path(directory) / "application.log"
+            window = dict(rectangle=[10, 10, 970, 678], bounds_kind="window_including_titlebar")
+            log.write_text("COMPARISON_WINDOW logical=960x612 scale=2\n", encoding="utf-8")
+            with self.assertRaisesRegex(RuntimeError, "Logical client size"):
+                probe.window_units(log, window, [960, 640])
+            log.write_text("COMPARISON_WINDOW logical=960x640 scale=2 physical=1920x1280\n", encoding="utf-8")
+            self.assertEqual(probe.window_units(log, window, [960, 640])["physical_client_size"], [1920, 1280])
+            with self.assertRaisesRegex(RuntimeError, "Physical client size"):
+                probe.window_units(log, dict(window, bounds_kind="client"), [960, 640])
+
+    def test_renderer_evidence_uses_the_selected_backend_and_logged_device_class(self):
+        with tempfile.TemporaryDirectory() as directory:
+            log = Path(directory) / "application.log"
+            self.assertEqual(probe.renderer_record(log)["device_class"], "unknown")
+            log.write_text('renderer source=gpui renderer=wgpu backend=Vulkan adapter="Mesa device" '
+                           'driver="Mesa" driver_info="24.2" software=true\n', encoding="utf-8")
+            evidence = probe.renderer_record(log)
+            self.assertEqual((evidence["backend"], evidence["adapter"], evidence["device_class"], evidence["driver_info"]),
+                             ("Vulkan", "Mesa device", "software", "24.2"))
+            log.write_text("renderer source=gtk display_backend=GdkX11Display gsk_type=GskGLRenderer\n",
+                           encoding="utf-8")
+            evidence = probe.renderer_record(log)
+            self.assertEqual((evidence["backend"], evidence["display_backend"], evidence["device_class"]),
+                             ("GskGLRenderer", "GdkX11Display", "unknown"))
+
+    def test_sampling_uses_absolute_deadlines_and_writes_once(self):
+        clock = [10.0]
+        family = Mock()
+
+        def sample():
+            clock[0] += .25
+            return dict(monotonic=clock[0])
+
+        def sleep(delay):
+            clock[0] += delay
+
+        def refresh():
+            clock[0] += .04
+
+        family.sample.side_effect = sample
+        family.refresh.side_effect = refresh
+        with patch.object(probe.time, "sleep", side_effect=sleep), \
+                patch.object(probe.time, "monotonic", side_effect=lambda: clock[0]), \
+                patch.object(probe, "write_json") as write:
+            rows, missed_polls = probe.sample_phase(family, 2, Path("samples.json"))
+        self.assertEqual([row["scheduled_monotonic"] for row in rows[1:]], [11.25, 12.25])
+        self.assertEqual([row["monotonic"] for row in rows], [10.25, 11.5, 12.5])
+        self.assertTrue(all(row["missed_interval"] for row in rows[1:]))
+        self.assertEqual(missed_polls, 0)
+        write.assert_called_once_with(Path("samples.json"), rows)
 
     def test_windows_csd_surface_is_not_accepted_as_requested_client(self):
         family = Mock()

@@ -10,12 +10,22 @@ and [native runner procedure](github-runners.md).
 
 ## Current desktop measurement contract
 
-All applications show the same synthetic ten-yard, 100-project interface,
-with selection, scrolling, an editable filter and an in-memory Refresh counter.
-There is no backend, disk inventory or periodic data refresh. The intended
-window is 960×640 logical pixels; Linux/Windows probes also verify the requested
-physical client dimensions. macOS captures include the titlebar and must not be
-described as equivalent client-only geometry.
+The main comparison has eight candidates, including GPUI, GPUI bare and GPUI
+fast. Each shows the same synthetic ten-yard, 100-project interface with
+selection, scrolling, an editable filter and an in-memory Refresh counter.
+The fixture has a 960×640 logical client, 200-pixel yard and 250-pixel details
+panels, a 240-pixel filter and 38-pixel project rows, using toolkit fonts and
+styles. Choosing a specific yard selects its first project. Choosing All
+projects keeps the last selected project. The filter only changes which rows
+are visible. Startup and the restored measurement state use All projects,
+project-001, an empty editor without focus, and snapshot 0. The workload is
+entirely in memory.
+
+With `COMPARISON_STATE_LOG=1`, each app flushes initial state and updates to
+stdout. The record includes the filter's Unicode code point count, the number
+of matches, the selected project ID, snapshot and editor focus. The app also
+reports client size in logical and physical pixels and the scale after showing
+its window. macOS Quartz captures still include the titlebar.
 
 The primary build must include normal desktop text and appearance integration:
 
@@ -24,6 +34,8 @@ The primary build must include normal desktop text and appearance integration:
 | egui | eframe `desktop` default: OS clipboard, link opening, system-font fallback, AccessKit, existing renderers/backends, Linux Settings portal observer | Its former explicit feature list disabled OS clipboard, links and system fonts; a lockfile entry alone does not prove an enabled feature |
 | GTK | GTK4 + libadwaita, initialized with system-following StyleManager | Native libadwaita is a real dependency; this is not the historical bare-GTK build |
 | [GPUI](gpui.md) | gpui-pre 0.3.16 + gpui-component 0.13.0: system clipboard, editable component input, appearance observer and native backends | Measure both crates and the selected platform renderer in the app process |
+| GPUI bare | Same pinned core and platform crates, app-owned editor and controls | Compare the complete control implementation, including its list |
+| GPUI fast | Same component app on gpui-fast 0.1.22 | Compare the fork and its backend/dependency choices |
 | Slint | Existing winit/software widget setup and accessibility integration | Keep these enabled; validate the actual widget/backend rather than infer behavior from the API |
 | Qt Widgets | Modern Qt with native platform integration; Linux uses Qt 6.8.3 and its matching GTK3 theme plugin; Windows uses the built-in Fusion style with the native platform palette; macOS retains its native style | GTK3 and QtDBus loaded in the Linux Qt process count toward memory; old Qt 6.4/generic-theme or Windows Vista-style measurements do not describe this setup |
 | Tauri | System webview with the application's light/dark CSS and normal editable control | Attribute webview helper processes; do not compare only the launcher process |
@@ -40,6 +52,22 @@ This named profile does not claim that every stock GNOME UI changes both keys.
 KDE or other desktop integrations are separate environments with their own matching plugins,
 not evidence of a universal GNOME result. Record the exact native library and
 plugin versions as well as Rust crate versions.
+
+### List construction
+
+All candidates model the same 100 projects, but build and retain list rows
+differently. Those implementation choices are part of the measured fixture.
+
+| Candidate | Project list strategy |
+| --- | --- |
+| egui (desktop and reduced control) | Submits all matching row widgets on each UI pass. |
+| GTK | Builds 100 persistent `ListBoxRow` widgets and applies a list filter. |
+| GPUI | gpui-component virtual list builds elements for the visible range and has a component scrollbar. |
+| GPUI bare | GPUI core uniform list builds elements for the visible range and scrolls through the list API. |
+| GPUI fast | Uses the same component virtual list and scrollbar as GPUI. |
+| Slint | Rebuilds the filtered model and exposes it through a `ListView` repeater. |
+| Qt Widgets | Keeps 100 `QListWidgetItem` entries and hides filtered rows. The items use the widget's normal delegate. |
+| Tauri | Keeps 100 DOM buttons, each with two spans, and hides filtered rows. |
 
 ### Acceptance comes before idle sampling
 
@@ -84,11 +112,11 @@ not evidence that the toolkit lacks the capability.
 ### Sampling, process scope and metrics
 
 After acceptance, the native probe performs a short diagnostic phase, then
-`--comparison` uses 30 seconds of settling and 120 sample intervals, each with
-one-second delays plus monitoring overhead. Actual elapsed time is retained;
-the phase is not assumed to last exactly 120 seconds.
-Candidates run sequentially, not simultaneously. Linux additionally records an
-explicitly separate minimized phase with X11 visibility/state verification.
+`--comparison` uses 30 seconds of settling and 120 one-second sample intervals
+scheduled on a monotonic clock. Logs retain actual timestamps and missed
+intervals. Candidate order rotates and reverses across repetitions. The egui
+desktop and reduced runs stay adjacent, with their order alternating. Linux
+adds a minimized phase with X11 visibility/state verification.
 Repeat on fresh runners to expose run-to-run variance; publish each repetition,
 not only the best result or an average with failures removed silently.
 
@@ -164,11 +192,19 @@ samples. Feature configuration, build success, API availability and behavioral
 acceptance are distinct claims. Historical rows missing modern profile/evidence
 fields stay historical; an importer must not upgrade them to desktop passes.
 
-The Linux CI display is **X11/Xvfb with software rendering**. The OpenGL path
-uses Mesa llvmpipe. The GPUI wgpu/Vulkan path can use Mesa lavapipe. Record the
-backend and any adapter information exposed by the app. On macOS, all three
-GPUI variants report `renderer=Metal adapter=unavailable` because both pinned
-macOS backends return `None` from `gpu_specs()`. [Hosted renderers](gpui.md#rendering-on-hosted-runners)
+Linux CI uses X11/Xvfb and requests Mesa software OpenGL. GPUI can use wgpu
+Vulkan with Mesa lavapipe or wgpu GL with llvmpipe. Record the selected API and
+adapter separately, since both paths can identify the adapter as llvmpipe.
+The renderer inventory distinguishes configuration, observation, and missing
+telemetry. [Hosted renderer evidence](desktop-results.md#renderer-evidence)
+
+Report the stripped executable size separately from any deployed directory,
+package, or shared runtime. Windows GTK loads MSYS2 libraries through PATH.
+Windows Qt has a separately recorded deployed directory. Tauri embeds the
+frontend and uses a system webview with attributable helper processes. Keep
+each executable hash with its invocation, even when the build inputs match.
+[Runner build and runtime details](github-runners.md#toolkitruntime-differences)
+
 The [historical X11/Wayland series](linux-display-comparison.md) and
 [GTK renderer experiment](gtk-memory-investigation.md) remain separate datasets.
 Startup latency, interactive frame rate, full IME/font/screen-reader behavior,

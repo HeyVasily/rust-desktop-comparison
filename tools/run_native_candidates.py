@@ -36,10 +36,15 @@ def selected_candidates(selected, target, *, windows=False, reduced=False, repet
         ("tauri", "Veranda Tauri comparison", target / "release" / ("veranda-tauri-comparison" + extension)),
     ]
     candidates = [candidate for candidate in candidates if candidate[0] in selected]
+    # Rotate the selected blocks, reversing the even repetitions.
+    if repetition % 2 == 0:
+        candidates.reverse()
+    shift = ((repetition - 1) // 2) % len(candidates)
+    candidates = candidates[shift:] + candidates[:shift]
     if reduced and "egui" in selected:
         control = ("egui_reduced", "Veranda egui comparison", target / "release" / ("veranda-egui-reduced-comparison" + extension))
-        # Same runner/repetition, alternate A/B ordering to expose order bias.
-        candidates.insert(0 if repetition % 2 else 1, control)
+        egui_index = next(index for index, candidate in enumerate(candidates) if candidate[0] == "egui")
+        candidates.insert(egui_index + (repetition % 2 == 0), control)
     return candidates
 
 
@@ -105,6 +110,18 @@ def record_sizes(candidates, output):
         if executable.is_file():
             entry = dict(executable=str(executable), executable_bytes=executable.stat().st_size,
                          sha256=hashlib.sha256(executable.read_bytes()).hexdigest())
+            if sys.platform == "win32":
+                inspector = os.environ.get("COMPARISON_DUMPBIN")
+                if inspector:
+                    try:
+                        with (output / "build" / f"{name}-pe.txt").open("w", encoding="utf-8") as evidence:
+                            subprocess.run([inspector, "/headers", "/imports", str(executable)], stdout=evidence,
+                                           stderr=subprocess.STDOUT, check=True, timeout=30)
+                        entry["pe_inspection"] = dict(status="passed")
+                    except (OSError, subprocess.SubprocessError) as error:
+                        entry["pe_inspection"] = dict(status="failed", reason=str(error))
+                else:
+                    entry["pe_inspection"] = dict(status="failed", reason="MSVC dumpbin unavailable")
             if sys.platform == "win32" and name == "qt":
                 entry["deployed_directory_bytes"] = sum(p.stat().st_size for p in executable.parent.rglob("*") if p.is_file())
             sizes[name] = entry
@@ -117,6 +134,7 @@ def verify(output, candidates, comparison, desktop_checks):
     names = [name for name, _, _ in candidates]
     assert json.loads((output / "selected-candidates.json").read_text(encoding="utf-8")) == names
     assert len(list(output.glob("*/outcome.json"))) == len(names), "Outcome count differs from selection"
+    assert json.loads((output / "executed-order.json").read_text(encoding="utf-8")) == names, "Executed order differs from selection"
     for name in names:
         outcome = json.loads((output / name / "outcome.json").read_text(encoding="utf-8"))
         expected = "comparison_passed" if comparison else "diagnostic_passed"
@@ -141,7 +159,12 @@ def verify(output, candidates, comparison, desktop_checks):
                 assert desktop.get(check, {}).get("status") == "passed", f"{name}: {check} evidence missing/failed"
             assert desktop.get("cleanup", {}).get("status") == "passed", f"{name}: desktop cleanup failed"
         if comparison:
-            assert outcome["phases"]["comparison"]["summary"]["sample_intervals"] == 120
+            phases = ["comparison", "minimized"] if sys.platform.startswith("linux") else ["comparison"]
+            for phase in phases:
+                evidence = outcome["phases"].get(phase, {})
+                assert evidence.get("status") == "passed" and evidence["summary"]["sample_intervals"] == 120, (
+                    f"{name}: {phase} phase missing or incomplete")
+
 
 
 def main():
@@ -158,9 +181,15 @@ def main():
                                      reduced=reduced, repetition=int(os.environ.get("REPETITION", "1")))
     if args.verify_only:
         verify(args.output, candidates, comparison, desktop_checks)
+        if sys.platform == "win32" and args.startup_theme == "light":
+            sizes = json.loads((args.output / "build" / "binary-sizes.json").read_text(encoding="utf-8"))
+            for name, _, _ in candidates:
+                assert sizes[name]["pe_inspection"]["status"] == "passed", f"{name}: PE subsystem/import inspection failed"
         return 0
     args.output.mkdir(parents=True, exist_ok=True)
     write_json(args.output / "selected-candidates.json", [name for name, _, _ in candidates])
+    executed = []
+    write_json(args.output / "executed-order.json", executed)
     if args.startup_theme == "light":
         (args.output / "build").mkdir(exist_ok=True)
         record_sizes(candidates, args.output)
@@ -168,8 +197,7 @@ def main():
     for name, title, executable in candidates:
         command = [sys.executable, "tools/native_probe.py", "--name", name, "--title", title,
                    "--executable", str(executable), "--output", str(args.output / name)]
-        if sys.platform != "darwin":
-            command += ["--client-size", "960", "640"]
+        command += ["--logical-size", "960", "640"]
         if comparison:
             command += ["--comparison"]
         if desktop_checks and name != "egui_reduced":
@@ -184,6 +212,8 @@ def main():
                 control.prepare()
             print("Running", name, "with", " ".join(command), flush=True)
             probe = subprocess.Popen(command)
+            executed.append(name)
+            write_json(args.output / "executed-order.json", executed)
             try:
                 if probe.wait(timeout=540):
                     failed.append(name)

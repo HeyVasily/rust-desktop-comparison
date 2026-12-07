@@ -1,5 +1,21 @@
 use gpui::{prelude::*, *};
 
+#[path = "../../comparison_log.rs"]
+mod comparison_log;
+
+pub fn schedule_window_log(window: &Window) {
+    if comparison_log::enabled() {
+        window.on_next_frame(|window, _| {
+            let size = window.viewport_size();
+            comparison_log::logical_window(
+                f32::from(size.width).into(),
+                f32::from(size.height).into(),
+                window.scale_factor().into(),
+            );
+        });
+    }
+}
+
 #[cfg(target_os = "linux")]
 include!("../../linux_display_diagnostics.rs");
 
@@ -135,16 +151,54 @@ pub struct Palette {
 }
 
 pub type ClickHandler = Box<dyn Fn(&ClickEvent, &mut Window, &mut App)>;
-pub type Control = fn(ElementId, String, Palette, Option<bool>, ClickHandler) -> AnyElement;
+pub type Control =
+    fn(ElementId, String, Option<&'static str>, Palette, Option<bool>, ClickHandler) -> AnyElement;
 
-#[derive(Default)]
+pub fn project_columns(name: impl Into<SharedString>, status: &'static str) -> impl IntoElement {
+    div()
+        .flex()
+        .w_full()
+        .child(div().flex_1().min_w_0().child(name.into()))
+        .child(div().flex_1().min_w_0().child(status))
+}
+
+pub trait FixtureView: Sized + 'static {
+    fn fixture(&mut self) -> &mut Fixture;
+    fn report_state(&mut self, window: &mut Window, cx: &mut Context<Self>);
+}
+
 pub struct Fixture {
     yard: usize,
     project: usize,
     refreshes: u32,
+    log: Option<comparison_log::StateLog>,
+}
+
+impl Default for Fixture {
+    fn default() -> Self {
+        Self {
+            yard: 0,
+            project: 0,
+            refreshes: 0,
+            log: comparison_log::enabled().then(comparison_log::StateLog::default),
+        }
+    }
 }
 
 impl Fixture {
+    pub fn report_state(&self, filter: &str, focused: bool) {
+        if let Some(log) = &self.log {
+            log.update(
+                filter,
+                self.projects(filter).len(),
+                self.yard,
+                self.project + 1,
+                self.refreshes,
+                focused,
+            );
+        }
+    }
+
     pub fn projects(&self, filter: &str) -> Vec<usize> {
         (1..=100)
             .filter(|&project| self.yard == 0 || (project - 1) / 10 + 1 == self.yard)
@@ -152,34 +206,34 @@ impl Fixture {
             .collect()
     }
 
-    pub fn row<T: 'static>(
+    pub fn row<T: FixtureView>(
         &self,
         project: usize,
         colors: Palette,
-        state: fn(&mut T) -> &mut Self,
         control: Control,
         cx: &Context<T>,
     ) -> AnyElement {
         control(
             ("project", project).into(),
-            format!("project-{project:03}           NOT_CREATED"),
+            format!("project-{project:03}"),
+            Some("NOT_CREATED"),
             colors,
             Some(self.project + 1 == project),
-            Box::new(cx.listener(move |view, _, _, cx| {
-                state(view).project = project - 1;
+            Box::new(cx.listener(move |view, _, window, cx| {
+                view.fixture().project = project - 1;
+                view.report_state(window, cx);
                 println!("project {project}");
                 cx.notify();
             })),
         )
     }
 
-    pub fn render<T: 'static>(
+    pub fn render<T: FixtureView>(
         &self,
         toolkit: &str,
         colors: Palette,
         filter: impl IntoElement,
         projects: impl IntoElement,
-        state: fn(&mut T) -> &mut Self,
         control: Control,
         cx: &Context<T>,
     ) -> impl IntoElement {
@@ -188,19 +242,21 @@ impl Fixture {
             let label = if yard == 0 {
                 "All projects".to_owned()
             } else {
-                format!("yard-{yard:02}     10 projects")
+                format!("yard-{yard:02}  10 projects")
             };
             control(
                 ("yard", yard).into(),
                 label,
+                None,
                 colors,
                 Some(self.yard == yard),
-                Box::new(cx.listener(move |view, _, _, cx| {
-                    let fixture = state(view);
+                Box::new(cx.listener(move |view, _, window, cx| {
+                    let fixture = view.fixture();
                     fixture.yard = yard;
                     if yard > 0 {
                         fixture.project = (yard - 1) * 10;
                     }
+                    view.report_state(window, cx);
                     println!("yard {yard}");
                     cx.notify();
                 })),
@@ -215,15 +271,16 @@ impl Fixture {
             .text_color(colors.foreground)
             .text_sm()
             .child(
-                div().flex().flex_col().p_3().gap_1().border_b_1().border_color(colors.border)
+                div().flex().flex_col().px_3().py_2().border_b_1().border_color(colors.border)
                     .child(heading(format!("Veranda / {toolkit}")).text_xl())
                     .child("Synthetic comparison · 10 yards · 100 projects · no backend")
                     .child(div().flex().items_center().gap_3()
-                        .child(control("refresh".into(), "Refresh".to_owned(), colors, None,
-                            Box::new(cx.listener(move |view, _, _, cx| {
-                                let fixture = state(view);
+                        .child(control("refresh".into(), "Refresh".to_owned(), None, colors, None,
+                            Box::new(cx.listener(move |view, _, window, cx| {
+                                let fixture = view.fixture();
                                 fixture.refreshes += 1;
                                 println!("refresh {}", fixture.refreshes);
+                                view.report_state(window, cx);
                                 cx.notify();
                             }))))
                         .child(format!("Snapshot {} · local fixture", self.refreshes))
@@ -232,15 +289,15 @@ impl Fixture {
             )
             .child(
                 div().flex().flex_1().min_h_0()
-                    .child(div().flex().flex_col().flex_shrink_0().w(px(210.)).p_3().gap_1().border_r_1().border_color(colors.border)
+                    .child(div().flex().flex_col().flex_shrink_0().w(px(200.)).px_3().pt_2().pb_3().gap_1().border_r_1().border_color(colors.border)
                         .child(heading("Yards".to_owned()))
                         .children((1..=10).map(yard_button))
                         .child(yard_button(0)))
-                    .child(div().flex().flex_col().flex_1().min_w_0().p_3().gap_1()
+                    .child(div().flex().flex_col().flex_1().min_w_0().px_3().pt_2().pb_3().gap_1()
                         .child(heading(if self.yard == 0 { "All projects".to_owned() } else { format!("yard-{:02}", self.yard) }))
-                        .child("Project                                      State")
+                        .child(div().px_3().child(project_columns("Project", "State")))
                         .child(div().flex_1().min_h_0().child(projects)))
-                    .child(div().flex().flex_col().flex_shrink_0().w(px(250.)).p_3().gap_1().border_l_1().border_color(colors.border)
+                    .child(div().flex().flex_col().flex_shrink_0().w(px(250.)).px_3().pt_2().pb_3().gap_1().border_l_1().border_color(colors.border)
                         .child(heading("Project details".to_owned()))
                         .child(format!("project-{:03}", self.project + 1))
                         .child(format!("yard-{:02}", self.project / 10 + 1))

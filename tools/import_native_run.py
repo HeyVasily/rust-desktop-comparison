@@ -8,8 +8,8 @@ Every requested run must have artifacts. Multiple runs retain their own source,
 run and build identities; they are never pooled into one repetition group.
 Outcomes, deterministic gzipped samples and build provenance go to
 measurements/native-<run-id>/r<k>/<runner>; captures are verified in the archive
-and only repetition-one light/dark screenshots are kept, under
-screenshots/native-<run-id>/<runner>.
+and measured start frames and refused cases are kept beside outcomes.
+Repetition-one overview images also go under screenshots/native-<run-id>/<runner>.
 
 The series directory receives runs.csv (including failed requested comparisons
 and selected candidates a stopped sequence never started),
@@ -46,7 +46,7 @@ VERSION_FILES = {"rust-version.txt", "cmake-version.txt", "gtk-version.txt", "gt
                  "windows-gtk-runtime.json", "qt-runtime.txt", "linux-desktop-versions.txt"}
 GROUP_FIELDS = ("os", "framework", "phase", "run_id", "source_commit", "source_hash",
                 "source_manifest_sha256", "build_inputs_sha256", "measurement_profile",
-                "desktop_profile", "control_theme_profile", "image_version", "primary_metric", "rss_metric")
+                "desktop_profile", "control_theme_profile", "image_version", "primary_metric", "rss_metric", "renderer")
 DESKTOP_FIELDS = ("desktop_profile", "desktop_status", "startup_theme_status", "live_theme_status",
                   "clipboard_status", "desktop_cleanup_status", "desktop_evidence_status")
 CONTROL_FIELDS = ("control_theme_profile", "control_theme_status", "control_theme_cleanup_status", "control_theme_evidence_status")
@@ -54,17 +54,17 @@ RUN_FIELDS = ("os", "framework", "phase", "repetition", "status", "cleanup", "ru
               "image_version", "primary_metric", "primary_median_mib", "primary_p95_mib", "rss_metric",
               "rss_median_mib", "cpu_percent_one_core", "elapsed_seconds", "intervals", "executable_bytes",
               "measurement_profile", *DESKTOP_FIELDS, *CONTROL_FIELDS, "source_hash", "source_manifest_sha256",
-              "build_inputs_sha256", "phase_status", "comparison_requested", "eligibility", "exclusion_reason", "reason")
+              "build_inputs_sha256", "renderer", "executable_sha256", "phase_status", "comparison_requested", "eligibility", "exclusion_reason", "reason")
 SUMMARY_FIELDS = ("os", "framework", "phase", "repetitions", "failed_repetitions", "primary_metric",
                   "primary_median_mib", "primary_min_mib", "primary_max_mib", "primary_spread_percent",
                   "outlier_repetitions", "rss_metric", "rss_median_mib", "rss_min_mib", "rss_max_mib",
                   "cpu_median_percent", "cpu_max_percent", "executable_bytes", "follows_dark_mode",
                   "run_id", "source_commit", "measurement_profile", "desktop_profile", "desktop_status",
-                  *CONTROL_FIELDS, "image_version", "source_hash", "source_manifest_sha256", "build_inputs_sha256", "scope")
+                  *CONTROL_FIELDS, "image_version", "source_hash", "source_manifest_sha256", "build_inputs_sha256", "renderer", "executables_by_repetition", "scope")
 ACCEPTANCE_FIELDS = ("os", "framework", "repetition", "case", "status", "cleanup_status", "foreign_new_web_helpers",
                      "measurement_profile",
                      *DESKTOP_FIELDS, *CONTROL_FIELDS, "startup_theme", "run_id", "source_commit", "source_hash",
-                     "source_manifest_sha256", "build_inputs_sha256", "image_version", "evidence_errors", "reason")
+                     "source_manifest_sha256", "build_inputs_sha256", "image_version", "renderer", "evidence_errors", "reason")
 
 
 def read_json(path):
@@ -119,6 +119,7 @@ def copy_file(source, target):
 
 
 def copy_case(source, target):
+    outcomes = {}
     for item in regular_files(source):
         relative = item.relative_to(source)
         if item.name.endswith("-samples.json"):
@@ -128,8 +129,17 @@ def copy_case(source, target):
             with item.open("rb") as raw, packed_path.open("wb") as file, \
                     gzip.GzipFile(fileobj=file, mode="wb", mtime=0, filename="") as packed:
                 shutil.copyfileobj(raw, packed)
-        # Captures are verified against the archive during import; only r1's
-        # light/dark comparison images are kept, under screenshots/.
+        elif item.suffix == ".png":
+            # Keep the start frame for every recorded comparison and all frames
+            # from a refused invocation, including the frame that failed a gate.
+            if item.parent not in outcomes:
+                path = item.parent / "outcome.json"
+                outcomes[item.parent] = read_json(path) if path.is_file() else {}
+            outcome = outcomes[item.parent]
+            start_frame = "comparison.png" if (item.parent / "comparison.png").is_file() else "diagnostic.png"
+            if item.name in (start_frame, "desktop-ready-for-idle.png") or outcome.get("status") not in (
+                    "comparison_passed", "diagnostic_passed"):
+                copy_file(item, target / relative)
         elif item.suffix in (".json", ".log", ".txt") or item.name.endswith("-samples.json.gz"):
             copy_file(item, target / relative)
 
@@ -137,7 +147,7 @@ def copy_case(source, target):
 def copy_evidence(source: Path, target: Path, repetition: int, runner: str, shots: Path):
     del runner  # Kept in the signature for callers of the historical importer.
     target.mkdir(parents=True, exist_ok=True)
-    for name in ("selected-candidates.json", "failed-candidates.json", "stopped-after.json"):
+    for name in ("run-plan.json", "selected-candidates.json", "executed-order.json", "failed-candidates.json", "stopped-after.json"):
         path = source / name
         if path.is_file():
             copy_file(path, target / name)
@@ -239,6 +249,11 @@ def desktop_focus_valid(focus, window, os_name):
     return focus.get("source") == source and identifier(focus.get("observed_window")) == window_id
 
 
+def ready_state_valid(record):
+    from desktop_probe import READY_STATE
+    return record == dict(status="passed", line=READY_STATE)
+
+
 def desktop_metadata(outcome, directory):
     """Validate evidence structure, not just a top-level 'passed' label.
 
@@ -282,6 +297,10 @@ def desktop_metadata(outcome, directory):
 
     def appearance_valid(appearance, expected):
         luma = appearance.get("mean_client_luma")
+        if outcome.get("fixture_contract") == 1:
+            elapsed, timeout = (appearance.get(key) for key in ("elapsed_seconds", "timeout_seconds"))
+            if not all(map(finite, (elapsed, timeout))) or not 0 <= elapsed <= timeout:
+                return False
         return appearance.get("status") == "passed" and appearance.get("expected") == expected \
             and appearance.get("same_window_and_pid") is True and finite(luma) \
             and 0 <= luma <= 255 and (luma < 110 if expected == "dark" else luma > 170) \
@@ -309,6 +328,8 @@ def desktop_metadata(outcome, directory):
             or not all(screenshot_present(directory, clipboard.get(key))
                        for key in ("pasted_screenshot", "restored_fixture_screenshot")):
         errors.append("external clipboard evidence or pre-idle helper cleanup is incomplete")
+    if outcome.get("fixture_contract") == 1 and not ready_state_valid(clipboard.get("post_reset_state")):
+        errors.append("post-reset fixture state is unverified")
     fields["desktop_evidence_status"] = "incomplete" if errors else "complete"
     return fields, errors
 
@@ -334,13 +355,17 @@ def control_metadata(outcome, directory):
             or result.get("observed_after", {}).get("theme") != "light" \
             or result.get("cleanup", {}).get("status") != "passed":
         errors.append("reduced control system-theme prerequisite or cleanup failed")
+    if outcome.get("fixture_contract") == 1 and not ready_state_valid(outcome.get("post_reset_state")):
+        errors.append("reduced control fixture state is unverified")
     fields["control_theme_evidence_status"] = "incomplete" if errors else "complete"
     return fields, errors
 
 
-def row_eligibility(row, errors):
+def row_eligibility(row, errors, *, minimized_failed=False):
     errors = list(errors)
-    if row["status"] != "comparison_passed":
+    visible_after_minimized_failure = (row["status"] == "failed" and row["phase"] == "comparison"
+                                       and row.get("phase_status") == "passed" and minimized_failed)
+    if row["status"] != "comparison_passed" and not visible_after_minimized_failure:
         errors.append(f"outcome status={row['status']}")
     if row["cleanup"] != "clean":
         errors.append(f"process cleanup={row['cleanup'] or 'missing'}")
@@ -505,7 +530,7 @@ def agreed(outcomes, get, default=None):
     return values[0]
 
 
-def placeholder_outcome(fw, source, base, startup_theme, run_id, runner, repetition):
+def placeholder_outcome(fw, source, base, startup_theme, run_id, runner, repetition, planned=None):
     """Stand-in for a selected candidate without a probe-written outcome.
 
     The runner either refused to start it after an earlier stop (not_run), or
@@ -533,6 +558,8 @@ def placeholder_outcome(fw, source, base, startup_theme, run_id, runner, repetit
                            if name == runner and path != source for outcome in probe_outcomes(path / sub)]
         return others[sub]
     pool = vm or other_repetitions(Path(".")) + other_repetitions(Path("dark"))
+    if planned is not None and not source.is_dir():
+        pool = []  # There is no runner image or build evidence for a missing VM.
     desktop = [o for o in pool if o.get("measurement_profile") == "desktop-integrated"]
     identity = desktop if fw != "egui_reduced" and desktop else pool
     env = {}
@@ -549,13 +576,22 @@ def placeholder_outcome(fw, source, base, startup_theme, run_id, runner, repetit
         reason = f"No probe outcome: {marker.get('reason', 'runner stopped the probe')}"
     else:
         status, cleanup = "not_run", "not_needed"
-        reason = f"Not run: stopped after {stopped.get('name', 'an earlier candidate')}: {stopped.get('reason', 'no outcome recorded')}"
+        if not source.is_dir():
+            reason = "Not run: expected matrix artifact did not arrive"
+        elif not stopped:
+            reason = "Not run: no outcome recorded for this planned case"
+        else:
+            reason = f"Not run: stopped after {stopped['name']}: {stopped['reason']}"
     outcome = dict(name=fw, status=status, cleanup_status=cleanup, environment=env, reason=reason,
                    primary_memory_metric=agreed(pool, lambda o: o.get("primary_memory_metric"), ""),
                    memory_metric=agreed(pool, lambda o: o.get("memory_metric"), ""))
     mode = same_case or other_repetitions(case)
     requested = agreed(mode, lambda o: o.get("comparison_requested"), UNKNOWN)
-    if requested is UNKNOWN:
+    if planned is not None:
+        requested = planned["comparison"]
+        outcome.update(comparison_requested=requested, phases={
+            name: dict(status="not_run", reason=reason) for name in comparison_phases(requested, runner)})
+    elif requested is UNKNOWN:
         outcome.update(comparison_requested="unknown", phases={"comparison": {}})
     else:
         outcome.update(comparison_requested=requested,
@@ -573,7 +609,7 @@ def placeholder_outcome(fw, source, base, startup_theme, run_id, runner, repetit
     return outcome
 
 
-def case_outcomes(source, base, startup_theme, run_id, runner, repetition):
+def case_outcomes(source, base, startup_theme, run_id, runner, repetition, planned=None):
     """Yield (framework, outcome, directory, measured) for one sequence.
 
     A runner-written fallback (failed reduced control) is kept as measured, but
@@ -582,17 +618,23 @@ def case_outcomes(source, base, startup_theme, run_id, runner, repetition):
     """
     selected_path = base / "selected-candidates.json"
     selected = read_json(selected_path) if selected_path.is_file() else []
+    if planned is not None:
+        candidates = planned["candidates"]
+        unexpected = (set(selected) | {path.parent.name for path in base.glob("*/outcome.json")}) - set(candidates)
+        if unexpected:
+            raise ValueError(f"{base}: unplanned candidates: {sorted(unexpected)}")
+        selected = candidates
     for fw in FRAMEWORKS:
         path = base / fw / "outcome.json"
         if path.is_file():
             outcome = read_json(path)
             if runner_fallback(outcome):
-                filler = placeholder_outcome(fw, source, base, startup_theme, run_id, runner, repetition)
+                filler = placeholder_outcome(fw, source, base, startup_theme, run_id, runner, repetition, planned)
                 for key in ("environment", "comparison_requested", "primary_memory_metric", "memory_metric", "phases"):
                     outcome[key] = filler[key]
             yield fw, outcome, path.parent, True
         elif fw in selected:
-            yield fw, placeholder_outcome(fw, source, base, startup_theme, run_id, runner, repetition), path.parent, False
+            yield fw, placeholder_outcome(fw, source, base, startup_theme, run_id, runner, repetition, planned), path.parent, False
 
 
 def outcome_metadata(outcome, directory, measured):
@@ -615,21 +657,39 @@ def outcome_metadata(outcome, directory, measured):
     return desktop, control, errors
 
 
-def rows_for(run_id: str, runner: str, repetition: int, source: Path):
+def comparison_phases(requested, runner):
+    if not requested:
+        return ()
+    return ("comparison", "minimized") if runner.startswith(("ubuntu-", "debian-", "linux-")) else ("comparison",)
+
+
+def renderer_json(data):
+    renderer = data.get("renderer")
+    return json.dumps(renderer, sort_keys=True) if isinstance(renderer, dict) else ""
+
+
+def rows_for(run_id: str, runner: str, repetition: int, source: Path, plan=None):
     sizes_path = source / "build" / "binary-sizes.json"
     sizes = read_json(sizes_path) if sizes_path.exists() else {}
     identity = build_identity(source)
-    for fw, outcome, directory, measured in case_outcomes(source, source, "light", run_id, runner, repetition):
+    planned = plan["cases"]["normal"] if plan else None
+    for fw, outcome, directory, measured in case_outcomes(source, source, "light", run_id, runner, repetition, planned):
         env = outcome.get("environment", {})
         desktop, control, metadata_errors = outcome_metadata(outcome, directory, measured)
-        phases = [(name, data) for name, data in outcome.get("phases", {}).items() if name != "diagnostic"]
+        phases = {name: data for name, data in outcome.get("phases", {}).items() if name != "diagnostic"}
         if not phases and (outcome.get("comparison_requested") is True or outcome.get("status") == "comparison_passed"):
             # A failed desktop gate has no samples, but is still a failed requested
             # repetition, not an omitted or successful zero-memory result.
-            phases = [("comparison", {})]
-        for phase, data in phases:
+            phases = {"comparison": {}}
+        if planned:
+            for name in comparison_phases(planned["comparison"], runner):
+                phases.setdefault(name, dict(status="not_run", reason="No phase outcome recorded"))
+        minimized_failed = outcome.get("phases", {}).get("minimized", {}).get("status") == "failed"
+        for phase, data in phases.items():
             summary = data.get("summary", {})
             errors = metadata_errors + (measurement_evidence_errors(outcome, directory, phase, data) if measured else [])
+            if planned and phase not in comparison_phases(planned["comparison"], runner):
+                errors.append("measurement phase was outside the planned matrix")
 
             def number(value, label, digits=3):
                 if not finite(value) or value < 0:
@@ -648,28 +708,32 @@ def rows_for(run_id: str, runner: str, repetition: int, source: Path):
                        cpu_percent_one_core=number(summary.get("observed_cpu_percent_one_core"), "CPU", 6),
                        elapsed_seconds=number(summary.get("seconds"), "duration"), intervals=summary.get("sample_intervals", ""),
                        executable_bytes=sizes.get(fw, {}).get("executable_bytes", ""),
+                       executable_sha256=sizes.get(fw, {}).get("sha256", ""), renderer=renderer_json(data),
                        measurement_profile=outcome.get("measurement_profile", ""), **desktop, **control,
                        source_hash=env.get("source_hash") or "", **identity,
                        phase_status=data.get("status", ""), comparison_requested=outcome.get("comparison_requested", ""),
-                       reason=outcome.get("reason", ""))
+                       reason=data.get("reason", outcome.get("reason", "")))
             if not row["primary_metric"] or not row["rss_metric"]:
                 errors.append("memory metrics must be named")
             if finite(row["primary_median_mib"]) and finite(row["primary_p95_mib"]) \
                     and row["primary_p95_mib"] < row["primary_median_mib"]:
                 errors.append("primary p95 cannot be smaller than the median")
             errors.extend(provenance_errors(outcome, run_id, repetition, source))
-            row["eligibility"], row["exclusion_reason"] = row_eligibility(row, errors)
+            row["eligibility"], row["exclusion_reason"] = row_eligibility(row, errors, minimized_failed=minimized_failed)
             yield row
 
 
-def acceptance_rows(run_id, runner, repetition, source):
+def acceptance_rows(run_id, runner, repetition, source, plan=None):
     identity = build_identity(source)
     for case, base, theme in (("normal", source, "light"), ("dark-startup", source / "dark", "dark")):
-        for fw, outcome, directory, measured in case_outcomes(source, base, theme, run_id, runner, repetition):
+        planned = plan["cases"].get(case, dict(candidates=[], comparison=False)) if plan else None
+        for fw, outcome, directory, measured in case_outcomes(source, base, theme, run_id, runner, repetition, planned):
             env = outcome.get("environment", {})
             desktop, control, errors = outcome_metadata(outcome, directory, measured)
             foreign = outcome.get("foreign_new_web_helpers")
             provenance = provenance_errors(outcome, run_id, repetition, source)
+            if planned and outcome.get("comparison_requested") is not planned["comparison"]:
+                provenance.append("outcome measurement mode differs from the planned case")
             if provenance:
                 # Downstream report builders use this field as a gate; an error
                 # string alone must not leave a stale pass eligible for display.
@@ -677,7 +741,9 @@ def acceptance_rows(run_id, runner, repetition, source):
                     desktop["desktop_evidence_status"] = "incomplete"
                 if control["control_theme_evidence_status"] == "complete":
                     control["control_theme_evidence_status"] = "incomplete"
-            yield dict(os=runner, framework=fw, repetition=repetition, case=case, status=outcome.get("status", ""),
+            phases = outcome.get("phases", {})
+            renderer = renderer_json(phases.get("comparison", {})) or renderer_json(phases.get("diagnostic", {}))
+            yield dict(os=runner, framework=fw, repetition=repetition, case=case, status=outcome.get("status", ""), renderer=renderer,
                        cleanup_status=outcome.get("cleanup_status", ""),
                        foreign_new_web_helpers=len(foreign) if isinstance(foreign, list) else "",
                        measurement_profile=outcome.get("measurement_profile", ""), **desktop, **control,
@@ -736,13 +802,16 @@ def aggregate(rows, dark, *, controls=False):
             desktop_profile=first["desktop_profile"], desktop_status=first["desktop_status"], image_version=first["image_version"],
             **{field: first[field] for field in CONTROL_FIELDS},
             source_hash=first["source_hash"], source_manifest_sha256=first["source_manifest_sha256"],
-            build_inputs_sha256=first["build_inputs_sha256"], scope=first["eligibility"]))
+            build_inputs_sha256=first["build_inputs_sha256"], renderer=first.get("renderer", ""),
+            executables_by_repetition=json.dumps({r["repetition"]: r["executable_sha256"]
+                                                  for r in passed if r.get("executable_sha256")}, sort_keys=True),
+            scope=first["eligibility"]))
     return out
 
 
 def paired_egui(rows):
     fields = tuple(field for field in GROUP_FIELDS
-                   if field not in ("framework", "measurement_profile", "desktop_profile", "control_theme_profile"))
+                   if field not in ("framework", "measurement_profile", "desktop_profile", "control_theme_profile", "renderer"))
     groups = {}
     for row in rows:
         if row["framework"] in ("egui", "egui_reduced") and row["measurement_profile"]:
@@ -765,13 +834,19 @@ def paired_egui(rows):
                         if reduced["primary_median_mib"] else None)
             if all(finite(row["executable_bytes"]) for row in (desktop, reduced)):
                 pair["executable_delta_bytes"] = desktop["executable_bytes"] - reduced["executable_bytes"]
-            summary_groups.setdefault(key[:-1], []).append(pair)
+            renderers = desktop.get("renderer", ""), reduced.get("renderer", "")
+            if any(renderers):
+                pair.update(desktop_renderer=renderers[0], reduced_renderer=renderers[1])
+            summary_groups.setdefault(key[:-1] + renderers, []).append(pair)
         else:
             pair["reason"] = "Missing same-provenance counterpart or one profile is not eligible; no delta computed"
         pairs.append(pair)
     summaries = []
     for group in summary_groups.values():
         row = {field: group[0][field] for field in fields}
+        for field in ("desktop_renderer", "reduced_renderer"):
+            if field in group[0]:
+                row[field] = group[0][field]
         row.update(paired_repetitions=len(group),
                    primary_delta_median_mib=round(statistics.median(p["primary_delta_mib"] for p in group), 3),
                    primary_delta_min_mib=min(p["primary_delta_mib"] for p in group),
@@ -799,6 +874,33 @@ def write_json(path, data):
     path.write_text(json.dumps(data, indent=2, ensure_ascii=False, allow_nan=False) + "\n", encoding="utf-8")
 
 
+def reconcile_plan(entries, base, run_id):
+    plans = [read_json(source / "run-plan.json") for _, _, source in entries
+             if (source / "run-plan.json").is_file()]
+    if not plans:
+        return entries, None
+    plan = plans[0]
+    if plan.get("schema_version") != 1 or any(other != plan for other in plans):
+        raise ValueError(f"Run {run_id} has incompatible matrix plans")
+    runners, repetitions, cases = plan["runners"], plan["repetitions"], plan["cases"]
+    if not runners or len(set(runners)) != len(runners) or not all(component(name) for name in runners) \
+            or type(repetitions) is not int or repetitions not in (1, 3, 5) \
+            or "normal" not in cases or set(cases) - {"normal", "dark-startup"}:
+        raise ValueError(f"Run {run_id} has an invalid matrix plan")
+    for case, entry in cases.items():
+        candidates = entry["candidates"]
+        if not candidates or len(candidates) != len(set(candidates)) or set(candidates) - set(FRAMEWORKS) \
+                or type(entry["comparison"]) is not bool \
+                or (case == "dark-startup" and (entry["comparison"] or "egui_reduced" in candidates)):
+            raise ValueError(f"Run {run_id} has invalid planned candidates or measurement mode for {case}")
+    received = {(runner, rep): source for runner, rep, source in entries}
+    expected = [(runner, rep) for runner in runners for rep in range(1, repetitions + 1)]
+    if set(received) - set(expected):
+        raise ValueError(f"Run {run_id} contains unplanned runner/repetition artifacts")
+    return [(runner, rep, received.get((runner, rep), base / f"native-{runner}-{run_id}-r{rep}"))
+            for runner, rep in expected], plan
+
+
 def main() -> int:
     if len(sys.argv) != 4:
         print(__doc__, file=sys.stderr)
@@ -814,14 +916,16 @@ def main() -> int:
     if missing:
         print("No artifacts found for requested run(s): " + ", ".join(missing), file=sys.stderr)
         return 1
-    artifacts = [(run_id, *artifact) for run_id, entries in artifacts_by_run.items() for artifact in entries]
+    planned_runs = {run_id: reconcile_plan(entries, base, run_id) for run_id, entries in artifacts_by_run.items()}
+    artifacts = [(run_id, *artifact, plan) for run_id, (entries, plan) in planned_runs.items() for artifact in entries]
     rows, dark, acceptance = [], {}, []
-    for run_id, runner, repetition, source in artifacts:
+    for run_id, runner, repetition, source, plan in artifacts:
         target = ROOT / "measurements" / f"native-{run_id}" / f"r{repetition}" / runner
         shots = ROOT / "screenshots" / f"native-{run_id}" / runner
-        copy_evidence(source, target, repetition, runner, shots)
-        rows.extend(rows_for(run_id, runner, repetition, source))
-        acceptance.extend(acceptance_rows(run_id, runner, repetition, source))
+        if source.is_dir():
+            copy_evidence(source, target, repetition, runner, shots)
+        rows.extend(rows_for(run_id, runner, repetition, source, plan))
+        acceptance.extend(acceptance_rows(run_id, runner, repetition, source, plan))
         summary_path = source / "dark" / "appearance-summary.json"
         if repetition == 1 and summary_path.exists():
             for fw, entry in read_json(summary_path).items():
@@ -843,7 +947,10 @@ def main() -> int:
         schema_version=1, status="imported" if summary else "no_eligible_primary_rows",
         requested_run_ids=run_ids,
         artifact_counts_by_run={run_id: len(entries) for run_id, entries in artifacts_by_run.items()},
-        artifact_count=len(artifacts), outcome_count=len(acceptance), requested_or_measured_phase_rows=len(rows),
+        artifact_count=sum(len(entries) for entries in artifacts_by_run.values()),
+        missing_artifacts=[dict(run_id=run_id, os=runner, repetition=rep)
+                           for run_id, runner, rep, source, _ in artifacts if not source.is_dir()],
+        outcome_count=len(acceptance), requested_or_measured_phase_rows=len(rows),
         primary_summary_groups=len(summary), control_summary_groups=len(controls),
         # Failed or unrun repetitions whose image could not be determined cannot
         # join a provenance group, so they are counted here instead.

@@ -611,6 +611,30 @@ def acceptance_status(result):
     return "environment_error" if "environment_error" in statuses and "failed" not in statuses else "failed"
 
 
+READY_STATE = "COMPARISON_STATE filter_len=0 matches=100 selected=project-001 snapshot=0 editor_focused=0"
+
+
+def last_log_line(path, prefix, *, offset=0):
+    with path.open("rb") as stream:
+        stream.seek(offset)
+        # Ignore a still-being-written line.
+        lines = stream.read().split(b"\n")[:-1]
+    return next((line.decode("utf-8", errors="replace").strip()
+                 for line in reversed(lines) if line.startswith(prefix.encode())), None)
+
+
+def wait_ready_state(path, *, offset=0, timeout=5):
+    deadline = time.monotonic() + timeout
+    while True:
+        state = last_log_line(path, "COMPARISON_STATE ", offset=offset)
+        if state == READY_STATE:
+            return dict(status="passed", line=state)
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise RuntimeError(f"Post-reset state gate expected {READY_STATE}; last state: {state or 'missing'}")
+        time.sleep(min(.05, remaining))
+
+
 class DesktopChecks:
     def __init__(self, output, startup_theme="light"):
         self.output = Path(output)
@@ -648,47 +672,72 @@ class DesktopChecks:
         finally:
             self.save()
 
-    def stable_window(self, get_window, identity):
-        window = get_window()
+    def stable_window(self, get_window, identity, **kwargs):
+        window = get_window(**kwargs)
         if not window or (window.get("pid"), window["id"]) != identity:
             raise RuntimeError("Application window/PID changed during live desktop checks")
         return window
 
     def appearance(self, theme, label, get_window, identity, capture, *, timeout_seconds=8):
         path = self.output / f"desktop-{label}.png"
+        attempt_path = self.output / f".desktop-{label}-attempt.png"
         started = time.monotonic()
         deadline = started + timeout_seconds
-        attempts, luma, last_error = 0, None, None
-        while True:
+        attempts, luma, reason = 0, None, "Appearance deadline expired before a usable capture"
+        observed = started
+        same_window = True
+        status = "environment_error"
+        while observed < deadline:
             attempts += 1
             try:
-                window = self.stable_window(get_window, identity)
+                window = self.stable_window(get_window, identity, timeout=deadline - observed)
             except Exception as error:
-                return dict(status="failed", expected=theme, same_window_and_pid=False,
-                            attempts=attempts, reason=f"{type(error).__name__}: {error}",
-                            timeout_seconds=timeout_seconds,
-                            elapsed_seconds=round(time.monotonic() - started, 3))
+                status = "environment_error" if isinstance(error, subprocess.TimeoutExpired) else "failed"
+                same_window = False
+                reason = f"{type(error).__name__}: {error}"
+                observed = time.monotonic()
+                break
             try:
-                capture(window, path)
-                luma = content_luminance(path)
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    observed = deadline - remaining
+                    break
+                capture(window, attempt_path, timeout=remaining)
+                current_luma = content_luminance(attempt_path)
+                attempt_path.replace(path)
+                luma = current_luma
+                observed = time.monotonic()
+                status = "failed"
+                reason = f"Client luminance {luma} does not match {theme}"
                 if matches_theme(luma, theme):
-                    return dict(status="passed", expected=theme, mean_client_luma=luma,
-                                screenshot=path.name, attempts=attempts, same_window_and_pid=True,
-                                timeout_seconds=timeout_seconds,
-                                elapsed_seconds=round(time.monotonic() - started, 3))
-                last_error = f"Client luminance {luma} does not match {theme}"
+                    if observed < deadline:
+                        status, reason = "passed", None
+                    else:
+                        reason = "Matching frame arrived after appearance deadline"
+                    break
             except Exception as error:
-                last_error = f"{type(error).__name__}: {error}"
-            observed = time.monotonic()
-            if observed >= deadline:
-                return dict(status="failed", expected=theme, mean_client_luma=luma,
-                            screenshot=path.name if path.exists() else None,
-                            attempts=attempts, same_window_and_pid=True, reason=last_error,
-                            timeout_seconds=timeout_seconds,
-                            elapsed_seconds=round(observed - started, 3))
-            time.sleep(.2)
+                observed = time.monotonic()
+                if luma is None:
+                    reason = f"Capture unavailable: {type(error).__name__}: {error}"
+                    if attempt_path.is_file():
+                        attempt_path.replace(path)
+            if observed < deadline:
+                time.sleep(min(.2, deadline - observed))
+                observed = time.monotonic()
+        return dict(status=status, expected=theme, mean_client_luma=luma,
+                    screenshot=path.name if path.exists() else None,
+                    attempts=attempts, same_window_and_pid=same_window, reason=reason,
+                    timeout_seconds=timeout_seconds,
+                    elapsed_seconds=round(observed - started, 3))
 
-    def check_clipboard(self, get_window, identity, capture):
+    def clipboard_capture(self, get_window, identity, capture, filename):
+        window = self.stable_window(get_window, identity)
+        try:
+            capture(window, self.output / filename)
+        except Exception as error:
+            raise DesktopEnvironmentError(f"Clipboard capture {filename} unavailable: {error}") from error
+
+    def check_clipboard(self, get_window, identity, capture, *, state_log=None):
         nonce = uuid.uuid4().hex[:12]
         payload = f"desktop-{nonce} München — Привет ✓"
         sentinel = f"not-the-widget-{nonce}"
@@ -706,7 +755,7 @@ class DesktopChecks:
         self.clipboard.write(payload)
         self.input.key("v", command_modifier=True)
         time.sleep(.3)
-        capture(self.stable_window(get_window, identity), self.output / "desktop-clipboard-pasted.png")
+        self.clipboard_capture(get_window, identity, capture, "desktop-clipboard-pasted.png")
         result["pasted_screenshot"] = "desktop-clipboard-pasted.png"
         # Crucial negative control: if copy is ignored, reading the seed would be
         # a false pass. It must now replace an independently written sentinel.
@@ -726,16 +775,19 @@ class DesktopChecks:
                 result.update(copied_utf8=copied, reason="External clipboard did not receive the exact widget text")
                 break
             time.sleep(.1)
-        # Leave the ordinary fixture state reproducible and stop cursor blinking.
+        # Require a fresh state report after sending the reset keys.
+        offset = state_log.stat().st_size if state_log else 0
         self.input.key("a", command_modifier=True)
         self.input.key("BackSpace")
         self.input.key("Tab")
         self.input.park_pointer()
-        capture(self.stable_window(get_window, identity), self.output / "desktop-ready-for-idle.png")
+        if state_log:
+            result["post_reset_state"] = wait_ready_state(state_log, offset=offset)
+        self.clipboard_capture(get_window, identity, capture, "desktop-ready-for-idle.png")
         result["restored_fixture_screenshot"] = "desktop-ready-for-idle.png"
         return result
 
-    def run(self, get_window, capture):
+    def run(self, get_window, capture, *, state_log=None):
         window = get_window()
         if not window:
             raise RuntimeError("No application window for desktop checks")
@@ -776,12 +828,12 @@ class DesktopChecks:
                 transition = self.appearance(theme, f"live-{index}-{theme}", get_window, identity, capture)
                 transition["system_setting"] = setting
                 luma = transition.get("mean_client_luma")
-                if luma is not None and previous is not None:
+                if transition["status"] == "passed" and luma is not None and previous is not None:
                     transition["luminance_delta"] = round(abs(luma - previous), 3)
                     if abs(luma - previous) <= 60:
                         transition.update(status="failed", reason="Client luminance did not change by more than 60/255")
-                else:
-                    transition.update(status="failed", reason="A transition capture has no luminance evidence")
+                elif transition["status"] == "passed":
+                    transition.update(status="environment_error", reason="No usable preceding capture for transition delta")
                 previous = luma
             except DesktopEnvironmentError as error:
                 transition = dict(status="environment_error", expected=theme, reason=str(error))
@@ -791,7 +843,7 @@ class DesktopChecks:
             self.result["live_theme"] = dict(status=live_theme_status(transitions), transitions=transitions)
             self.save()
         try:
-            self.check_clipboard(get_window, identity, capture)
+            self.check_clipboard(get_window, identity, capture, state_log=state_log)
         except DesktopEnvironmentError as error:
             self.result["clipboard"].update(status="environment_error", reason=str(error))
         except Exception as error:

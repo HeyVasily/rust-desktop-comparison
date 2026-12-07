@@ -1,8 +1,10 @@
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
 #[path = "../../gpui/src/fixture.rs"]
 mod fixture;
 mod input;
 
-use fixture::{ClickHandler, Fixture, Palette};
+use fixture::{ClickHandler, Fixture, FixtureView, Palette};
 use gpui::{
     accesskit::{Role, Toggled},
     prelude::*,
@@ -19,8 +21,17 @@ struct Comparison {
 impl Comparison {
     fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
         let filter = cx.new(TextInput::new);
-        fixture::register_filter_focus(window, filter.focus_handle(cx), cx);
-        cx.observe(&filter, |_, _, cx| cx.notify()).detach();
+        let focus = filter.focus_handle(cx);
+        fixture::register_filter_focus(window, focus.clone(), cx);
+        cx.observe_in(&filter, window, |view, _, window, cx| {
+            view.report_state(window, cx);
+            cx.notify();
+        })
+        .detach();
+        cx.on_focus(&focus, window, Self::report_state).detach();
+        cx.on_blur(&focus, window, Self::report_state).detach();
+        cx.observe_window_activation(window, Self::report_state)
+            .detach();
         cx.observe_window_appearance(window, |_, _, cx| cx.notify())
             .detach();
         Self {
@@ -31,10 +42,26 @@ impl Comparison {
     }
 }
 
+impl FixtureView for Comparison {
+    fn fixture(&mut self) -> &mut Fixture {
+        &mut self.fixture
+    }
+
+    fn report_state(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let filter = self.filter.read(cx);
+        self.fixture.report_state(
+            filter.value(),
+            window.is_window_active() && filter.focus_handle(cx).is_focused(window),
+        );
+    }
+}
+
 impl Render for Comparison {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         if self.report_display {
             fixture::report_renderer(window);
+            self.report_state(window, cx);
+            fixture::schedule_window_log(window);
             #[cfg(target_os = "linux")]
             fixture::report_window("gpui_bare", window);
             self.report_display = false;
@@ -61,13 +88,12 @@ impl Render for Comparison {
             }
         };
         let projects = self.fixture.projects(self.filter.read(cx).value());
-        let state: fn(&mut Self) -> &mut Fixture = |view| &mut view.fixture;
         let list = uniform_list(
             "projects",
             projects.len(),
             cx.processor(move |view, range: std::ops::Range<usize>, _, cx| {
                 range
-                    .map(|index| view.fixture.row(projects[index], colors, state, button, cx))
+                    .map(|index| view.fixture.row(projects[index], colors, button, cx))
                     .collect()
             }),
         )
@@ -83,7 +109,6 @@ impl Render for Comparison {
                 .border_color(colors.border)
                 .child(self.filter.clone()),
             list,
-            state,
             button,
             cx,
         )
@@ -93,6 +118,7 @@ impl Render for Comparison {
 fn button(
     id: ElementId,
     label: String,
+    status: Option<&'static str>,
     colors: Palette,
     selected: Option<bool>,
     click: ClickHandler,
@@ -102,7 +128,10 @@ fn button(
         .focusable()
         .tab_stop(true)
         .role(Role::Button)
-        .aria_label(label.clone())
+        .aria_label(match status {
+            Some(status) => format!("{label} {status}"),
+            None => label.clone(),
+        })
         .when_some(selected, |button, selected| {
             button.w_full().aria_toggled(if selected {
                 Toggled::True
@@ -124,7 +153,10 @@ fn button(
         .hover(move |style| style.bg(colors.accent))
         .focus(move |style| style.border_1().border_color(colors.foreground))
         .cursor_pointer()
-        .child(label)
+        .child(match status {
+            Some(status) => fixture::project_columns(label, status).into_any_element(),
+            None => label.into_any_element(),
+        })
         .on_click(click)
         .into_any_element()
 }

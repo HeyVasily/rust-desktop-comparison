@@ -1,10 +1,14 @@
 //! Synthetic UI comparison only: no RPC, filesystem inventory or production actions.
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
 use eframe::egui;
 #[cfg(not(target_os = "windows"))]
 use eframe::glow::HasContext;
 
 #[cfg(target_os = "linux")]
 include!("../../linux_display_diagnostics.rs");
+#[path = "../../comparison_log.rs"]
+mod comparison_log;
 #[cfg(feature = "shell-checks")]
 mod shell;
 #[cfg(all(target_os = "linux", feature = "desktop"))]
@@ -20,7 +24,9 @@ struct Demo {
     yard: usize,
     project: usize,
     filter: String,
-    refreshes: usize,
+    refreshes: u32,
+    state_log: Option<comparison_log::StateLog>,
+    comparison_frames: u8,
 }
 
 impl Default for Demo {
@@ -36,6 +42,8 @@ impl Default for Demo {
             project: 0,
             filter: String::new(),
             refreshes: 0,
+            state_log: comparison_log::enabled().then(comparison_log::StateLog::default),
+            comparison_frames: 0,
         }
     }
 }
@@ -59,6 +67,8 @@ impl eframe::App for Demo {
             report_display("egui", _frame, size.x.round() as u32, size.y.round() as u32);
             self.reported_display = true;
         }
+        let mut editor_focused = false;
+        let mut matches = 0;
         egui::Panel::top("header").exact_size(100.0).show(ui, |ui| {
             ui.add_space(12.0);
             ui.heading("Veranda / egui");
@@ -78,13 +88,14 @@ impl eframe::App for Demo {
                 if focus_filter {
                     filter.request_focus();
                 }
+                editor_focused = filter.has_focus();
                 if filter.changed() {
                     println!("filter {:?}", self.filter);
                 }
             });
         });
         egui::Panel::left("yards")
-            .exact_size(210.0)
+            .exact_size(200.0)
             .resizable(false)
             .show(ui, |ui| {
                 ui.add_space(12.0);
@@ -92,7 +103,7 @@ impl eframe::App for Demo {
                 for yard in 0..10 {
                     if ui
                         .add_sized(
-                            [190.0, 38.0],
+                            [ui.available_width(), 38.0],
                             egui::Button::selectable(
                                 self.yard == yard + 1,
                                 format!("yard-{:02}     10 projects", yard + 1),
@@ -105,7 +116,10 @@ impl eframe::App for Demo {
                         println!("yard {}", self.yard);
                     }
                 }
-                if ui.button("All projects").clicked() {
+                if ui
+                    .selectable_label(self.yard == 0, "All projects")
+                    .clicked()
+                {
                     self.yard = 0;
                     println!("yard 0");
                 }
@@ -129,12 +143,14 @@ impl eframe::App for Demo {
             });
             ui.label("Project                                      State");
             ui.separator();
+            ui.spacing_mut().item_spacing.y = 0.0;
             egui::ScrollArea::vertical().show(ui, |ui| {
                 for project in 0..100 {
                     let name = format!("project-{:03}", project + 1);
                     if (self.yard == 0 || project / 10 + 1 == self.yard)
                         && name.contains(&self.filter)
                     {
+                        matches += 1;
                         if ui
                             .add_sized(
                                 [ui.available_width(), 38.0],
@@ -152,6 +168,34 @@ impl eframe::App for Demo {
                 }
             });
         });
+        if let Some(log) = &self.state_log {
+            log.update(
+                &self.filter,
+                matches,
+                self.yard,
+                self.project + 1,
+                self.refreshes,
+                editor_focused,
+            );
+            match self.comparison_frames {
+                0 => {
+                    // Eframe shows the native window after painting its first frame.
+                    ui.ctx().request_repaint();
+                    self.comparison_frames = 1;
+                }
+                1 => {
+                    let ctx = ui.ctx();
+                    let size = ctx.viewport_rect().size();
+                    comparison_log::logical_window(
+                        f64::from(size.x),
+                        f64::from(size.y),
+                        f64::from(ctx.pixels_per_point()),
+                    );
+                    self.comparison_frames = 2;
+                }
+                _ => {}
+            }
+        }
     }
 }
 

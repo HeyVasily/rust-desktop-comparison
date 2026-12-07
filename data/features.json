@@ -1,6 +1,6 @@
 {
-  "checked": "2026-11-09",
-  "about": "Framework capabilities, enabled example integrations and observed test outcomes are different kinds of evidence. 'docs' cells cite upstream documentation or release notes; 'repo' cells cite this repository's source, feature configuration, captures or checks. A Cargo.lock entry alone does not prove a feature was enabled. The historical UI-only series tested system-theme startup by relaunching an example after changing the OS setting; it did not test live theme changes or external clipboard interoperability. Its Linux jobs used GTK 4.14 and Qt 6.4. The current desktop profile and its acceptance/footprint evidence are described in docs/desktop-integration.md. Optional tray, badge, shortcut and single-instance checks remain a separate build and dataset (docs/shell-integration.md); their cost is not included in the historical idle figures. GPUI capabilities were checked against the pinned releases on 2026-12-07.",
+  "checked": "2026-11-09 for egui, GTK, Slint, Qt and Tauri, and 2026-12-07 for GPUI",
+  "about": "Framework capabilities, enabled example integrations and observed test outcomes are different kinds of evidence. 'docs' cells cite upstream documentation or release notes; 'repo' cells cite this repository's source, feature configuration, captures or checks. A Cargo.lock entry alone does not prove a feature was enabled. The historical UI-only series tested system-theme startup by relaunching an example after changing the OS setting; it did not test live theme changes or external clipboard interoperability. Its Linux jobs used GTK 4.14 and Qt 6.4. The current desktop profile and its acceptance/footprint evidence are described in docs/desktop-integration.md. Optional tray, badge, shortcut and single-instance checks remain a separate build and dataset (docs/shell-integration.md); their cost is not included in the historical idle figures.",
   "levels": {
     "yes": {
       "label": "Built in",
@@ -79,7 +79,7 @@
       "strengths": [
         "Native look and system integration on GNOME/Linux",
         "Mature text stack (Pango) with bidi and IME",
-        "Smallest executables in the historical series; native libraries are separate"
+        "Small historical executables that use separate native libraries"
       ],
       "limits": [
         "Looks like GTK, not like Windows or macOS",
@@ -132,14 +132,14 @@
     {
       "id": "qt",
       "name": "Qt Widgets",
-      "version": "6.4.2 Linux · 6.8.3 Windows · 6.12.0 macOS",
+      "version": "Desktop: 6.8.3 Linux/Windows · 6.12.0 macOS in the November baseline. Historical UI-only Linux: 6.4.2.",
       "language": "C++ here; Rust only via bridges such as CXX-Qt",
-      "model": "Retained C++ widget tree drawn with platform styles",
+      "model": "Retained C++ widget tree drawn with Qt styles and platform integration",
       "license": "LGPL-3.0, GPL or commercial",
       "source": "examples/qt/main.cpp",
       "home": "https://www.qt.io/",
       "strengths": [
-        "Closest to native controls on Windows and macOS",
+        "Native macOS style and system integration on Windows and macOS",
         "Broadest built-in OS integration: dialogs, tray, menus, accessibility",
         "Low measured memory in the historical series on all three systems"
       ],
@@ -215,13 +215,13 @@
                 "macos": "yes",
                 "linux": "partial"
               },
-              "note": "Platform styles on Windows and macOS; on Linux the look depends on the desktop's Qt platform theme (Fusion by default).",
-              "evidence": "docs",
-              "source": "https://doc.qt.io/qt-6/gallery.html"
+              "note": "Qt supports platform styles. The desktop example forces Fusion on Windows with the native system palette, uses the matching GTK3 platform theme on Linux and retains the native style on macOS.",
+              "evidence": "repo",
+              "source": "docs/github-runners.md#toolkitruntime-differences"
             },
             "tauri": {
               "level": "partial",
-              "note": "Layout and styling come from the app's CSS. Form controls and scrollbars follow the webview's defaults.",
+              "note": "CSS defines the layout and the form controls' fonts, sizes, borders, backgrounds, hover and focus styles. The webview supplies text editing and scrollbars.",
               "evidence": "repo",
               "source": "examples/tauri/frontend/style.css"
             }
@@ -1535,7 +1535,7 @@
                 "windows": "partial",
                 "macos": "partial"
               },
-              "note": "Flatpak and distro packages on Linux. On Windows/macOS the GTK runtime must be collected and bundled by the app; this repository copies the MSYS2 runtime.",
+              "note": "Flatpak and distro packages on Linux. Windows/macOS distributions need a GTK runtime. The Windows comparison prepends the installed MSYS2 UCRT64 runtime directory to the app's PATH.",
               "evidence": "repo",
               "source": "measurements/native-42420765503/windows-2022/build/windows-gtk-runtime.json"
             },

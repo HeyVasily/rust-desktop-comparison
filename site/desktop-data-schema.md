@@ -37,7 +37,7 @@ historical results are not promoted to current primary measurements.
 | `candidates[].experiments` | One entry per exact runner/run/source/build/image identity; empty means missing evidence |
 | `experiments[].identity` | `os`, `run_id`, `source_commit`, `source_hash`, `source_manifest_sha256`, `build_inputs_sha256`, `image_version` |
 | `experiments[].measurements` | Unchanged primary desktop `comparison` summary rows; empty means not measured, never zero MiB |
-| `experiments[].invocations` | Unchanged acceptance CSV rows, plus `links` to existing outcomes, check JSON and any retained per-invocation screenshots (the current importer retains none) |
+| `experiments[].invocations` | Unchanged acceptance CSV rows, plus `links` to existing outcomes, check JSON and any retained per-invocation screenshots |
 | `experiments[].acceptance` | Derived overall status, individual check states, normal and dark-startup invocation counts |
 | `experiments[].links` | Verified-format GitHub run/source URLs; not a claim that the run passed |
 | `paired_ab` | Comparison-phase A/B summary rows with `platform` and `source_url`; absence means no eligible paired result |
@@ -58,8 +58,17 @@ when both sets are nonempty and identical, with no duplicate `(case, repetition)
 `missing_cases` contains `{case, repetition}` records for a missing counterpart;
 `duplicate_cases` adds `count` for repeated invocations of the same case. A normal
 case in r2 with dark cases in r1/r2/r3 remains incomplete, while its valid memory
-observation remains n=1. These fields describe observed coverage, not an inference
-that a requested job with no artifact ran.
+observation remains n=1. Planned cases with missing artifacts appear as `not_run` in the invocation
+list and can form an experiment with incomplete provenance.
+
+New series carry a `renderer` CSV field with a JSON object for each measured
+phase and acceptance invocation. The object identifies the backend, adapter,
+device class, display backend, driver and driver information where observed.
+Unavailable fields read `unknown`. Renderer changes create separate measurement
+rows within the same experiment. Each measurement row's
+`executables_by_repetition` field maps repetition numbers to executable SHA-256
+values. The A/B summaries also carry each profile's renderer record when
+available.
 
 Memory `n` is the number of eligible measured comparison invocations. Acceptance
 invocation counts are displayed separately: a successful smoke test can have

@@ -39,21 +39,23 @@ same desktop acceptance checks as the other candidates before sampling.
 
 ## Rendering on hosted runners
 
-The GPUI column describes the pinned `gpui-pre` path and the expected runner
-behavior. The egui and GTK columns describe the existing desktop run.
-[Observed runner images and renderers](desktop-results.md#observed-runtime-inventory)
+The pinned Linux backend selects a wgpu API at runtime. Local Xvfb tests
+observed Vulkan with Mesa lavapipe and, with Vulkan disabled, OpenGL with Mesa
+llvmpipe. Both paths can report an adapter named llvmpipe, so the log includes
+the selected API. [Adapter selection source](https://docs.rs/crate/gpui-pre-wgpu/0.3.16/source/src/wgpu_context.rs#615)
 
-| Runner | GPUI | egui / eframe | GTK4 + libadwaita |
-| --- | --- | --- | --- |
-| Ubuntu 24.04, X11/Xvfb | wgpu prefers Vulkan among otherwise equally ranked adapters. The Vulkan software path uses Mesa lavapipe. With Vulkan disabled, GPUI fell back to wgpu's OpenGL backend on Mesa llvmpipe in a local Xvfb test. CI will record the graphics API selected by each run. [Adapter ranking](https://docs.rs/crate/gpui-pre-wgpu/0.3.16/source/src/wgpu_context.rs#615) · [Mesa Vulkan release notes](https://docs.mesa3d.org/relnotes/21.1.0.html#new-features) | Glow/OpenGL on Mesa llvmpipe | GSK GL on Mesa llvmpipe |
-| Windows Server 2022 | D3D11 tries enumerated DXGI adapters, including a usable software adapter when Windows exposes one. WARP is the expected software path. [D3D11 device setup](https://docs.rs/crate/gpui-pre-d3d11/0.3.16/source/src/directx_devices.rs) · [Microsoft WARP guide](https://learn.microsoft.com/en-us/windows/win32/direct3darticles/directx-warp) | wgpu/DX12 on Microsoft Basic Render Driver, reported as a CPU device | GSK Cairo software rendering |
-| macOS 15, Apple M1 (Virtual) | Metal targets the device exposed to the guest. Both pinned macOS backends return `None` from `gpu_specs()`, so every GPUI variant logs `renderer=Metal adapter=unavailable`. [gpui-pre macOS backend](https://docs.rs/crate/gpui-pre-macos/0.3.16/source/src/window.rs#2315) · [gpui-fast macOS backend](https://docs.rs/crate/gpui-fast-macos/0.1.22/source/src/window.rs#2351) | Glow/OpenGL on Apple Software Renderer | GSK GL |
+Windows is configured for D3D11. The pinned backend tries enumerated DXGI
+adapters, which can include a software adapter when Windows exposes one.
+The actual hosted adapter remains unknown until logged.
+[D3D11 device setup](https://docs.rs/crate/gpui-pre-d3d11/0.3.16/source/src/directx_devices.rs)
 
-Driver and renderer allocations are part of each measured process. On Linux,
-both software paths can report an adapter named llvmpipe. The selected graphics
-API distinguishes the Vulkan and OpenGL paths. Interpret each variant's memory
-cost using the recorded backend and any adapter information exposed by the app.
-[Measurement method](methodology.md#provenance-and-interpretation-limits)
+macOS is configured for Metal. Both pinned backends return `None` from
+`gpu_specs()`, and all three variants report `renderer=Metal adapter=unavailable`.
+[gpui-pre macOS backend](https://docs.rs/crate/gpui-pre-macos/0.3.16/source/src/window.rs#2315) ·
+[gpui-fast macOS backend](https://docs.rs/crate/gpui-fast-macos/0.1.22/source/src/window.rs#2351)
+
+See [renderer evidence](desktop-results.md#renderer-evidence) for the other
+candidates and the scope of the hosted observations.
 
 ## Capabilities and trade-offs
 
@@ -100,7 +102,8 @@ adapters on all three desktop OSes.
 
 ## Measurement variants
 
-GPUI joined the comparison after the 2026-11-09 historical UI-only series.
+GPUI joined after the 2026-11-09 historical UI-only series. All three variants
+are primary candidates in the eight-candidate main comparison.
 
 All three variants use the common fixture and desktop acceptance contract,
 including startup and live appearance, an external Unicode clipboard round
@@ -108,9 +111,21 @@ trip and Ctrl/Cmd+F focus. [Desktop acceptance](desktop-integration.md)
 
 | Label | Build | What the comparison can show |
 | --- | --- | --- |
-| `gpui` | `gpui-pre` 0.3.16 + `gpui-component` 0.13.0 | Primary desktop candidate with the component text widget and themes |
+| `gpui` | `gpui-pre` 0.3.16 + `gpui-component` 0.13.0 | Component text widget and themes on gpui-pre |
 | `gpui_bare` | `gpui-pre` 0.3.16 and the matching platform crate, with a minimal application-owned input | Baseline for this fixture with GPUI primitives. The difference from `gpui` includes the controls and application code that replace the component library. |
 | `gpui_fast` | `gpui-component` 0.13.0 on `gpui-fast` 0.1.22 and its matching platform crate | Uses the same component app source as `gpui` to compare the fork and its backend/dependency choices. |
+
+The component variants use gpui-component's Input, buttons, theme and
+scrollbar. Bare uses app-owned buttons and a single-line text editor with
+horizontal caret scrolling, plus GPUI's core uniform list. Its editor exposes
+a text-input role, label and value through GPUI's AccessKit bridge. Composition,
+screen-reader navigation and editing remain separate acceptance checks.
+All variants share the GPUI layout and small body text with the platform font
+resolution. The component controls also apply their widget styles. Other
+toolkits keep their own fonts and control sizing, so glyph size and wrapping
+can differ across the fixture. The variant deltas include the complete layout,
+controls, fonts and backend of each executable.
+[List strategies](methodology.md#list-construction)
 
 ## Results
 

@@ -8,6 +8,28 @@ const filter = document.getElementById("filter");
 const projectRows = [];
 const yardButtons = [];
 
+let pendingLog = Promise.resolve();
+let previousState;
+function logState() {
+  if (!window.comparisonStateLog) return;
+  const text = filter.value;
+  const matches = projectRows.filter((row) => !row.hidden).length;
+  const focused = document.hasFocus() && document.activeElement === filter;
+  const current = JSON.stringify([text, matches, state.yard, state.project, state.refreshes, focused]);
+  if (current === previousState) return;
+  previousState = current;
+  const args = {
+    filterLen: Array.from(text).length,
+    matches,
+    project: state.project + 1,
+    snapshot: state.refreshes,
+    focused,
+  };
+  // Preserve event order across IPC, including focus changes followed by edits.
+  pendingLog = pendingLog.then(() => window.__TAURI_INTERNALS__.invoke("comparison_state", args))
+    .catch((error) => console.error("Could not report comparison state", error));
+}
+
 // Platform-standard filter focus; native copy/paste remains the webview's job.
 document.addEventListener("keydown", (event) => {
   if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === "f") {
@@ -39,6 +61,7 @@ function selectYard(yard) {
   if (yard > 0) selectProject((yard - 1) * 10);
   updateFilter();
   document.getElementById("projects").scrollTop = 0;
+  logState();
 }
 
 for (let yard = 1; yard <= 10; yard += 1) {
@@ -60,16 +83,35 @@ for (let project = 0; project < 100; project += 1) {
   const status = document.createElement("span");
   status.textContent = "NOT_CREATED";
   row.append(name, status);
-  row.addEventListener("click", () => selectProject(project));
+  row.addEventListener("click", () => {
+    selectProject(project);
+    logState();
+  });
   document.getElementById("projects").append(row);
   projectRows.push(row);
 }
 
-filter.addEventListener("input", updateFilter);
+filter.addEventListener("input", () => {
+  updateFilter();
+  logState();
+});
 document.getElementById("all-projects").addEventListener("click", () => selectYard(0));
 document.getElementById("refresh").addEventListener("click", () => {
   state.refreshes += 1;
   document.getElementById("snapshot").textContent = `Snapshot ${state.refreshes} · local fixture`;
+  logState();
 });
 selectProject(0);
 document.getElementById("refresh").focus();
+if (window.comparisonStateLog) {
+  logState();
+  // Let focusout finish so activeElement reflects the new target.
+  filter.addEventListener("focusin", logState);
+  filter.addEventListener("focusout", () => queueMicrotask(logState));
+  window.addEventListener("focus", logState);
+  window.addEventListener("blur", logState);
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    window.__TAURI_INTERNALS__.invoke("comparison_window")
+      .catch((error) => console.error("Could not report comparison window", error));
+  }));
+}
