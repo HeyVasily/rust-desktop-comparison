@@ -1,37 +1,29 @@
-# Add GPUI to the desktop comparison
+# Add GPUI to the existing desktop comparison
 
 ## Goal
 
-Add GPUI (Zed's UI framework) as a full desktop candidate, measured with the same
-fixture, acceptance gate and runners as egui and GTK, so the three can be compared
-directly. Keep Slint, Qt and Tauri in the comparison.
+GPUI joins the existing comparison as three more candidates of the same
+application, measured in one run together with egui, GTK, Slint, Qt and Tauri.
+Inaccuracies found in how the existing candidates are compared are fixed before
+that run.
 
 ## Scope
 
-- Reference application: sheprd (formerly `herdr-gpui`), which uses crates.io
-  `gpui-pre` + `gpui-component`. The crates.io `gpui` 0.2.2 is stale.
-- Variants:
-  - `gpui`: `gpui-pre` 0.3.16 + `gpui-component` 0.13.0 (the stack real apps use);
-    primary candidate.
-  - `gpui_bare`: `gpui-pre` 0.3.16 only, own minimal text input (framework floor).
-  - `gpui_fast`: `gpui-component` on longbridge's `gpui-fast` fork, if it builds
-    from the same source with a feature switch.
-- Same fixture, title pattern, 960×640 client, system theme at startup and live,
-  OS clipboard, Ctrl/Cmd+F focus; display/renderer diagnostics.
-- Workflow, runner, importer and site accept the new candidates.
-- Feature matrix: GPUI column with sources; a GPUI analysis page (limits, pros,
-  cons, renderer parity with egui and GTK on GPU-less runners).
-- CI run with egui, GTK and the GPUI variants on all three OSes, 3 repetitions.
+- Candidates `gpui` (gpui-pre 0.3.16 + gpui-component 0.13.0), `gpui_bare`
+  (gpui-pre only), `gpui_fast` (gpui-component on gpui-fast 0.1.22).
+- One native comparison run: all eight candidates, Linux, Windows, macOS,
+  3 repetitions. Its import replaces the current desktop series; the 2026-11-14
+  series stays as retained evidence.
+- Audit of the existing comparison for unequal treatment; confirmed issues fixed.
 
 ## Steps
 
-1. Native comparison on the branch: egui, GTK and the three GPUI variants on
-   Linux, Windows and macOS, 3 repetitions.
-2. Import the run; add results to docs/gpui.md, desktop results and the site.
+1. Audit the existing comparison; fix confirmed issues.
+2. Review; dispatch the full run.
+3. Import as the current series; update README, results, GPUI page, site.
 
 ## Acceptance
 
-- Local: `cargo build --release --locked` for each variant on Linux, probe and
-  site tests, `render_features.py --check`.
-- CI: every GPUI variant passes desktop acceptance and the 120-interval
-  comparison on Linux, Windows and macOS, or the failure is recorded with cause.
+- Every candidate passes acceptance and the 120-interval comparison on each OS,
+  or its failure is retained with its cause.
+- Local tests, matrix and data freshness checks green.
