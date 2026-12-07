@@ -4,19 +4,20 @@
 &nbsp;·&nbsp; [Results and limitations](docs/desktop-results.md)
 &nbsp;·&nbsp; [Native features](docs/features.md)
 &nbsp;·&nbsp; [Desktop profile](docs/desktop-integration.md)
+&nbsp;·&nbsp; [GPUI analysis](docs/gpui.md)
 &nbsp;·&nbsp; [Historical measurements](docs/full-native-results.md)
 &nbsp;·&nbsp; [Historical raw data](measurements/native-matrix-2026-11-09/summary.csv)
 &nbsp;·&nbsp; [Methodology](docs/methodology.md)
 
-The same small desktop interface built five times — **egui/eframe, GTK4 (gtk4-rs),
-Slint, Qt Widgets and Tauri** — with a sourced comparison of platform integration
-and reproducible probes for Windows, macOS and Linux.
+The same small desktop interface built with **egui/eframe, GTK4 (gtk4-rs),
+GPUI, Slint, Qt Widgets and Tauri**, with a sourced comparison of platform
+integration and reproducible probes for Windows, macOS and Linux.
 The current default builds use a **desktop-integrated baseline**: exercise real
 OS theme and clipboard integration before measuring idle memory. Current results
 and historical UI-only measurements are separate datasets, not interchangeable
 measurements of the same binaries.
 
-**2026-11-14 evidence:** all five candidates are fully verified on Linux and
+**2026-11-14 evidence:** all five candidates in that run are fully verified on Linux and
 Windows, and egui, Slint, Qt and Tauri on macOS, each with three accepted
 repetitions (Linux split n=1 + n=2 by a runner-image rollout). GTK on macOS
 failed live-theme acceptance: its window does not repaint after a dark → light
@@ -36,6 +37,7 @@ toolkit memory floors or the total cost of a production application.
 | --- | --- | --- | --- |
 | egui/eframe 0.37.0 | Rust | Immediate mode, own drawing (OpenGL/wgpu) | [main.rs](examples/egui/src/main.rs) |
 | GTK4 via gtk4-rs 0.11.5 + libadwaita | Rust | Retained widget tree, system-following libadwaita style | [main.rs](examples/gtk/src/main.rs) |
+| GPUI (gpui-pre 0.3.16 + gpui-component 0.13.0) | Rust | Retained entities and custom-rendered element trees | [main.rs](examples/gpui/src/main.rs) |
 | Slint 1.18.1 | Rust + `.slint` markup | Declarative, own renderer (software here) | [main.slint](examples/slint/ui/main.slint) |
 | Qt Widgets | C++17 | Retained widget tree, platform styles | [main.cpp](examples/qt/main.cpp) |
 | Tauri 2.12.5 | Rust + HTML/CSS/JS | System webview | [index.html](examples/tauri/frontend/index.html) |
@@ -55,15 +57,14 @@ light-state memory sample. Compare toolkits within the same environment, not
 memory-accounting numbers across operating systems.
 
 The five-run 2026-11-09 UI-only series remains below under **Historical
-measurements**. It did not exercise external clipboard or live theme changes and
-must not be read as the footprint of the current desktop defaults.
+measurements**. GPUI joined the comparison after that series, which measured
+the other five toolkits before the current clipboard and live theme checks.
 
 ## What the desktop baseline includes
 
-**Both egui and GTK support dark appearance.** Drawing a dark palette, selecting
-it from the OS at startup, and updating it while the same process remains open
-are different capabilities. The old red crosses below record failures of the
-old example's startup integration, not an inability to render dark controls.
+The profile exercises dark appearance at startup and updates the palette while
+the same process remains open. The historical table records its own startup
+test.
 
 The normal profile includes:
 
@@ -76,6 +77,9 @@ The normal profile includes:
 - **GTK4 + libadwaita:** the normal `desktop` feature initializes libadwaita's
   system-following style manager. Include the native libadwaita runtime and its
   memory; the old bare-GTK numbers are not measurements of this profile.
+- **GPUI:** gpui-component supplies the editable filter and light/dark palettes.
+  GPUI provides the OS clipboard, window appearance callbacks and native window
+  backends. [GPUI analysis](docs/gpui.md)
 - **Qt:** modern Qt and the matching desktop platform-theme integration. The
   Linux GNOME-like X11/Adwaita profile uses Qt 6.8.3 with its matching GTK3 theme
   plugin, Settings portal and real XSettings daemon. Both modern color preference
@@ -106,6 +110,11 @@ cannot establish that difference.
 There is no assumption that desktop integration adds either a large or a small
 amount of resident memory. Optional tray, global shortcuts and single-instance
 checks remain a [separate profile](docs/shell-integration.md).
+
+GPUI also has two comparison variants. `gpui_bare` uses a minimal editable
+filter built with core GPUI primitives. `gpui_fast` builds the same component
+app on Longbridge’s fork. All three use the common desktop acceptance contract.
+[Variant details](docs/gpui.md#measurement-variants)
 
 ## Historical measurements
 
@@ -206,35 +215,35 @@ Every cell links to its source in the [detailed matrix](docs/features.md); the
 
 <!-- features:start -->
 <!-- Generated by tools/render_features.py from data/features.json. -->
-| Capability | egui / eframe | GTK4 | Slint | Qt Widgets | Tauri |
-| --- | :---: | :---: | :---: | :---: | :---: |
-| Native-looking controls | ❌ | 🟡 Win<br>🟡 mac<br>✅ Linux | 🟡 | ✅ Win<br>✅ mac<br>🟡 Linux | 🟡 |
-| Light and dark appearance | ✅ | ✅ | ✅ | ✅ | 🛠️ |
-| Historical system-theme startup test | ✔️ Win<br>✔️ mac<br>✖️ Linux | ✖️ | ✔️ | ✖️ Win<br>✔️ mac<br>✖️ Linux | ✔️ |
-| Native Wayland and X11 | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Translucent window materials | 📦 Win<br>📦 mac<br>❌ Linux | ❌ | 📦 Win<br>📦 mac<br>❌ Linux | 🛠️ | ✅ Win<br>✅ mac<br>❌ Linux |
-| System text clipboard | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Accessibility bridge | ✅ | 🟡 Win<br>🟡 mac<br>✅ Linux | ✅ | ✅ | ✅ |
-| Input methods (CJK, dead keys) | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Right-to-left and bidi text | ❌ | ✅ | 🟡 | ✅ | ✅ |
-| Native menu bar | 📦 | 🟡 Win<br>✅ mac<br>🟡 Linux | ✅ Win<br>✅ mac<br>🟡 Linux | ✅ | ✅ |
-| System tray icon | 📦 | 📦 | ✅ | ✅ | ✅ |
-| Native file dialogs | 📦 | ✅ | 📦 | ✅ | 🧩 |
-| Desktop notifications | 📦 | ❔ Win<br>❔ mac<br>✅ Linux | 📦 | 🟡 | 🧩 |
-| Drag and drop with other apps | 🟡 | ✅ | 🟡 | ✅ | 🟡 |
-| Multiple windows | ✅ | ✅ | ✅ | ✅ | ✅ |
-| System credential store | 📦 | 📦 | 📦 | 📦 | 📦 |
-| Badge on the app icon | 🛠️ | 🛠️ | 🛠️ | ✅ Win<br>✅ mac<br>🟡 Linux | 🟡 Win<br>✅ mac<br>🟡 Linux |
-| Progress on the app icon | 🛠️ | 🛠️ | 🛠️ | 🛠️ | ✅ Win<br>✅ mac<br>🟡 Linux |
-| Request attention | ✅ | 🛠️ Win<br>🛠️ mac<br>🟡 Linux | 🟡 | ✅ Win<br>✅ mac<br>🟡 Linux | ✅ |
-| Dock menu or jump list | 🛠️ | 🛠️ | 🛠️ | 🛠️ Win<br>✅ mac<br>🛠️ Linux | 🛠️ |
-| Menu-bar or background-only app | ✅ Win<br>🟡 mac<br>❌ Linux | 🛠️ | 🟡 Win<br>🟡 mac<br>❌ Linux | 🟡 | ✅ |
-| Tray clicks and menu | 📦 | 📦 | ✅ Win<br>🟡 mac<br>✅ Linux | ✅ | ✅ Win<br>✅ mac<br>🟡 Linux |
-| Global keyboard shortcuts | 📦 Win<br>📦 mac<br>🟡 Linux | 📦 Win<br>❌ mac<br>🟡 Linux | 📦 Win<br>📦 mac<br>🟡 Linux | 📦 Win<br>📦 mac<br>🟡 Linux | 🧩 Win<br>🧩 mac<br>🟡 Linux |
-| Start at login | 📦 | 📦 | 📦 | 🛠️ | 🧩 |
-| Single instance | 📦 | ✅ Win<br>❌ mac<br>✅ Linux | 📦 | 📦 | 🧩 |
-| URL schemes and file associations | 🛠️ | 🟡 Win<br>❔ mac<br>✅ Linux | 🛠️ | 🟡 Win<br>✅ mac<br>🟡 Linux | 🧩 |
-| Installers and updates | 📦 | 🟡 Win<br>🟡 mac<br>✅ Linux | 📦 | 🟡 | ✅ |
+| Capability | egui / eframe | GTK4 | GPUI | Slint | Qt Widgets | Tauri |
+| --- | :---: | :---: | :---: | :---: | :---: | :---: |
+| Native-looking controls | ❌ | 🟡 Win<br>🟡 mac<br>✅ Linux | ❌ | 🟡 | ✅ Win<br>✅ mac<br>🟡 Linux | 🟡 |
+| Light and dark appearance | ✅ | ✅ | ✅ | ✅ | ✅ | 🛠️ |
+| Historical system-theme startup test | ✔️ Win<br>✔️ mac<br>✖️ Linux | ✖️ | ❔ | ✔️ | ✖️ Win<br>✔️ mac<br>✖️ Linux | ✔️ |
+| Native Wayland and X11 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Translucent window materials | 📦 Win<br>📦 mac<br>❌ Linux | ❌ | ✅ Win<br>✅ mac<br>🟡 Linux | 📦 Win<br>📦 mac<br>❌ Linux | 🛠️ | ✅ Win<br>✅ mac<br>❌ Linux |
+| System text clipboard | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Accessibility bridge | ✅ | 🟡 Win<br>🟡 mac<br>✅ Linux | ✅ | ✅ | ✅ | ✅ |
+| Input methods (CJK, dead keys) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Right-to-left and bidi text | ❌ | ✅ | 🟡 | 🟡 | ✅ | ✅ |
+| Native menu bar | 📦 | 🟡 Win<br>✅ mac<br>🟡 Linux | 🟡 Win<br>✅ mac<br>🟡 Linux | ✅ Win<br>✅ mac<br>🟡 Linux | ✅ | ✅ |
+| System tray icon | 📦 | 📦 | 📦 | ✅ | ✅ | ✅ |
+| Native file dialogs | 📦 | ✅ | ✅ | 📦 | ✅ | 🧩 |
+| Desktop notifications | 📦 | ❔ Win<br>❔ mac<br>✅ Linux | ✅ | 📦 | 🟡 | 🧩 |
+| Drag and drop with other apps | 🟡 | ✅ | 🟡 Win<br>✅ mac<br>🟡 Linux | 🟡 | ✅ | 🟡 |
+| Multiple windows | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| System credential store | 📦 | 📦 | ✅ | 📦 | 📦 | 📦 |
+| Badge on the app icon | 🛠️ | 🛠️ | ❔ | 🛠️ | ✅ Win<br>✅ mac<br>🟡 Linux | 🟡 Win<br>✅ mac<br>🟡 Linux |
+| Progress on the app icon | 🛠️ | 🛠️ | ❔ | 🛠️ | 🛠️ | ✅ Win<br>✅ mac<br>🟡 Linux |
+| Request attention | ✅ | 🛠️ Win<br>🛠️ mac<br>🟡 Linux | ✅ Win<br>✅ mac<br>🟡 Linux | 🟡 | ✅ Win<br>✅ mac<br>🟡 Linux | ✅ |
+| Dock menu or jump list | 🛠️ | 🛠️ | ✅ Win<br>✅ mac<br>❌ Linux | 🛠️ | 🛠️ Win<br>✅ mac<br>🛠️ Linux | 🛠️ |
+| Menu-bar or background-only app | ✅ Win<br>🟡 mac<br>❌ Linux | 🛠️ | ❔ Win<br>✅ mac<br>❔ Linux | 🟡 Win<br>🟡 mac<br>❌ Linux | 🟡 | ✅ |
+| Tray clicks and menu | 📦 | 📦 | 📦 | ✅ Win<br>🟡 mac<br>✅ Linux | ✅ | ✅ Win<br>✅ mac<br>🟡 Linux |
+| Global keyboard shortcuts | 📦 Win<br>📦 mac<br>🟡 Linux | 📦 Win<br>❌ mac<br>🟡 Linux | ❔ | 📦 Win<br>📦 mac<br>🟡 Linux | 📦 Win<br>📦 mac<br>🟡 Linux | 🧩 Win<br>🧩 mac<br>🟡 Linux |
+| Start at login | 📦 | 📦 | ❔ | 📦 | 🛠️ | 🧩 |
+| Single instance | 📦 | ✅ Win<br>❌ mac<br>✅ Linux | ❔ | 📦 | 📦 | 🧩 |
+| URL schemes and file associations | 🛠️ | 🟡 Win<br>❔ mac<br>✅ Linux | ❔ Win<br>🟡 mac<br>❔ Linux | 🛠️ | 🟡 Win<br>✅ mac<br>🟡 Linux | 🧩 |
+| Installers and updates | 📦 | 🟡 Win<br>🟡 mac<br>✅ Linux | ❔ | 📦 | 🟡 | ✅ |
 
 ✅ Built in · 🟡 Partial · 🧩 Official plugin · 📦 Third-party crate · 🛠️ Application/platform code · ❌ Not available · ❔ Not verified · ✔️ Passed stated test · ✖️ Failed stated test. Checked 2026-11-09.
 <!-- features:end -->

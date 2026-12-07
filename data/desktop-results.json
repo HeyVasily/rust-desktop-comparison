@@ -747,6 +747,21 @@
           ]
         },
         {
+          "framework": "gpui",
+          "name": "GPUI + gpui-component",
+          "experiments": []
+        },
+        {
+          "framework": "gpui_bare",
+          "name": "GPUI bare",
+          "experiments": []
+        },
+        {
+          "framework": "gpui_fast",
+          "name": "GPUI fast",
+          "experiments": []
+        },
+        {
           "framework": "slint",
           "name": "Slint",
           "experiments": [
@@ -2455,6 +2470,21 @@
           ]
         },
         {
+          "framework": "gpui",
+          "name": "GPUI + gpui-component",
+          "experiments": []
+        },
+        {
+          "framework": "gpui_bare",
+          "name": "GPUI bare",
+          "experiments": []
+        },
+        {
+          "framework": "gpui_fast",
+          "name": "GPUI fast",
+          "experiments": []
+        },
+        {
           "framework": "slint",
           "name": "Slint",
           "experiments": [
@@ -3903,6 +3933,21 @@
               }
             }
           ]
+        },
+        {
+          "framework": "gpui",
+          "name": "GPUI + gpui-component",
+          "experiments": []
+        },
+        {
+          "framework": "gpui_bare",
+          "name": "GPUI bare",
+          "experiments": []
+        },
+        {
+          "framework": "gpui_fast",
+          "name": "GPUI fast",
+          "experiments": []
         },
         {
           "framework": "slint",

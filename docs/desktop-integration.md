@@ -29,6 +29,19 @@ This is a desktop **baseline**, not a complete production application. There is
 still no RPC/backend, disk inventory, notification stream or periodic workload.
 Those product-specific costs must be measured in the actual product.
 
+## Profile builds
+
+| Build | Desktop integration |
+| --- | --- |
+| `egui` | OS clipboard, link opening, system-font fallback, AccessKit and system appearance through winit or the Linux Settings portal observer |
+| `gtk` | GTK4 widgets and native clipboard, with libadwaita StyleManager for system appearance |
+| [`gpui`](gpui.md) | gpui-pre and gpui-component with an editable filter, native clipboard, window appearance observers and AccessKit |
+| `gpui_bare` | gpui-pre with the same desktop checks and a minimal app-owned filter |
+| `gpui_fast` | The GPUI component app built on gpui-fast with the same desktop checks |
+| `slint` | winit and the software renderer, with the toolkit's text widgets and accessibility integration |
+| `qt` | Qt Widgets with OS palette integration through the native platform plugin and the configured widget style |
+| `tauri` | System webview with an HTML text input and the application's light/dark CSS |
+
 ## Feature configuration
 
 The historical egui example specified `default-features = false` and re-enabled
@@ -94,6 +107,12 @@ or historical GTK figures do not substitute for them.
 For egui and GTK, `--no-default-features` is an explicitly reduced diagnostic
 control, not the published normal desktop profile.
 
+The GPUI profile reads window appearance at startup and applies appearance
+changes to the active palette. On Linux, GPUI's platform backend uses the
+Settings portal. On Windows and macOS it receives native appearance events.
+The editable filter uses the OS clipboard through GPUI. Capture the selected
+display backend and renderer for each build. [GPUI analysis](gpui.md)
+
 The Windows Qt profile selects the built-in **Fusion** widget style while keeping
 the native Windows platform plugin and its system palette. Qt's legacy Vista
 style deliberately substitutes light colors even with a dark OS preference;
@@ -109,10 +128,8 @@ control styling. macOS retains its native Qt style. See the
 3. **Live updates:** does an already running example change when the OS setting
    changes, and change back?
 
-Both egui and GTK support light/dark rendering. A failed historical startup
-check does not mean either lacks dark mode. GTK settings, libadwaita's
-`AdwStyleManager` and application-specific bridges are different integration
-routes; the report must name which one was built, its versions and platforms.
+egui, GTK and GPUI provide light/dark rendering. The results identify the
+integration route, versions and platforms used for the startup and live checks.
 For a raw-GTK app, merely setting a dark-style preference once is not a live OS
 subscription.
 

@@ -279,6 +279,14 @@ class ImportNativeRunTests(unittest.TestCase):
         self.assertEqual(rows[0]["eligibility"], "excluded")
         self.assertEqual(importer.aggregate(rows, {}), [])
 
+    def test_gpui_variants_import_as_distinct_primary_candidates(self):
+        names = ["egui", "gtk", "gpui", "gpui_bare", "gpui_fast", "slint", "qt"]
+        for name in names:
+            self.save(self.outcome(name))
+        rows = self.rows()
+        self.assertEqual([row["framework"] for row in rows], names)
+        self.assertEqual([row["framework"] for row in importer.aggregate(rows, {})], names)
+
     def test_diagnostic_only_is_acceptance_not_a_failed_memory_comparison(self):
         outcome = self.outcome()
         outcome.update(status="diagnostic_passed", comparison_requested=False, phases={})

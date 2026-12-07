@@ -1,0 +1,17 @@
+[package]
+name = "veranda-gpui-bare-comparison"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100"
+
+[dependencies]
+gpui = { package = "gpui-pre", version = "=0.3.16" }
+unicode-segmentation = "1"
+gpui_platform = { package = "gpui-pre-platform", version = "=0.3.16", features = ["wayland", "x11", "font-kit"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+log = { version = "0.4", features = ["std"] }
+raw-window-handle = "0.6"
+
+[profile.release]
+strip = true

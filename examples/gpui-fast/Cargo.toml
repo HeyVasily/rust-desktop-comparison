@@ -1,0 +1,24 @@
+[package]
+name = "veranda-gpui-fast-comparison"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100"
+
+[[bin]]
+name = "veranda-gpui-fast-comparison"
+path = "../gpui/src/main.rs"
+
+[dependencies]
+gpui = { package = "gpui-fast", version = "=0.1.22" }
+gpui-component = { version = "=0.13.0", default-features = false, features = ["gpui-fast"] }
+gpui_platform = { package = "gpui-fast-platform", version = "=0.1.22", features = ["wayland", "x11", "font-kit"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+log = { version = "0.4", features = ["std"] }
+raw-window-handle = "0.6"
+
+[build-dependencies]
+embed-resource = "3"
+
+[profile.release]
+strip = true

@@ -63,12 +63,28 @@ class DesktopSiteDataTests(unittest.TestCase):
     def egui(self, data):
         return data["platforms"][0]["candidates"][0]
 
-    def test_empty_series_keeps_all_missing_candidates_without_zero_values(self):
+    def test_empty_series_keeps_all_candidates_without_experiments(self):
         data = self.build()
         self.assertEqual(len(data["platforms"]), 3)
-        self.assertTrue(all(len(platform["candidates"]) == 5 for platform in data["platforms"]))
-        self.assertEqual(self.egui(data)["experiments"], [])
+        expected = ["egui", "gtk", "gpui", "gpui_bare", "gpui_fast", "slint", "qt", "tauri"]
+        for platform in data["platforms"]:
+            candidates = platform["candidates"]
+            self.assertEqual([candidate["framework"] for candidate in candidates], expected)
+            self.assertTrue(all(candidate["experiments"] == [] for candidate in candidates))
         self.assertEqual(data["paired_ab"], [])
+
+    def test_gpui_measurements_reach_their_own_site_candidates(self):
+        names = ["gtk", "gpui", "gpui_bare", "gpui_fast", "slint", "qt"]
+        self.summaries = [self.summary(framework=name) for name in reversed(names)]
+        linux, *other_platforms = self.build()["platforms"]
+        measured = [candidate for candidate in linux["candidates"] if candidate["experiments"]]
+        self.assertEqual([candidate["framework"] for candidate in measured], names)
+        for candidate, summary in zip(measured, reversed(self.summaries)):
+            self.assertEqual(candidate["experiments"][0]["measurements"], [summary])
+        for platform in other_platforms:
+            self.assertEqual([c["framework"] for c in platform["candidates"]],
+                             [c["framework"] for c in linux["candidates"]])
+            self.assertTrue(all(c["experiments"] == [] for c in platform["candidates"]))
 
     def test_measurement_values_and_provenance_are_preserved(self):
         self.summaries = [self.summary()]
