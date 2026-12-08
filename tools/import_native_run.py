@@ -173,18 +173,23 @@ def copy_evidence(source: Path, target: Path, repetition: int, runner: str, shot
         path = source / name
         if path.is_file():
             copy_file(path, target / name)
-    for item in regular_files(source / "build"):
-        # Feature graphs and lockfile copies are large and reproducible from the
-        # source commit; their digests remain in build_inputs_sha256.
-        if item.name.endswith(("-features.txt", "Cargo.lock")):
-            continue
-        if item.suffix.lower() in BUILD_SUFFIXES or item.name == "SHA256SUMS":
-            copy_file(item, target / "build" / item.relative_to(source / "build"))
-    inputs = build_inputs(source / "build")
-    if inputs:
-        # sha256(json.dumps(this, sort_keys=True)) is the group's build_inputs_sha256.
-        (target / "build" / "inputs-sha256.json").write_text(
-            json.dumps(inputs, sort_keys=True) + "\n", encoding="utf-8")
+
+    def build_evidence(stage):
+        for item in regular_files(source / "build"):
+            # Feature graphs and lockfile copies are large and reproducible from the
+            # source commit; their digests remain in build_inputs_sha256.
+            if item.name.endswith(("-features.txt", "Cargo.lock")):
+                continue
+            if item.suffix.lower() in BUILD_SUFFIXES or item.name == "SHA256SUMS":
+                copy_file(item, stage / item.relative_to(source / "build"))
+        inputs = build_inputs(source / "build")
+        if inputs:
+            stage.mkdir(exist_ok=True)
+            # sha256(json.dumps(this, sort_keys=True)) is the group's build_inputs_sha256.
+            (stage / "inputs-sha256.json").write_text(
+                json.dumps(inputs, sort_keys=True) + "\n", encoding="utf-8")
+
+    replace_evidence_directory(target / "build", build_evidence)
     for case in (*FRAMEWORKS, "dark"):
         replace_evidence_directory(target / case, lambda stage: stage_case(source / case, stage))
     if repetition == 1:

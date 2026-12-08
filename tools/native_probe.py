@@ -297,8 +297,11 @@ def capture_once(window, path, *, timeout=None):
         import Quartz
         if hasattr(Quartz, "CGPreflightScreenCaptureAccess") and not Quartz.CGPreflightScreenCaptureAccess():
             raise RuntimeError("macOS screen-recording permission unavailable; no TCC prompt attempted")
-        subprocess.run(["screencapture", "-x", "-o", "-l", str(window["id"]), str(path)],
-                       check=True, timeout=command_timeout, capture_output=True)
+        completed = subprocess.run(["screencapture", "-x", "-o", "-l", str(window["id"]), str(path)],
+                                   check=True, timeout=command_timeout, capture_output=True, text=True)
+        if not path.is_file():
+            detail = completed.stderr.strip()
+            raise RuntimeError(f"macOS screencapture produced no PNG{': ' + detail if detail else ''}")
     elif sys.platform.startswith("linux"):
         subprocess.run(["import", "-window", str(window["id"]), str(path)],
                        check=True, timeout=command_timeout, capture_output=True)
@@ -441,10 +444,9 @@ def renderer_record(log_path, candidate=None):
             record["display_backend_source"] = "observed"
         for key in ("backend", "renderer", "gsk_type"):
             if key in fields:
-                if key == "renderer" and "adapter" not in fields:
-                    source = "configured"
-                else:
-                    source = "observed"
+                # GPUI emits renderer= for its build choice and backend= for
+                # a runtime selection. Adapter telemetry does not establish a backend.
+                source = "configured" if key == "renderer" else "observed"
                 record.update(backend=fields[key], backend_source=source)
                 break
         if fields.get("software") == "true" or fields.get("device_type") == "Cpu":

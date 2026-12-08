@@ -466,29 +466,81 @@ class DesktopProbeTests(unittest.TestCase):
             stream.write("\n")
         self.assertEqual(probe.wait_ready_state(log, offset=offset, timeout=0)["status"], "passed")
 
-    def test_clipboard_reset_refuses_a_fresh_but_scrolled_viewport(self):
+    def test_clipboard_waits_for_delayed_paste_and_checks_the_reset_viewport(self):
+        for first_visible in ("project-001", "project-032"):
+            with self.subTest(first_visible=first_visible):
+                checker = self.checks(paste=False)
+                log = self.output / "application.log"
+                log.write_text(probe.READY_STATE + "\n", encoding="utf-8")
+                original_key = checker.input.key
+                clock = [0]
+                queued_paste = [False]
+
+                def append_state(line):
+                    with log.open("a", encoding="utf-8") as stream:
+                        stream.write(line + "\n")
+
+                def key(name, **kwargs):
+                    original_key(name, **kwargs)
+                    if name == "v":
+                        queued_paste[0] = True
+                    elif name == "Tab":
+                        append_state(probe.READY_STATE.replace("first_visible=project-001", f"first_visible={first_visible}"))
+
+                def sleep(delay):
+                    clock[0] += delay
+                    if queued_paste[0] and clock[0] >= 1:
+                        queued_paste[0] = False
+                        checker.input.widget = checker.clipboard.read()
+                        append_state("COMPARISON_STATE "
+                                     f"filter_len={len(checker.input.widget)} matches=0 selected=project-001 snapshot=0 "
+                                     "editor_focused=1 first_visible=none")
+
+                checker.input.key = key
+                with patch.object(probe.time, "sleep", side_effect=sleep), \
+                        patch.object(probe.time, "monotonic", side_effect=lambda: clock[0]):
+                    if first_visible == "project-001":
+                        result = checker.check_clipboard(lambda: self.window, (42, 123), Mock(), state_log=log)
+                        self.assertEqual(result["status"], "passed")
+                        self.assertTrue(result["sentinel_verified"])
+                        self.assertEqual(result["copied_utf8"], result["expected_utf8"])
+                    else:
+                        with self.assertRaisesRegex(RuntimeError, "last state: .*first_visible=project-032"):
+                            checker.check_clipboard(lambda: self.window, (42, 123), Mock(), state_log=log)
+                        self.assertNotIn("post_reset_state", checker.result["clipboard"])
+
+    def test_macos_appearance_stages_with_an_ordinary_png_basename(self):
+        import native_probe
         checker = self.checks()
-        log = self.output / "application.log"
-        log.write_text(probe.READY_STATE + "\n", encoding="utf-8")
-        original_key = checker.input.key
 
-        def key(name, **kwargs):
-            original_key(name, **kwargs)
-            if name == "Tab":
-                with log.open("a", encoding="utf-8") as stream:
-                    stream.write(probe.READY_STATE.replace("first_visible=project-001", "first_visible=project-032") + "\n")
+        def screencapture(command, **kwargs):
+            path = Path(command[-1])
+            # Replay the hosted symptom: a dot-prefixed target gets no file.
+            if not path.name.startswith("."):
+                frame = Image.new("RGB", (960, 668), "white")
+                ImageDraw.Draw(frame).rectangle((20, 70, 235, 400), fill="gray")
+                frame.save(path)
+            return Mock(stderr="")
 
-        checker.input.key = key
+        quartz = Mock(CGPreflightScreenCaptureAccess=Mock(return_value=True))
         clock = [0]
 
         def sleep(delay):
             clock[0] += delay
 
-        with patch.object(probe.time, "sleep", side_effect=sleep), \
-                patch.object(probe.time, "monotonic", side_effect=lambda: clock[0]):
-            with self.assertRaisesRegex(RuntimeError, "last state: .*first_visible=project-032"):
-                checker.check_clipboard(lambda: self.window, (42, 123), Mock(), state_log=log)
-        self.assertNotIn("post_reset_state", checker.result["clipboard"])
+        with patch.dict("sys.modules", Quartz=quartz), patch.object(probe.sys, "platform", "darwin"), \
+                patch.object(probe.time, "sleep", side_effect=sleep), \
+                patch.object(probe.time, "monotonic", side_effect=lambda: clock[0]), \
+                patch.object(probe.subprocess, "run", side_effect=screencapture) as command:
+            result = checker.appearance("light", "startup", lambda **kwargs: self.window, (42, 123),
+                                        native_probe.capture, timeout_seconds=.2)
+        self.assertEqual(result["status"], "passed")
+        self.assertEqual(result["attempts"], 1)
+        self.assertEqual(command.call_args.args[0][:5], ["screencapture", "-x", "-o", "-l", "123"])
+        self.assertGreater(command.call_args.kwargs["timeout"], 0)
+        self.assertLessEqual(command.call_args.kwargs["timeout"], .2)
+        self.assertTrue((self.output / "desktop-startup.png").is_file())
+        self.assertEqual(list(self.output.glob("appearance-*")), [])
 
     def test_matching_late_frame_does_not_pass_and_gets_remaining_budget(self):
         checker = self.checks()

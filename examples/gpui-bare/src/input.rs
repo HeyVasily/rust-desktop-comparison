@@ -56,7 +56,7 @@ impl TextInput {
         }
     }
 
-    pub fn value(&self) -> &str {
+    pub fn value(&self) -> &SharedString {
         &self.content
     }
 

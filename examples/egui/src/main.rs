@@ -27,7 +27,9 @@ struct Demo {
     refreshes: u32,
     state_log: Option<comparison_log::StateLog>,
     comparison_frames: u8,
-    reported_row: Option<usize>,
+    reported_offset: f32,
+    reported_row: usize,
+    focus_event: bool,
     editor_focused: bool,
 }
 
@@ -46,7 +48,9 @@ impl Default for Demo {
             refreshes: 0,
             state_log: comparison_log::enabled().then(comparison_log::StateLog::default),
             comparison_frames: 0,
-            reported_row: None,
+            reported_offset: 0.0,
+            reported_row: 0,
+            focus_event: false,
             editor_focused: false,
         }
     }
@@ -58,8 +62,27 @@ impl eframe::App for Demo {
         if let Some(theme) = &self.system_theme {
             theme.apply(input);
         }
-        #[cfg(not(all(target_os = "linux", feature = "desktop")))]
-        let _ = input;
+        if self.state_log.is_some() {
+            self.focus_event |= input.events.iter().any(|event| {
+                matches!(
+                    event,
+                    egui::Event::WindowFocused(_)
+                        | egui::Event::PointerButton { .. }
+                        | egui::Event::Key {
+                            key: egui::Key::Tab
+                                | egui::Key::Enter
+                                | egui::Key::Escape
+                                | egui::Key::ArrowUp
+                                | egui::Key::ArrowDown
+                                | egui::Key::ArrowLeft
+                                | egui::Key::ArrowRight,
+                            pressed: true,
+                            ..
+                        }
+                        | egui::Event::AccessKitActionRequest(_)
+                )
+            });
+        }
     }
 
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
@@ -74,31 +97,7 @@ impl eframe::App for Demo {
         let logging = self.state_log.is_some();
         let startup = logging && self.comparison_frames == 0;
         let mut fixture_changed = startup;
-        let may_change_focus = logging
-            && (startup
-                || focus_filter
-                || ui.input(|input| {
-                    input.events.iter().any(|event| {
-                        matches!(
-                            event,
-                            egui::Event::WindowFocused(_)
-                                | egui::Event::PointerButton { .. }
-                                | egui::Event::Key {
-                                    key: egui::Key::Tab
-                                        | egui::Key::Enter
-                                        | egui::Key::Escape
-                                        | egui::Key::ArrowUp
-                                        | egui::Key::ArrowDown
-                                        | egui::Key::ArrowLeft
-                                        | egui::Key::ArrowRight,
-                                    pressed: true,
-                                    ..
-                                }
-                                | egui::Event::AccessKitActionRequest(_)
-                        )
-                    })
-                }));
-        let mut first_index = None;
+        let mut scroll_offset = 0.0;
         egui::Panel::top("header").exact_size(100.0).show(ui, |ui| {
             ui.add_space(12.0);
             ui.heading("Veranda / egui");
@@ -177,10 +176,7 @@ impl eframe::App for Demo {
             ui.label("Project                                      State");
             ui.separator();
             ui.spacing_mut().item_spacing.y = 0.0;
-            egui::ScrollArea::vertical().show_viewport(ui, |ui, viewport| {
-                if logging {
-                    first_index = Some(comparison_log::row_at_offset(f64::from(viewport.min.y)));
-                }
+            let list = egui::ScrollArea::vertical().show(ui, |ui| {
                 for project in 0..100 {
                     let name = format!("project-{:03}", project + 1);
                     if (self.yard == 0 || project / 10 + 1 == self.yard)
@@ -203,23 +199,31 @@ impl eframe::App for Demo {
                     }
                 }
             });
+            if logging {
+                scroll_offset = list.state.unclamped_offset().y;
+            }
         });
         if let Some(log) = &self.state_log {
-            if may_change_focus {
+            if std::mem::take(&mut self.focus_event) || startup || focus_filter {
                 let focused = ui.input(|input| input.focused)
                     && ui.memory(|memory| memory.has_focus(egui::Id::unique("project-filter")));
                 fixture_changed |= focused != self.editor_focused;
                 self.editor_focused = focused;
             }
-            if fixture_changed || first_index != self.reported_row {
+            if scroll_offset != self.reported_offset {
+                self.reported_offset = scroll_offset;
+                let first_index = comparison_log::row_at_offset(f64::from(scroll_offset));
+                fixture_changed |= first_index != self.reported_row;
                 self.reported_row = first_index;
+            }
+            if fixture_changed {
                 let mut matches = 0;
                 let mut first_visible = None;
                 for project in 0..100 {
                     if (self.yard == 0 || project / 10 + 1 == self.yard)
                         && format!("project-{:03}", project + 1).contains(&self.filter)
                     {
-                        if Some(matches) == first_index {
+                        if matches == self.reported_row {
                             first_visible = Some(project + 1);
                         }
                         matches += 1;

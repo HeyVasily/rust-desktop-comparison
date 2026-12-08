@@ -28,19 +28,28 @@ impl Comparison {
     fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
         let filter = cx.new(|cx| InputState::new(window, cx));
         let focus = filter.read(cx).focus_handle(cx);
-        fixture::register_filter_focus(window, focus.clone(), cx);
-        cx.observe(&filter, |_, _, cx| cx.notify()).detach();
-        cx.on_focus(&focus, window, |_, _, cx| cx.notify()).detach();
-        cx.on_blur(&focus, window, |_, _, cx| cx.notify()).detach();
-        cx.observe_window_activation(window, |_, _, cx| cx.notify())
+        let fixture = Fixture::default();
+        if fixture.logging_enabled() {
+            cx.on_focus(&focus, window, |_, _, cx| cx.notify()).detach();
+            cx.on_blur(&focus, window, |_, _, cx| cx.notify()).detach();
+            cx.observe_window_activation(window, |_, _, cx| cx.notify())
+                .detach();
+            cx.observe(&filter, |view, filter, cx| {
+                view.fixture.filter_changed(|| filter.read(cx).value());
+                cx.notify();
+            })
             .detach();
+        } else {
+            cx.observe(&filter, |_, _, cx| cx.notify()).detach();
+        }
+        fixture::register_filter_focus(window, focus, cx);
         cx.observe_window_appearance(window, |_, window, cx| {
             Theme::sync_system_appearance(Some(window), cx);
             cx.notify();
         })
         .detach();
         Self {
-            fixture: Fixture::default(),
+            fixture,
             filter,
             scroll: VirtualListScrollHandle::new(),
             report_display: true,
@@ -49,7 +58,11 @@ impl Comparison {
 }
 
 impl FixtureView for Comparison {
-    fn fixture(&mut self) -> &mut Fixture {
+    fn fixture(&self) -> &Fixture {
+        &self.fixture
+    }
+
+    fn fixture_mut(&mut self) -> &mut Fixture {
         &mut self.fixture
     }
 }
@@ -71,18 +84,14 @@ impl Render for Comparison {
             button: theme.secondary,
             accent: theme.accent,
         };
-        let filter_state = self.filter.read(cx);
-        let filter = filter_state.value();
-        let focus = filter_state.focus_handle(cx);
-        let projects = Rc::new(self.fixture.projects(&filter));
-        let drawn_projects = projects.clone();
+        let projects = self.fixture.projects(&self.filter.read(cx).value());
         let rows = v_virtual_list(
             cx.entity(),
             "projects",
             Rc::new(vec![size(px(0.), px(38.)); projects.len()]),
             move |view, range, _, cx| {
                 range
-                    .map(|index| view.fixture.row(drawn_projects[index], colors, button, cx))
+                    .map(|index| view.fixture.row(projects[index], colors, button, cx))
                     .collect()
             },
         )
@@ -94,10 +103,14 @@ impl Render for Comparison {
             .overflow_hidden()
             .child(rows)
             .child(Scrollbar::vertical(&self.scroll).viewport_from_layout());
-        let scroll = self.scroll.clone();
-        let list = self
-            .fixture
-            .watch_viewport(list, filter, focus, projects, move || scroll.offset().y);
+        let list = if self.fixture.logging_enabled() {
+            let scroll = self.scroll.clone();
+            let focus = self.filter.read(cx).focus_handle(cx);
+            self.fixture
+                .watch_viewport(list, cx, focus, move || scroll.offset().y)
+        } else {
+            list
+        };
 
         self.fixture.render(
             if fast() { "GPUI fast" } else { "GPUI" },

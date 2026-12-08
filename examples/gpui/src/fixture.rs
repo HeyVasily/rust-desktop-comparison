@@ -1,5 +1,8 @@
 use gpui::{prelude::*, *};
-use std::rc::Rc;
+use std::{
+    cell::{Cell, RefCell},
+    rc::Rc,
+};
 
 #[path = "../../comparison_log.rs"]
 mod comparison_log;
@@ -164,14 +167,23 @@ pub fn project_columns(name: impl Into<SharedString>, status: &'static str) -> i
 }
 
 pub trait FixtureView: Sized + 'static {
-    fn fixture(&mut self) -> &mut Fixture;
+    fn fixture(&self) -> &Fixture;
+    fn fixture_mut(&mut self) -> &mut Fixture;
+}
+
+#[derive(Default)]
+struct ViewportLog {
+    state: comparison_log::StateLog,
+    filter: RefCell<SharedString>,
+    last_viewport: Cell<Option<(Pixels, bool)>>,
+    dirty: Cell<bool>,
 }
 
 pub struct Fixture {
     yard: usize,
     project: usize,
     refreshes: u32,
-    log: Option<Rc<comparison_log::StateLog>>,
+    log: Option<Rc<ViewportLog>>,
 }
 
 impl Default for Fixture {
@@ -186,28 +198,59 @@ impl Default for Fixture {
 }
 
 impl Fixture {
-    pub fn watch_viewport(
+    pub fn logging_enabled(&self) -> bool {
+        self.log.is_some()
+    }
+
+    fn state_changed(&self) {
+        if let Some(log) = &self.log {
+            log.dirty.set(true);
+        }
+    }
+
+    pub fn filter_changed(&self, read: impl FnOnce() -> SharedString) {
+        if let Some(log) = &self.log {
+            let value = read();
+            let mut last_filter = log.filter.borrow_mut();
+            if *last_filter != value {
+                *last_filter = value;
+                log.dirty.set(true);
+            }
+        }
+    }
+
+    pub fn watch_viewport<T: FixtureView>(
         &self,
         list: Div,
-        filter: SharedString,
+        cx: &Context<T>,
         focus: FocusHandle,
-        projects: Rc<Vec<usize>>,
         offset: impl Fn() -> Pixels + 'static,
     ) -> Div {
         let Some(log) = self.log.clone() else {
             return list;
         };
-        let (yard, project, snapshot) = (self.yard, self.project + 1, self.refreshes);
+        let view = cx.weak_entity();
         // Both list implementations clamp their offset during child prepaint.
-        list.on_children_prepainted(move |_, window, _| {
-            let index = comparison_log::row_at_offset(-offset().to_f64());
-            log.update(
+        list.on_children_prepainted(move |_, window, cx| {
+            let offset = offset();
+            let focused = window.is_window_active() && focus.is_focused(window);
+            let viewport = Some((offset, focused));
+            if !log.dirty.replace(false) && log.last_viewport.get() == viewport {
+                return;
+            }
+            log.last_viewport.set(viewport);
+            let Some(view) = view.upgrade() else { return };
+            let fixture = view.read(cx).fixture();
+            let filter = log.filter.borrow();
+            let projects = fixture.projects(&filter);
+            let index = comparison_log::row_at_offset(-offset.to_f64());
+            log.state.update(
                 &filter,
                 projects.len(),
-                yard,
-                project,
-                snapshot,
-                window.is_window_active() && focus.is_focused(window),
+                fixture.yard,
+                fixture.project + 1,
+                fixture.refreshes,
+                focused,
                 projects.get(index).copied(),
             );
         })
@@ -234,7 +277,9 @@ impl Fixture {
             colors,
             Some(self.project + 1 == project),
             Box::new(cx.listener(move |view, _, _, cx| {
-                view.fixture().project = project - 1;
+                let fixture = view.fixture_mut();
+                fixture.project = project - 1;
+                fixture.state_changed();
                 println!("project {project}");
                 cx.notify();
             })),
@@ -264,11 +309,12 @@ impl Fixture {
                 colors,
                 Some(self.yard == yard),
                 Box::new(cx.listener(move |view, _, _, cx| {
-                    let fixture = view.fixture();
+                    let fixture = view.fixture_mut();
                     fixture.yard = yard;
                     if yard > 0 {
                         fixture.project = (yard - 1) * 10;
                     }
+                    fixture.state_changed();
                     println!("yard {yard}");
                     cx.notify();
                 })),
@@ -289,10 +335,11 @@ impl Fixture {
                     .child(div().flex().items_center().gap_3()
                         .child(control("refresh".into(), "Refresh".to_owned(), None, colors, None,
                             Box::new(cx.listener(move |view, _, _, cx| {
-                                let fixture = view.fixture();
+                                let fixture = view.fixture_mut();
                                 fixture.refreshes += 1;
+                                fixture.state_changed();
                                 println!("refresh {}", fixture.refreshes);
-                                                cx.notify();
+                                cx.notify();
                             }))))
                         .child(format!("Snapshot {} · local fixture", self.refreshes))
                         .child("Filter:")

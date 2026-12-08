@@ -21,6 +21,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+from tempfile import TemporaryDirectory
 import time
 import uuid
 
@@ -628,7 +629,7 @@ def last_log_line(path, prefix, *, offset=0):
                  for line in reversed(lines) if line.startswith(prefix.encode())), None)
 
 
-def wait_ready_state(path, *, offset=0, timeout=5, expected=READY_STATE):
+def wait_ready_state(path, *, offset=0, timeout=5, expected=READY_STATE, gate="Post-reset state"):
     deadline = time.monotonic() + timeout
     while True:
         state = last_log_line(path, "COMPARISON_STATE ", offset=offset)
@@ -636,7 +637,7 @@ def wait_ready_state(path, *, offset=0, timeout=5, expected=READY_STATE):
             return dict(status="passed", line=state)
         remaining = deadline - time.monotonic()
         if remaining <= 0:
-            raise RuntimeError(f"Post-reset state gate expected {expected}; last state: {state or 'missing'}")
+            raise RuntimeError(f"{gate} gate expected {expected}; last state: {state or 'missing'}")
         time.sleep(min(.05, remaining))
 
 
@@ -693,7 +694,6 @@ class DesktopChecks:
 
     def appearance(self, theme, label, get_window, identity, capture, *, timeout_seconds=8):
         path = self.output / f"desktop-{label}.png"
-        attempt_path = self.output / f".desktop-{label}-attempt.png"
         started = time.monotonic()
         deadline = started + timeout_seconds
         attempts, luma, reason = 0, None, "Appearance deadline expired before a usable capture"
@@ -711,13 +711,22 @@ class DesktopChecks:
                 observed = time.monotonic()
                 break
             try:
-                remaining = deadline - time.monotonic()
-                if remaining <= 0:
-                    observed = deadline - remaining
-                    break
-                capture(window, attempt_path, timeout=remaining)
-                current_luma = content_luminance(attempt_path)
-                attempt_path.replace(path)
+                # Keep the ordinary PNG basename used by native captures.
+                # Stage in a new directory so a failed attempt cannot reuse an old frame.
+                with TemporaryDirectory(prefix="appearance-", dir=self.output) as directory:
+                    remaining = deadline - time.monotonic()
+                    if remaining <= 0:
+                        observed = deadline - remaining
+                        break
+                    attempt_path = Path(directory) / path.name
+                    try:
+                        capture(window, attempt_path, timeout=remaining)
+                        current_luma = content_luminance(attempt_path)
+                    except BlankFrameError:
+                        if attempt_path.is_file():
+                            attempt_path.replace(path)
+                        raise
+                    attempt_path.replace(path)
                 luma = current_luma
                 observed = time.monotonic()
                 status = "failed"
@@ -732,14 +741,10 @@ class DesktopChecks:
                 observed = time.monotonic()
                 status, reason = "failed", str(error)
                 luma = None
-                if attempt_path.is_file():
-                    attempt_path.replace(path)
             except Exception as error:
                 observed = time.monotonic()
                 if status == "environment_error":
                     reason = f"Capture unavailable: {type(error).__name__}: {error}"
-                    if attempt_path.is_file():
-                        attempt_path.replace(path)
             if observed < deadline:
                 time.sleep(min(.2, deadline - observed))
                 observed = time.monotonic()
@@ -774,8 +779,17 @@ class DesktopChecks:
         self.input.key("f", command_modifier=True)
         self.input.key("a", command_modifier=True)
         self.clipboard.write(payload)
+        offset = state_log.stat().st_size if state_log else 0
         self.input.key("v", command_modifier=True)
-        time.sleep(.3)
+        if state_log:
+            # Clipboard reads can be asynchronous. Replacing the clipboard
+            # while the original paste is pending can paste the sentinel itself.
+            pasted = ("COMPARISON_STATE "
+                      f"filter_len={len(payload)} matches=0 selected=project-001 snapshot=0 "
+                      "editor_focused=1 first_visible=none")
+            result["paste_state"] = wait_ready_state(state_log, offset=offset, expected=pasted, gate="Clipboard paste")
+        else:
+            time.sleep(.3)
         self.clipboard_capture(get_window, identity, capture, "desktop-clipboard-pasted.png")
         result["pasted_screenshot"] = "desktop-clipboard-pasted.png"
         # Crucial negative control: if copy is ignored, reading the seed would be

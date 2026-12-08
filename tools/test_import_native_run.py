@@ -563,6 +563,33 @@ class ImportNativeRunTests(unittest.TestCase):
         self.assertEqual(invocations["1"]["image_version"], "")
         self.assertEqual(invocations["2"]["image_version"], "other-VM")
 
+    def test_cli_reimport_replaces_build_manifest_and_clears_a_plan_only_vm(self):
+        for attempt, manifest_status in enumerate(("captured", "absent", None)):
+            self.artifacts = self.base / f"attempt-{attempt}"
+            source = self.artifacts / "native-windows-2022-123-r1"
+            self.json(source / "run-plan.json", dict(
+                schema_version=1, runners=["windows-2022"], repetitions=1,
+                cases={"normal": dict(candidates=["gpui"], comparison=True)}))
+            manifest = dict(status=manifest_status)
+            if manifest_status:
+                if manifest_status == "captured":
+                    manifest["path"] = "gpui-manifest.xml"
+                self.json(source / "build/binary-sizes.json", {"gpui": {"embedded_manifest": manifest}})
+            if manifest_status == "captured":
+                (source / "build/gpui-manifest.xml").write_text("<assembly><heapType>SegmentHeap</heapType></assembly>",
+                                                               encoding="utf-8")
+                (source / "build/source-commit.txt").write_text("a" * 40, encoding="utf-8")
+            status, root = self.import_series("123")
+            self.assertEqual(status, 0)
+            build = root / "measurements/native-123/r1/windows-2022/build"
+            self.assertEqual((build / "gpui-manifest.xml").is_file(), manifest_status == "captured")
+            self.assertEqual((build / "source-commit.txt").is_file(), manifest_status == "captured")
+            if manifest_status:
+                actual = importer.read_json(build / "binary-sizes.json")["gpui"]["embedded_manifest"]
+                self.assertEqual(actual, manifest)
+            else:
+                self.assertFalse(build.exists())
+
     def test_reimport_replaces_failed_case_files_and_site_links(self):
         import build_desktop_site_data as site
         outcome = self.outcome()

@@ -232,6 +232,13 @@ class NativeProbeTests(unittest.TestCase):
             evidence = probe.renderer_record(log)
             self.assertEqual((evidence["backend"], evidence["adapter"], evidence["device_class"], evidence["driver_info"]),
                              ("Vulkan", "Mesa device", "software", "24.2"))
+            self.assertEqual(evidence["backend_source"], "observed")
+            for backend in ("D3D11", "Metal"):
+                log.write_text(f'renderer source=gpui renderer={backend} adapter="Some device" software=false\n',
+                               encoding="utf-8")
+                evidence = probe.renderer_record(log)
+                self.assertEqual((evidence["backend"], evidence["backend_source"]), (backend, "configured"))
+                self.assertEqual((evidence["adapter"], evidence["device_class"]), ("Some device", "hardware"))
             log.write_text("renderer source=gtk display_backend=GdkX11Display gsk_type=GskGLRenderer\n",
                            encoding="utf-8")
             evidence = probe.renderer_record(log)

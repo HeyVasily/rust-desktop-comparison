@@ -11,38 +11,52 @@ use gpui::{
     *,
 };
 use input::TextInput;
-use std::rc::Rc;
 
 struct Comparison {
     fixture: Fixture,
     filter: Entity<TextInput>,
     report_display: bool,
-    scroll: UniformListScrollHandle,
+    scroll: Option<UniformListScrollHandle>,
 }
 
 impl Comparison {
     fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
         let filter = cx.new(TextInput::new);
         let focus = filter.focus_handle(cx);
-        fixture::register_filter_focus(window, focus.clone(), cx);
-        cx.observe(&filter, |_, _, cx| cx.notify()).detach();
-        cx.on_focus(&focus, window, |_, _, cx| cx.notify()).detach();
-        cx.on_blur(&focus, window, |_, _, cx| cx.notify()).detach();
-        cx.observe_window_activation(window, |_, _, cx| cx.notify())
+        let fixture = Fixture::default();
+        if fixture.logging_enabled() {
+            cx.on_focus(&focus, window, |_, _, cx| cx.notify()).detach();
+            cx.on_blur(&focus, window, |_, _, cx| cx.notify()).detach();
+            cx.observe_window_activation(window, |_, _, cx| cx.notify())
+                .detach();
+            cx.observe(&filter, |view, filter, cx| {
+                view.fixture
+                    .filter_changed(|| filter.read(cx).value().clone());
+                cx.notify();
+            })
             .detach();
+        } else {
+            cx.observe(&filter, |_, _, cx| cx.notify()).detach();
+        }
+        fixture::register_filter_focus(window, focus, cx);
         cx.observe_window_appearance(window, |_, _, cx| cx.notify())
             .detach();
+        let scroll = fixture.logging_enabled().then(UniformListScrollHandle::new);
         Self {
-            fixture: Fixture::default(),
+            fixture,
             filter,
             report_display: true,
-            scroll: UniformListScrollHandle::new(),
+            scroll,
         }
     }
 }
 
 impl FixtureView for Comparison {
-    fn fixture(&mut self) -> &mut Fixture {
+    fn fixture(&self) -> &Fixture {
+        &self.fixture
+    }
+
+    fn fixture_mut(&mut self) -> &mut Fixture {
         &mut self.fixture
     }
 }
@@ -77,30 +91,29 @@ impl Render for Comparison {
                 accent: rgb(0xdbe8fa).into(),
             }
         };
-        let filter_state = self.filter.read(cx);
-        let filter: SharedString = filter_state.value().into();
-        let focus = filter_state.focus_handle(cx);
-        let projects = Rc::new(self.fixture.projects(&filter));
-        let drawn_projects = projects.clone();
+        let projects = self.fixture.projects(self.filter.read(cx).value());
         let list = uniform_list(
             "projects",
             projects.len(),
             cx.processor(move |view, range: std::ops::Range<usize>, _, cx| {
                 range
-                    .map(|index| view.fixture.row(drawn_projects[index], colors, button, cx))
+                    .map(|index| view.fixture.row(projects[index], colors, button, cx))
                     .collect()
             }),
         )
-        .track_scroll(&self.scroll)
         .size_full();
-        let scroll = self.scroll.clone();
-        let list = self.fixture.watch_viewport(
-            div().size_full().child(list),
-            filter,
-            focus,
-            projects,
-            move || scroll.0.borrow().base_handle.offset().y,
-        );
+        let list = if let Some(scroll) = &self.scroll {
+            let list = div().size_full().child(list.track_scroll(scroll));
+            let scroll = scroll.clone();
+            let focus = self.filter.focus_handle(cx);
+            self.fixture
+                .watch_viewport(list, cx, focus, move || {
+                    scroll.0.borrow().base_handle.offset().y
+                })
+                .into_any_element()
+        } else {
+            list.into_any_element()
+        };
 
         self.fixture.render(
             "GPUI bare",
