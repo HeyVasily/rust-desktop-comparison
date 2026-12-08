@@ -40,6 +40,7 @@ historical results are not promoted to current primary measurements.
 | `experiments[].invocations` | Unchanged acceptance CSV rows, plus `links` to existing outcomes, check JSON and any retained per-invocation screenshots |
 | `experiments[].acceptance` | Derived overall status, individual check states, normal and dark-startup invocation counts |
 | `experiments[].links` | Verified-format GitHub run/source URLs; not a claim that the run passed |
+| `controls` | Optional eligible reduced egui rows from `controls.csv` with OS, phase, measurements and source link |
 | `paired_ab` | Comparison-phase A/B summary rows with `platform` and `source_url`; absence means no eligible paired result |
 
 `acceptance.status` is `fully_verified`, `failed`, `environment_error`,
@@ -50,7 +51,10 @@ process cleanup, a normal light-start invocation, a **separate dark-startup**
 invocation, complete imported evidence and the same nonempty source/build/run
 identity (valid commit and build/source digests, run ID and runner image).
 Separate commits or build inputs never fill each other's missing tests.
-Environment failures and incomplete evidence remain visible.
+Environment failures and incomplete evidence remain visible. Failed live
+transition reasons accompany the invocation when recorded in its probe outcome.
+Reduced controls appear in a separate table and stay outside primary candidate
+acceptance.
 
 `normal_repetitions` and `dark_repetitions` are the sorted observed repetition
 numbers for light normal and dark-startup cases. `repetition_coverage` passes only

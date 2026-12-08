@@ -90,7 +90,8 @@ async function loadDesktop() {
     if (!response.ok) return null;
     const data = await response.json();
     if (data?.schema_version !== 1 || !Array.isArray(data.platforms)
-        || !Array.isArray(data.paired_ab) || !Array.isArray(data.sources) || !Array.isArray(data.limitations)) return null;
+        || !Array.isArray(data.paired_ab) || !Array.isArray(data.sources) || !Array.isArray(data.limitations)
+        || (data.controls != null && !Array.isArray(data.controls))) return null;
     return data;
   } catch {
     // Missing, malformed or unavailable optional data must not affect history.
@@ -184,6 +185,15 @@ function renderDesktop(data) {
         el("thead", {}, el("tr", {}, ["Desktop profile / source", "Memory median; repetition range", "n", "Idle CPU, % of one core", "Acceptance and snapshots"].map((text) => el("th", { text })))),
         el("tbody", {}, rows))));
   });
+  const controlRows = (data.controls ?? []).map((row) => el("tr", {},
+    el("th", { scope: "row" }, OS_NAME[row.platform], el("small", { text: row.phase === "minimized" ? "Minimized" : "Visible" })),
+    el("td", {}, el("b", { text: `${value(row.primary_median_mib)} MiB` }),
+      el("small", { text: `${row.primary_metric}; ${value(row.primary_min_mib)}–${value(row.primary_max_mib)} MiB` }),
+      el("small", { text: rendererLabel(row.renderer) })),
+    el("td", { class: "num", text: value(row.repetitions, 0) }),
+    el("td", { class: "num", text: numberOrNull(row.cpu_median_percent) === 0 ? "0 recorded" : value(row.cpu_median_percent, 5) }),
+    el("td", {}, link(row.source_url, `Run ${row.run_id} · control evidence`), provenance(row)),
+  ));
   const abRows = OS_ORDER.flatMap((os) => {
     const summaries = data.paired_ab.filter((row) => row.platform === os);
     return (summaries.length ? summaries : [null]).map((row) => el("tr", {},
@@ -201,6 +211,12 @@ function renderDesktop(data) {
   host.replaceChildren(el("h3", { text: "Current desktop evidence" }),
     el("p", { class: "section-lede", text: `Imported series: ${data.series}. Eligible measured invocations are separate from acceptance checks. A separate dark-startup failure remains visible even when a light-start measured invocation passed.` }),
     ...panels,
+    ...(controlRows.length ? [
+      el("h3", { text: "Reduced egui diagnostic control" }),
+      el("div", { class: "scroll-x" }, el("table", { class: "data" },
+        el("thead", {}, el("tr", {}, ["OS / phase", "Memory median; repetition range", "n", "Idle CPU, % of one core", "Evidence"].map((text) => el("th", { text })))),
+        el("tbody", {}, controlRows))),
+    ] : []),
     el("h3", { text: "egui matched profile difference" }),
     el("p", { text: "Desktop-integrated after use minus diagnostic-reduced, paired on the same runner/repetition/source. This is the configured profile difference, not a clipboard-only or theme-only allocation. A small sample does not establish statistical significance." }),
     el("div", { class: "scroll-x" }, el("table", { class: "data" },

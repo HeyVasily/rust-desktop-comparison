@@ -1,0 +1,200 @@
+[
+  {
+    "id": 16135350983,
+    "node_id": "MDg6QXJ0aWZhY3QxNjEzNTM1MDk4Mw==",
+    "name": "native-macos-15-47979545560-r1",
+    "size_in_bytes": 13343355,
+    "url": "https://api.github.com/repos/HeyVasily/rust-desktop-comparison/actions/artifacts/16135350983",
+    "archive_download_url": "https://api.github.com/repos/HeyVasily/rust-desktop-comparison/actions/artifacts/16135350983/zip",
+    "expired": false,
+    "digest": "sha256:a462f421f2ac42c04cc173edc28e2f1ded2d11893f1bd253d0b5f043403d290d",
+    "created_at": "2026-12-08T04:28:41Z",
+    "updated_at": "2026-12-08T04:28:41Z",
+    "expires_at": "2026-12-22T04:28:39Z",
+    "workflow_run": {
+      "id": 47979545560,
+      "repository_id": 1449693943,
+      "head_repository_id": 1449693943,
+      "head_branch": "gpui-in-comparison",
+      "head_sha": "7d36996295a5f87697a82e6036f53eb98bfe73d9"
+    },
+    "run_id": 47979545560,
+    "selection": "current"
+  },
+  {
+    "id": 16134064214,
+    "node_id": "MDg6QXJ0aWZhY3QxNjEzNDA2NDIxNA==",
+    "name": "native-macos-15-47979545560-r2",
+    "size_in_bytes": 13314188,
+    "url": "https://api.github.com/repos/HeyVasily/rust-desktop-comparison/actions/artifacts/16134064214",
+    "archive_download_url": "https://api.github.com/repos/HeyVasily/rust-desktop-comparison/actions/artifacts/16134064214/zip",
+    "expired": false,
+    "digest": "sha256:11ba18e9f3b8a06121403257aa48a4e011e5e13b4bfbf20a905b0888366bcb97",
+    "created_at": "2026-12-08T04:26:51Z",
+    "updated_at": "2026-12-08T04:26:51Z",
+    "expires_at": "2026-12-22T04:26:50Z",
+    "workflow_run": {
+      "id": 47979545560,
+      "repository_id": 1449693943,
+      "head_repository_id": 1449693943,
+      "head_branch": "gpui-in-comparison",
+      "head_sha": "7d36996295a5f87697a82e6036f53eb98bfe73d9"
+    },
+    "run_id": 47979545560,
+    "selection": "current"
+  },
+  {
+    "id": 16134567930,
+    "node_id": "MDg6QXJ0aWZhY3QxNjEzNDU2NzkzMA==",
+    "name": "native-macos-15-47979545560-r3",
+    "size_in_bytes": 13310434,
+    "url": "https://api.github.com/repos/HeyVasily/rust-desktop-comparison/actions/artifacts/16134567930",
+    "archive_download_url": "https://api.github.com/repos/HeyVasily/rust-desktop-comparison/actions/artifacts/16134567930/zip",
+    "expired": false,
+    "digest": "sha256:b863ad89b3bd5d99166aaefe443623c835a4883fd52ef0470896ac7f1ffb0997",
+    "created_at": "2026-12-08T04:28:14Z",
+    "updated_at": "2026-12-08T04:28:14Z",
+    "expires_at": "2026-12-22T04:28:12Z",
+    "workflow_run": {
+      "id": 47979545560,
+      "repository_id": 1449693943,
+      "head_repository_id": 1449693943,
+      "head_branch": "gpui-in-comparison",
+      "head_sha": "7d36996295a5f87697a82e6036f53eb98bfe73d9"
+    },
+    "run_id": 47979545560,
+    "selection": "current"
+  },
+  {
+    "id": 16137035006,
+    "node_id": "MDg6QXJ0aWZhY3QxNjEzNzAzNTAwNg==",
+    "name": "native-ubuntu-24.04-47979545560-r1",
+    "size_in_bytes": 11600255,
+    "url": "https://api.github.com/repos/HeyVasily/rust-desktop-comparison/actions/artifacts/16137035006",
+    "archive_download_url": "https://api.github.com/repos/HeyVasily/rust-desktop-comparison/actions/artifacts/16137035006/zip",
+    "expired": false,
+    "digest": "sha256:b21bbc883e2e826d6c163b3dcc8ab73f0122dc59e302ed86e10f47f4eeb60bb3",
+    "created_at": "2026-12-08T04:51:22Z",
+    "updated_at": "2026-12-08T04:51:22Z",
+    "expires_at": "2026-12-22T04:51:21Z",
+    "workflow_run": {
+      "id": 47979545560,
+      "repository_id": 1449693943,
+      "head_repository_id": 1449693943,
+      "head_branch": "gpui-in-comparison",
+      "head_sha": "7d36996295a5f87697a82e6036f53eb98bfe73d9"
+    },
+    "run_id": 47979545560,
+    "selection": "current"
+  },
+  {
+    "id": 16137605340,
+    "node_id": "MDg6QXJ0aWZhY3QxNjEzNzYwNTM0MA==",
+    "name": "native-ubuntu-24.04-47979545560-r2",
+    "size_in_bytes": 11587431,
+    "url": "https://api.github.com/repos/HeyVasily/rust-desktop-comparison/actions/artifacts/16137605340",
+    "archive_download_url": "https://api.github.com/repos/HeyVasily/rust-desktop-comparison/actions/artifacts/16137605340/zip",
+    "expired": false,
+    "digest": "sha256:b425b2551b1cbb8ebf5122c37c915b32df844973254bcfb86028291ac31217f8",
+    "created_at": "2026-12-08T04:59:41Z",
+    "updated_at": "2026-12-08T04:59:41Z",
+    "expires_at": "2026-12-22T04:59:39Z",
+    "workflow_run": {
+      "id": 47979545560,
+      "repository_id": 1449693943,
+      "head_repository_id": 1449693943,
+      "head_branch": "gpui-in-comparison",
+      "head_sha": "7d36996295a5f87697a82e6036f53eb98bfe73d9"
+    },
+    "run_id": 47979545560,
+    "selection": "current"
+  },
+  {
+    "id": 16136132684,
+    "node_id": "MDg6QXJ0aWZhY3QxNjEzNjEzMjY4NA==",
+    "name": "native-ubuntu-24.04-47979545560-r3",
+    "size_in_bytes": 11594439,
+    "url": "https://api.github.com/repos/HeyVasily/rust-desktop-comparison/actions/artifacts/16136132684",
+    "archive_download_url": "https://api.github.com/repos/HeyVasily/rust-desktop-comparison/actions/artifacts/16136132684/zip",
+    "expired": false,
+    "digest": "sha256:9c471d35811982bf9b2753202e89e9cdf584ab6e7ece3af3efaf32eb08aa2abe",
+    "created_at": "2026-12-08T04:57:38Z",
+    "updated_at": "2026-12-08T04:57:38Z",
+    "expires_at": "2026-12-22T04:57:36Z",
+    "workflow_run": {
+      "id": 47979545560,
+      "repository_id": 1449693943,
+      "head_repository_id": 1449693943,
+      "head_branch": "gpui-in-comparison",
+      "head_sha": "7d36996295a5f87697a82e6036f53eb98bfe73d9"
+    },
+    "run_id": 47979545560,
+    "selection": "current"
+  },
+  {
+    "id": 16136179766,
+    "node_id": "MDg6QXJ0aWZhY3QxNjEzNjE3OTc2Ng==",
+    "name": "native-windows-2022-47979545560-r1",
+    "size_in_bytes": 7177778,
+    "url": "https://api.github.com/repos/HeyVasily/rust-desktop-comparison/actions/artifacts/16136179766",
+    "archive_download_url": "https://api.github.com/repos/HeyVasily/rust-desktop-comparison/actions/artifacts/16136179766/zip",
+    "expired": false,
+    "digest": "sha256:f4001bf23d7c1b8eaee4e8a37b8f0cf5a22c0f5686778123b5b6cc0eb1e1b3e4",
+    "created_at": "2026-12-08T04:55:26Z",
+    "updated_at": "2026-12-08T04:55:26Z",
+    "expires_at": "2026-12-22T04:55:23Z",
+    "workflow_run": {
+      "id": 47979545560,
+      "repository_id": 1449693943,
+      "head_repository_id": 1449693943,
+      "head_branch": "gpui-in-comparison",
+      "head_sha": "7d36996295a5f87697a82e6036f53eb98bfe73d9"
+    },
+    "run_id": 47979545560,
+    "selection": "current"
+  },
+  {
+    "id": 16134889854,
+    "node_id": "MDg6QXJ0aWZhY3QxNjEzNDg4OTg1NA==",
+    "name": "native-windows-2022-47979545560-r2",
+    "size_in_bytes": 7132387,
+    "url": "https://api.github.com/repos/HeyVasily/rust-desktop-comparison/actions/artifacts/16134889854",
+    "archive_download_url": "https://api.github.com/repos/HeyVasily/rust-desktop-comparison/actions/artifacts/16134889854/zip",
+    "expired": false,
+    "digest": "sha256:ee92edbcffe86b7c7dc27de54e2a733a59c0e34e4534cb01c02906da38119c21",
+    "created_at": "2026-12-08T04:46:05Z",
+    "updated_at": "2026-12-08T04:46:05Z",
+    "expires_at": "2026-12-22T04:46:04Z",
+    "workflow_run": {
+      "id": 47979545560,
+      "repository_id": 1449693943,
+      "head_repository_id": 1449693943,
+      "head_branch": "gpui-in-comparison",
+      "head_sha": "7d36996295a5f87697a82e6036f53eb98bfe73d9"
+    },
+    "run_id": 47979545560,
+    "selection": "current"
+  },
+  {
+    "id": 16137140640,
+    "node_id": "MDg6QXJ0aWZhY3QxNjEzNzE0MDY0MA==",
+    "name": "native-windows-2022-47979545560-r3",
+    "size_in_bytes": 7179310,
+    "url": "https://api.github.com/repos/HeyVasily/rust-desktop-comparison/actions/artifacts/16137140640",
+    "archive_download_url": "https://api.github.com/repos/HeyVasily/rust-desktop-comparison/actions/artifacts/16137140640/zip",
+    "expired": false,
+    "digest": "sha256:7271bfae19cea7d112bb67025f77c434b67436eecba6b079309b594eb02454a8",
+    "created_at": "2026-12-08T04:53:41Z",
+    "updated_at": "2026-12-08T04:53:41Z",
+    "expires_at": "2026-12-22T04:53:38Z",
+    "workflow_run": {
+      "id": 47979545560,
+      "repository_id": 1449693943,
+      "head_repository_id": 1449693943,
+      "head_branch": "gpui-in-comparison",
+      "head_sha": "7d36996295a5f87697a82e6036f53eb98bfe73d9"
+    },
+    "run_id": 47979545560,
+    "selection": "current"
+  }
+]

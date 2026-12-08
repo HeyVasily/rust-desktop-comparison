@@ -14,25 +14,16 @@ GPUI, Slint, Qt Widgets and Tauri**, with a sourced comparison of platform
 integration and reproducible probes for Windows, macOS and Linux. The main
 comparison has eight candidates across the six toolkits, including three GPUI
 variants.
-The current default builds use a **desktop-integrated baseline**: exercise real
-OS theme and clipboard integration before measuring idle memory. Current results
-and historical UI-only measurements are separate datasets, not interchangeable
-measurements of the same binaries.
-
-**2026-11-14 evidence:** all five candidates in that run are fully verified on Linux and
-Windows, and egui, Slint, Qt and Tauri on macOS, each with three accepted
-repetitions (Linux split n=1 + n=2 by a runner-image rollout). GTK on macOS
-failed live-theme acceptance: its window does not repaint after a dark → light
-system change. Linux Qt PSS differed by about 5.7 MiB between two runs of the
-same executable, so treat it as run-dependent. Failed and unrun cases stay
-visible. Performance on a hardware iGPU and the footprint of the real Veranda RPC
-client require a separate product experiment. See the [product-specific follow-up](docs/desktop-results.md#applicability-to-veranda).
+The current desktop-integrated series exercises OS appearance and clipboard
+before idle sampling. All eight candidates passed on Linux and Windows.
+Seven passed on macOS, where GTK's client stayed dark during the live change
+to light and its visible measurement was excluded.
+[Current results and retained failure evidence](docs/desktop-results.md)
 
 Every example shows 10 synthetic yards and 100 projects: navigation, selection,
 scrolling, an editable filter and a Refresh button that advances an in-memory
-snapshot. There is no backend or periodic work. Measurements describe the stated
-fixture, enabled features and rendering environment; they are not universal
-toolkit memory floors or the total cost of a production application.
+snapshot. The idle measurements describe this fixture with its enabled
+features and hosted rendering environment.
 
 | Framework | Language here | UI model | Example |
 | --- | --- | --- | --- |
@@ -47,23 +38,29 @@ toolkit memory floors or the total cost of a production application.
 
 ## Start with the current results
 
-The **[desktop results report](docs/desktop-results.md)** and
-**[interactive current tables](https://heyvasily.github.io/rust-desktop-comparison/#desktop-results)**
-are the entry points for the updated builds. They keep acceptance outcomes,
-memory, paired egui profile costs and evidence links together. An unsuccessful or
-unrun check is not a zero-memory result or a passed feature test.
+The 2026-12-08 series ran the eight primary candidates in three repetitions
+per OS. This table gives median visible idle memory in MiB. Each column uses
+its platform's own memory accounting. The full report includes repetition
+ranges, idle CPU, renderer evidence, Linux minimized results and the paired
+egui control. [Desktop results report](docs/desktop-results.md) ·
+[Interactive tables](https://heyvasily.github.io/rust-desktop-comparison/#desktop-results)
 
-Read each row's **OS, run, source commit, runner image, build identity and `n`**.
-Only compatible repetitions are combined; an image rollout or changed build can
-split one OS into smaller groups. Dark-start acceptance is separate from the
-light-state memory sample. Compare toolkits within the same environment, not
-memory-accounting numbers across operating systems.
+| Candidate | Linux PSS | Windows private working set | macOS physical footprint |
+| --- | ---: | ---: | ---: |
+| egui | 88.50 | 30.92 | 30.74 |
+| GTK4 + libadwaita | 203.69 | 37.31 | Failed acceptance |
+| GPUI component | 154.92 | 22.61 | 28.11 |
+| GPUI bare | 135.50 | 14.23 | 25.78 |
+| GPUI fast | 168.23 | 33.75 | 28.55 |
+| Slint | 17.35 | 10.07 | 16.39 |
+| Qt Widgets | 36.76 | 18.41 | 28.36 |
+| Tauri | 340.52 | 127.37 | 45.19 |
 
-The published November desktop results cover the five original candidates.
-The next matched run covers all eight under the same desktop protocol.
-The five-run 2026-11-09 UI-only series remains below under **Historical
-measurements**. GPUI joined the comparison after that series, which measured
-the other five toolkits before the current clipboard and live theme checks.
+Each numerical cell has three eligible repetitions. The Windows GPUI binaries
+embed SegmentHeap and PerMonitorV2. Qt Windows ranged from 18.41 to 46.65 MiB
+across repetitions. The [2026-11-14 desktop series](measurements/desktop-integrated-2026-11-14/README.md)
+is retained with its original evidence. The 2026-11-09 UI-only series appears
+below under **Historical measurements**.
 
 ## What the desktop baseline includes
 
@@ -82,8 +79,9 @@ The normal profile includes:
 - **GTK4 + libadwaita:** the normal `desktop` feature initializes libadwaita's
   system-following style manager. Include the native libadwaita runtime and its
   memory; the old bare-GTK numbers are not measurements of this profile.
-- **GPUI:** gpui-component supplies the editable filter and light/dark palettes.
-  GPUI provides the OS clipboard, window appearance callbacks and native window
+- **GPUI:** the component and fast variants use gpui-component's editable
+  filter and light/dark palettes. GPUI bare implements its own controls.
+  All three use GPUI's OS clipboard, appearance callbacks and native window
   backends. [GPUI analysis](docs/gpui.md)
 - **Qt:** modern Qt and the matching desktop platform-theme integration. The
   Linux GNOME-like X11/Adwaita profile uses Qt 6.8.3 with its matching GTK3 theme
@@ -274,8 +272,8 @@ matrix; their success or failure is not a footprint measurement.
 Real **960×640 Linux client captures** from the historical UI-only runs: all projects,
 project-001 selected, empty filter. The [interactive page](https://heyvasily.github.io/rust-desktop-comparison/#screenshots)
 and the [full gallery](docs/full-native-results.md#interfaces-captured-during-measurement)
-show Windows, macOS and the old relaunch-only dark-mode test. These are not
-screenshots of the current desktop-integrated builds.
+show Windows, macOS and the old relaunch-only dark-mode test.
+[Current desktop-integrated captures](screenshots/native-47979545560/)
 
 <table>
   <tr>

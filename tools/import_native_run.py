@@ -775,6 +775,13 @@ def acceptance_rows(run_id, runner, repetition, source, plan=None):
                     control["control_theme_evidence_status"] = "incomplete"
             phases = outcome.get("phases", {})
             renderer = renderer_json(phases.get("comparison", {})) or renderer_json(phases.get("diagnostic", {}))
+            live_theme = outcome.get("desktop_integration", {}).get("live_theme", {})
+            transitions = live_theme.get("transitions")
+            live_reasons = [
+                f"Live change to {transition.get('expected', 'unknown')} failed. {transition['reason']}"
+                for transition in transitions if isinstance(transition, dict)
+                and transition.get("status") in ("failed", "environment_error") and transition.get("reason")
+            ] if isinstance(transitions, list) else []
             yield dict(os=runner, framework=fw, repetition=repetition, case=case, status=outcome.get("status", ""), renderer=renderer,
                        planned_case="yes" if planned is not None else "", cleanup_status=outcome.get("cleanup_status", ""),
                        foreign_new_web_helpers=len(foreign) if isinstance(foreign, list) else "",
@@ -782,7 +789,7 @@ def acceptance_rows(run_id, runner, repetition, source, plan=None):
                        startup_theme=outcome.get("desktop_integration", {}).get("startup_theme", {}).get("expected", ""),
                        run_id=run_id, source_commit=env.get("commit") or "", source_hash=env.get("source_hash") or "",
                        **identity, image_version=env.get("image_version") or "", evidence_errors="; ".join(errors + provenance),
-                       reason=outcome.get("reason", ""))
+                       reason=" ".join(live_reasons) or outcome.get("reason", ""))
 
 
 def group_key(row, fields=GROUP_FIELDS):

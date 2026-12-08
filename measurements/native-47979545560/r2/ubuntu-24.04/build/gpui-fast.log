@@ -1,0 +1,21 @@
+[1m[92m   Compiling[0m accesskit v0.24.1
+[1m[92m   Compiling[0m gpui-fast v0.1.22
+[1m[92m   Compiling[0m gpui-fast-scheduler v0.1.22
+[1m[92m   Compiling[0m gpui-fast-macros v0.1.22
+[1m[92m   Compiling[0m phf_shared v0.13.1
+[1m[92m   Compiling[0m phf_generator v0.13.1
+[1m[92m   Compiling[0m phf_macros v0.13.1
+[1m[92m   Compiling[0m phf v0.13.1
+[1m[92m   Compiling[0m skrifa v0.40.0
+[1m[92m   Compiling[0m accesskit_consumer v0.38.0
+[1m[92m   Compiling[0m gpui-kit-assets v0.13.0
+[1m[92m   Compiling[0m cosmic-text v0.19.0
+[1m[92m   Compiling[0m accesskit_atspi_common v0.19.1
+[1m[92m   Compiling[0m gpui-fast-wgpu v0.1.22
+[1m[92m   Compiling[0m accesskit_unix v0.22.1
+[1m[92m   Compiling[0m gpui-component v0.13.0
+[1m[92m   Compiling[0m gpui-base v0.13.0
+[1m[92m   Compiling[0m gpui-fast-linux v0.1.22
+[1m[92m   Compiling[0m veranda-gpui-fast-comparison v0.1.0 (/home/runner/work/rust-desktop-comparison/rust-desktop-comparison/examples/gpui-fast)
+[1m[92m   Compiling[0m gpui-fast-platform v0.1.22
+[1m[92m    Finished[0m `release` profile [optimized] target(s) in 4m 15s

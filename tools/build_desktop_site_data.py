@@ -139,6 +139,15 @@ def acceptance(rows, provenance, planned_missing=()):
     return result
 
 
+def validate_measurement(row):
+    for field in ("primary_median_mib", "primary_min_mib", "primary_max_mib", "cpu_median_percent"):
+        number(row.get(field))
+    if not number(row["primary_min_mib"]) <= number(row["primary_median_mib"]) <= number(row["primary_max_mib"]):
+        raise ValueError("Primary median is outside the reported range")
+    if number(row.get("repetitions"), integer=True) < 1 or not row.get("primary_metric", "").strip():
+        raise ValueError("Measurement summary lacks repetitions or metric")
+
+
 def build(series, *, root=ROOT):
     root, series = Path(root).resolve(), Path(series).resolve()
     relative = series.relative_to(root)
@@ -184,12 +193,7 @@ def build(series, *, root=ROOT):
         if row["framework"] not in FRAMEWORKS or row.get("phase") != "comparison" \
                 or row.get("measurement_profile") != "desktop-integrated" or row.get("scope") != "primary":
             continue
-        for field in ("primary_median_mib", "primary_min_mib", "primary_max_mib", "cpu_median_percent"):
-            number(row.get(field))
-        if not number(row["primary_min_mib"]) <= number(row["primary_median_mib"]) <= number(row["primary_max_mib"]):
-            raise ValueError("Primary median is outside the reported range")
-        if number(row.get("repetitions"), integer=True) < 1 or not row.get("primary_metric", "").strip():
-            raise ValueError("Primary summary lacks repetitions or metric")
+        validate_measurement(row)
         entry = group(row)
         if any((old["primary_metric"], old.get("renderer")) == (row["primary_metric"], row.get("renderer"))
                for old in entry["measurements"]):
@@ -220,11 +224,22 @@ def build(series, *, root=ROOT):
         if not number(row["primary_delta_min_mib"], nonnegative=False) <= number(row["primary_delta_median_mib"], nonnegative=False) <= number(row["primary_delta_max_mib"], nonnegative=False):
             raise ValueError("Paired median is outside the reported range")
         ab.append(dict(row, platform=os_id, source_url=repo_file(series / "paired-egui-ab.json", root)))
+    controls_path = series / "controls.csv"
+    controls = []
+    if controls_path.is_file():
+        for row in read_csv(controls_path):
+            # Legacy site snapshots did not expose a standalone control table.
+            if ("renderer" not in row or row.get("framework") != "egui_reduced"
+                    or row.get("scope") != "control" or row.get("measurement_profile") != "diagnostic-reduced"):
+                continue
+            validate_measurement(row)
+            controls.append(dict(row, platform=platform(row["os"]), source_url=repo_file(controls_path, root)))
     renderer_limit = "Linux CI is X11/Xvfb with Mesa llvmpipe, not native Wayland or hardware-GPU acceptance."
     if any("renderer" in row for row in summaries + invocations):
         renderer_limit = ("Linux uses X11/Xvfb. Renderer lines distinguish observed selections from configured settings. "
                           "Unknown fields have no runtime evidence.")
     return dict(schema_version=1, series=relative.as_posix(), platforms=platforms, paired_ab=ab,
+                **({"controls": controls} if controls else {}),
                 sources=[dict(label=name, url=repo_file(series / name, root)) for name in
                          ("summary.csv", "desktop-acceptance.csv", "paired-egui-ab.json")],
                 limitations=[

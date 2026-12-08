@@ -270,6 +270,22 @@ class DesktopSiteDataTests(unittest.TestCase):
         self.summaries = [reduced, old]
         self.assertEqual(self.egui(self.build())["experiments"], [])
 
+    def test_reduced_controls_from_control_csv_stay_outside_primary_candidates(self):
+        row = dict(self.summary(), framework="egui_reduced", scope="control",
+                   measurement_profile="diagnostic-reduced", renderer='{"backend":"OpenGL"}')
+        minimized = dict(row, phase="minimized")
+        with (self.series / "controls.csv").open("w", encoding="utf-8", newline="") as stream:
+            writer = csv.DictWriter(stream, fieldnames=row)
+            writer.writeheader()
+            writer.writerows([row, minimized])
+        data = self.build()
+        linux = data["platforms"][0]
+        self.assertEqual(len(linux["candidates"]), 8)
+        self.assertNotIn("egui_reduced", {candidate["framework"] for candidate in linux["candidates"]})
+        self.assertEqual([(item["platform"], item["phase"]) for item in data["controls"]],
+                         [("linux", "comparison"), ("linux", "minimized")])
+        self.assertTrue(all(item["source_url"].endswith("/controls.csv") for item in data["controls"]))
+
     def test_nonfinite_or_missing_measurement_is_refused(self):
         for value in ("", "NaN", "inf", "-1"):
             with self.subTest(value=value):

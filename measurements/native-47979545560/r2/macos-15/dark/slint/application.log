@@ -1,0 +1,8 @@
+COMPARISON_STATE filter_len=0 matches=100 selected=project-001 snapshot=0 editor_focused=0 first_visible=project-001
+COMPARISON_WINDOW logical=960x640 scale=1 physical=960x640
+COMPARISON_STATE filter_len=0 matches=100 selected=project-001 snapshot=0 editor_focused=1 first_visible=project-001
+COMPARISON_STATE filter_len=39 matches=0 selected=project-001 snapshot=0 editor_focused=1 first_visible=none
+filter desktop-31f4a5b98f60 München — Привет ✓
+COMPARISON_STATE filter_len=0 matches=100 selected=project-001 snapshot=0 editor_focused=1 first_visible=project-001
+filter 
+COMPARISON_STATE filter_len=0 matches=100 selected=project-001 snapshot=0 editor_focused=0 first_visible=project-001

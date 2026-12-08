@@ -279,6 +279,19 @@ class ImportNativeRunTests(unittest.TestCase):
         self.assertEqual(rows[0]["eligibility"], "excluded")
         self.assertEqual(importer.aggregate(rows, {}), [])
 
+    def test_acceptance_csv_retains_the_live_transition_cause(self):
+        outcome = self.outcome("gtk")
+        outcome.update(status="failed", phases={}, reason="Desktop acceptance failed")
+        desktop = outcome["desktop_integration"]
+        desktop["status"] = "failed"
+        desktop["live_theme"]["status"] = "failed"
+        desktop["live_theme"]["transitions"][1].update(
+            status="failed", reason="Client luminance 41.956 does not match light")
+        self.save(outcome)
+        row, = importer.acceptance_rows("123", "ubuntu-24.04", 1, self.source)
+        self.assertEqual(row["reason"], "Live change to light failed. Client luminance 41.956 does not match light")
+        self.assertEqual(row["live_theme_status"], "failed")
+
     def test_gpui_variants_import_as_distinct_primary_candidates(self):
         names = ["egui", "gtk", "gpui", "gpui_bare", "gpui_fast", "slint", "qt"]
         for name in names:

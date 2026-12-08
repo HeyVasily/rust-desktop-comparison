@@ -1,12 +1,12 @@
 # Measurement method
 
-There are separate datasets and build profiles in this repository. The current
-comparison is a **desktop-integrated baseline**; older measurements remain bound
-to their original source, features, runtime and workload. Adding an integration
-or changing a toolkit/plugin version does not retroactively change those results.
-See also the [desktop results](desktop-results.md),
-[desktop profile and acceptance contract](desktop-integration.md)
-and [native runner procedure](github-runners.md).
+The current comparison is the **2026-12-08 desktop-integrated series**. It
+uses the contract below and three hosted repetitions per OS. The 2026-11-14
+desktop series is retained with its original source, features, runtime and
+workload. [Current results](desktop-results.md) ·
+[Retained 2026-11-14 series](../measurements/desktop-integrated-2026-11-14/README.md) ·
+[Desktop profile](desktop-integration.md) ·
+[Native runner procedure](github-runners.md)
 
 ## Current desktop measurement contract
 
@@ -189,13 +189,13 @@ and dependency comparison. [GPUI variants](gpui.md#measurement-variants)
 
 The pinned GPUI platform crate forces its own Windows manifest for GPUI and
 GPUI bare. GPUI fast embeds the matching policy in the example's host manifest.
-The table distinguishes source configuration from runtime evidence. Verify
-the embedded resources when comparing Windows builds.
+The table gives the configured policies for the current builds. The captured
+PE resources confirm the embedded manifest settings listed for GPUI.
 
 | Candidate | Heap policy in the build source | DPI policy on current Windows |
 | --- | --- | --- |
 | egui desktop and reduced | No fixture manifest or heap override | Winit requests PerMonitorV2 with fallbacks |
-| GTK | No fixture manifest or heap override | GDK Win32 4.24.1 defaults to system awareness. Its per-monitor override is unset in the comparison |
+| GTK | No fixture manifest or heap override | GDK Win32 4.24.2 defaults to system awareness. Its per-monitor override is unset in the comparison |
 | GPUI | Pinned gpui-pre manifest requests SegmentHeap | Manifest requests PerMonitorV2 |
 | GPUI bare | Same pinned gpui-pre manifest requests SegmentHeap | Manifest requests PerMonitorV2 |
 | GPUI fast | Host manifest requests SegmentHeap, matching the pinned toolkit | Manifest requests PerMonitorV2 |
@@ -203,14 +203,15 @@ the embedded resources when comparing Windows builds.
 | Qt Widgets | No fixture heap override | Qt 6 Windows QPA defaults to PerMonitorV2 |
 | Tauri | Default tauri-build manifest has no heap override | Tao requests PerMonitorV2 with fallbacks |
 
-The policies describe the benchmark's application builds. The effective PE
-resources and runtime policies await native Windows evidence. SegmentHeap can
-affect the Windows comparison across toolkits. Configuration alone gives no
-size or direction for its effect.
+The Windows artifacts contain manifest resources for GTK, the three GPUI
+variants, Qt and Tauri. The GPUI resources specify SegmentHeap and
+PerMonitorV2. The other captured manifests use the default heap policy. The
+Windows figures include the heap policies of the shipped executables.
+[Captured PE resources](../measurements/native-47979545560/r1/windows-2022/build/) ·
 [gpui-pre manifest](https://docs.rs/crate/gpui-pre/0.3.16/source/resources/windows/gpui.manifest.xml) ·
 [GPUI fast host manifest](../examples/gpui-fast/windows.manifest.xml) ·
 [Winit DPI implementation](https://docs.rs/crate/winit/0.30.13/source/src/platform_impl/windows/dpi.rs) ·
-[GDK Win32 DPI implementation](https://github.com/GNOME/gtk/blob/4.24.1/gdk/win32/gdkdisplay-win32.c#L887) ·
+[GDK Win32 DPI implementation](https://github.com/GNOME/gtk/blob/4.24.2/gdk/win32/gdkdisplay-win32.c#L994) ·
 [Qt 6 high DPI](https://doc.qt.io/qt-6/highdpi.html#configuring-windows) ·
 [Tauri build manifest](https://docs.rs/crate/tauri-build/2.7.4/source/src/windows-app-manifest.xml) ·
 [Tao DPI implementation](https://docs.rs/crate/tao/0.37.2/source/src/platform_impl/windows/dpi.rs)

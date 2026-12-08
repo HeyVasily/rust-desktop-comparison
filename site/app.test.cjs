@@ -216,6 +216,26 @@ test("renderer keeps failed and missing candidates visible without zero MiB", ()
   assert.doesNotMatch(host.textContent, /0\.00 MiB/);
 });
 
+test("renderer shows the reduced control separately and explains macOS GTK failure", () => {
+  const data = desktopFixture();
+  data.platforms.push({ id: "macos", name: "macOS", candidates: [{
+    framework: "gtk", name: "GTK4 + libadwaita", experiments: [{
+      identity: { os: "macos-15", run_id: "123", source_commit: "a".repeat(40) }, links: {},
+      measurements: [], invocations: [{ case: "normal", repetition: "1", status: "failed",
+        reason: "Live change to light failed. Client luminance 41.956 does not match light" }],
+      acceptance: { status: "failed" },
+    }],
+  }] });
+  data.controls = [{ platform: "macos", run_id: "123", phase: "comparison", repetitions: "3",
+    primary_metric: "macOS physical footprint", primary_median_mib: "25.10", primary_min_mib: "24.40",
+    primary_max_mib: "26.10", cpu_median_percent: "0.00100" }];
+  const { scope, host } = rendererContext(data);
+  vm.runInContext("renderDesktop(data)", scope);
+  assert.match(host.textContent, /Not measured/);
+  assert.match(host.textContent, /Live change to light failed.*41\.956 does not match light/);
+  assert.match(host.textContent, /Reduced egui diagnostic control.*25\.10 MiB/);
+});
+
 test("renderer distinguishes measured n from acceptance invocations and keeps metric names", () => {
   const data = desktopFixture();
   data.platforms[0].candidates[0].experiments = [{

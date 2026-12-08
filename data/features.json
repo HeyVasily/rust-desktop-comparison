@@ -1,6 +1,6 @@
 {
   "checked": "2026-11-09 for egui, GTK, Slint, Qt and Tauri, and 2026-12-07 for GPUI",
-  "about": "Framework capabilities, enabled example integrations and observed test outcomes are different kinds of evidence. 'docs' cells cite upstream documentation or release notes; 'repo' cells cite this repository's source, feature configuration, captures or checks. A Cargo.lock entry alone does not prove a feature was enabled. The historical UI-only series tested system-theme startup by relaunching an example after changing the OS setting; it did not test live theme changes or external clipboard interoperability. Its Linux jobs used GTK 4.14 and Qt 6.4. The current desktop profile and its acceptance/footprint evidence are described in docs/desktop-integration.md. Optional tray, badge, shortcut and single-instance checks remain a separate build and dataset (docs/shell-integration.md); their cost is not included in the historical idle figures.",
+  "about": "Framework capabilities, enabled example integrations and observed test outcomes are different kinds of evidence. 'docs' cells cite upstream documentation or release notes; 'repo' cells cite this repository's source, feature configuration, captures or checks. A Cargo.lock entry alone does not prove a feature was enabled. The historical UI-only series tested system-theme startup by relaunching an example after changing the OS setting; it did not test live theme changes or external clipboard interoperability. Its Linux jobs used GTK 4.14 and Qt 6.4. The desktop profile is described in docs/desktop-integration.md. Acceptance and idle measurements for the current desktop comparison are in docs/desktop-results.md. Optional tray, badge, shortcut and single-instance checks remain a separate build and dataset (docs/shell-integration.md); their cost is not included in the historical idle figures.",
   "levels": {
     "yes": {
       "label": "Built in",
@@ -70,7 +70,7 @@
       "id": "gtk",
       "name": "GTK4",
       "desktop_profile": "GTK4 + libadwaita (system appearance)",
-      "version": "4.14.5 Linux · 4.24.1 Windows/macOS",
+      "version": "4.14.5 Linux · 4.24.2 Windows/macOS",
       "language": "Rust (gtk4-rs 0.11.5)",
       "model": "Retained widget tree styled by the GTK theme (Adwaita)",
       "license": "LGPL-2.1-or-later",
@@ -132,7 +132,7 @@
     {
       "id": "qt",
       "name": "Qt Widgets",
-      "version": "Desktop: 6.8.3 Linux/Windows · 6.12.0 macOS in the November baseline. Historical UI-only Linux: 6.4.2.",
+      "version": "Current desktop: 6.8.3 with Fusion on Linux/Windows · 6.12.0 with macOS style on macOS. Historical UI-only Linux: 6.4.2.",
       "language": "C++ here; Rust only via bridges such as CXX-Qt",
       "model": "Retained C++ widget tree drawn with Qt styles and platform integration",
       "license": "LGPL-3.0, GPL or commercial",

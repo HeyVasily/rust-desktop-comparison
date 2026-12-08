@@ -39,18 +39,17 @@ same desktop acceptance checks as the other candidates before sampling.
 
 ## Rendering on hosted runners
 
-The pinned Linux backend selects a wgpu API at runtime. Local Xvfb tests
-observed Vulkan with Mesa lavapipe and, with Vulkan disabled, OpenGL with Mesa
-llvmpipe. Both paths can report an adapter named llvmpipe, so the log includes
-the selected API. [Adapter selection source](https://docs.rs/crate/gpui-pre-wgpu/0.3.16/source/src/wgpu_context.rs#615)
+All three variants observed Vulkan through wgpu on Linux with Mesa's software
+adapter named llvmpipe. Local Xvfb tests also observed a software OpenGL path
+with Vulkan disabled. Both APIs can report the same adapter name.
+[Adapter selection source](https://docs.rs/crate/gpui-pre-wgpu/0.3.16/source/src/wgpu_context.rs#615)
 
-Windows is configured for D3D11. The pinned backend tries enumerated DXGI
-adapters, which can include a software adapter when Windows exposes one.
-The actual hosted adapter remains unknown until logged.
+Windows is configured for D3D11. All three variants observed Microsoft Basic
+Render Driver, the Windows software adapter.
 [D3D11 device setup](https://docs.rs/crate/gpui-pre-d3d11/0.3.16/source/src/directx_devices.rs)
 
-macOS is configured for Metal. Both pinned backends return `None` from
-`gpu_specs()`, and all three variants report `renderer=Metal adapter=unavailable`.
+macOS is configured for Metal. The adapter is unknown because both pinned
+backends return `None` from `gpu_specs()`.
 [gpui-pre macOS backend](https://docs.rs/crate/gpui-pre-macos/0.3.16/source/src/window.rs#2315) ·
 [gpui-fast macOS backend](https://docs.rs/crate/gpui-fast-macos/0.1.22/source/src/window.rs#2351)
 
@@ -62,7 +61,7 @@ candidates and the scope of the hosted observations.
 | Capability | egui / eframe 0.37 | GTK4 + libadwaita | GPUI 0.3.16 + component 0.13.0 |
 | --- | --- | --- | --- |
 | UI and editable filter | Immediate-mode widgets and `TextEdit` | Retained widgets and `GtkEntry` | Retained entities and rendered element trees. Core provides `InputHandler` primitives. The component library supplies `Input`. |
-| System appearance | Theme input from winit on Windows/macOS and an application Settings portal observer on Linux | Libadwaita `StyleManager` follows the system. The published macOS run exposed a live light-transition repaint failure. | GPUI reads window appearance and exposes live change observers. The Linux backend reads and subscribes to the Settings portal. The app syncs the component palette at startup and on change. |
+| System appearance | Theme input from winit on Windows/macOS and an application Settings portal observer on Linux | Libadwaita `StyleManager` follows the system. In the current macOS run, the client remained dark after the system and `StyleManager` switched to light. | GPUI reads window appearance and exposes live change observers. The Linux backend reads and subscribes to the Settings portal. The app syncs the component palette at startup and on change. |
 | OS text clipboard | eframe clipboard integration enabled | GDK clipboard through the text widget | GPUI clipboard APIs and component copy/paste actions |
 | IME | Composition events through egui-winit | GTK input contexts and Pango text layout | Marked text through the widget's input handler. Win32 IME, AppKit text input, Wayland text-input-v3 and X11 XIM. |
 | Screen-reader bridge | AccessKit on Windows, macOS and Linux | Linux AT-SPI. Windows/macOS support in the newer builds is opt-in. | AccessKit adapters for Windows UI Automation, macOS accessibility and Linux AT-SPI on both display backends. Widgets supply semantic nodes. |
@@ -71,7 +70,8 @@ candidates and the scope of the hosted observations.
 | File dialogs and tray | Separate crates for both | Built-in file dialogs. Tray via a separate crate. | Native open/save dialogs through the platform backend, using the desktop portal on Linux. Tray integration needs external code. |
 
 [Detailed capability sources](features.md) ·
-[Desktop profiles and GTK macOS evidence](desktop-integration.md) ·
+[Desktop profiles](desktop-integration.md) ·
+[GTK macOS evidence](desktop-results.md#acceptance-and-sampling) ·
 [GPUI platform API](https://docs.rs/crate/gpui-pre/0.3.16/source/src/platform.rs) ·
 [Linux appearance portal](https://docs.rs/crate/gpui-pre-linux/0.3.16/source/src/linux/xdg_desktop_portal.rs)
 
@@ -129,4 +129,22 @@ controls, fonts and backend of each executable.
 
 ## Results
 
-CI results will be added after the comparison run.
+All three GPUI variants passed the desktop acceptance checks on Linux, Windows
+and macOS, with six accepted invocations per candidate and OS. All 18 macOS
+invocations reported a 960×640 logical and physical client at scale 1. The
+table shows visible idle memory in MiB as median (observed range) across three
+repetitions per cell. [Full results](desktop-results.md#primary-idle-results)
+
+| Candidate | Linux PSS | Windows private working set | macOS physical footprint |
+| --- | ---: | ---: | ---: |
+| GPUI component | 154.92 (152.93–155.48) | 22.61 (21.00–22.85) | 28.11 (26.17–29.85) |
+| GPUI bare | 135.50 (135.42–141.85) | 14.23 (13.34–14.80) | 25.78 (24.13–30.33) |
+| GPUI fast | 168.23 (167.20–168.67) | 33.75 (33.73–34.05) | 28.55 (26.69–33.16) |
+
+All three Windows executables embed SegmentHeap and PerMonitorV2. GPUI bare
+had the lowest median memory of the three variants on each OS, and the macOS
+ranges overlap. Linux minimized median PSS matched the visible figures to the
+displayed precision. Median idle CPU fell from 0.21666–0.29165% visible to
+0.00833–0.01667% minimized across the three variants.
+[Windows heap and DPI policy](methodology.md#windows-heap-and-dpi-policy) ·
+[Idle CPU and phase results](desktop-results.md#primary-idle-results)
