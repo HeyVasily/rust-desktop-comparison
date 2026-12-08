@@ -71,6 +71,7 @@
       "name": "GTK4",
       "desktop_profile": "GTK4 + libadwaita (system appearance)",
       "version": "4.14.5 Linux · 4.24.2 Windows/macOS",
+      "historical_version": "4.14.5 Linux · 4.24.1 Windows/macOS",
       "language": "Rust (gtk4-rs 0.11.5)",
       "model": "Retained widget tree styled by the GTK theme (Adwaita)",
       "license": "LGPL-2.1-or-later",

@@ -9,7 +9,8 @@ run and build identities; they are never pooled into one repetition group.
 Outcomes, deterministic gzipped samples and build provenance go to
 measurements/native-<run-id>/r<k>/<runner>; captures are verified in the archive
 and measured start frames and refused cases are kept beside outcomes.
-Repetition-one overview images also go under screenshots/native-<run-id>/<runner>.
+Repetition-one overviews go under screenshots/native-<run-id>/<runner>.
+Planned imports link to byte-identical retained frames.
 
 The series directory receives runs.csv (including failed requested comparisons
 and selected candidates a stopped sequence never started),
@@ -166,7 +167,7 @@ def replace_evidence_directory(target, populate):
             raise
 
 
-def copy_evidence(source: Path, target: Path, repetition: int, runner: str, shots: Path):
+def copy_evidence(source: Path, target: Path, repetition: int, runner: str, shots: Path, *, link_overview=False):
     del runner  # Kept in the signature for callers of the historical importer.
     target.mkdir(parents=True, exist_ok=True)
     for name in ("run-plan.json", "selected-candidates.json", "executed-order.json", "failed-candidates.json", "stopped-after.json"):
@@ -194,11 +195,23 @@ def copy_evidence(source: Path, target: Path, repetition: int, runner: str, shot
         replace_evidence_directory(target / case, lambda stage: stage_case(source / case, stage))
     if repetition == 1:
         def overview(stage):
+            links = []
             for fw in FRAMEWORKS:
                 for path, name in ((source / fw / "comparison.png", f"{fw}.png"),
                                    (source / "dark" / fw / "diagnostic.png", f"{fw}-dark.png")):
-                    if path.is_file():
+                    if not path.is_file():
+                        continue
+                    retained = target / path.relative_to(source)
+                    if link_overview and retained.is_file() and digest(path) == digest(retained):
+                        href = Path(os.path.relpath(retained, shots)).as_posix()
+                    else:
                         copy_file(path, stage / name)
+                        href = name
+                    links.append(f"- [{name}]({href})")
+            if link_overview and links:
+                stage.mkdir(exist_ok=True)
+                (stage / "README.md").write_text(
+                    "# Repetition-one captures\n\n" + "\n".join(links) + "\n", encoding="utf-8")
         replace_evidence_directory(shots, overview)
 
 
@@ -755,6 +768,32 @@ def rows_for(run_id: str, runner: str, repetition: int, source: Path, plan=None)
             yield row
 
 
+def acceptance_failure_reason(outcome):
+    desktop = outcome.get("desktop_integration", {})
+    transitions = desktop.get("live_theme", {}).get("transitions")
+    details = [
+        f"Live change to {transition.get('expected', 'unknown')} failed. {transition['reason']}"
+        for transition in transitions if isinstance(transition, dict)
+        and transition.get("status") in ("failed", "environment_error") and transition.get("reason")
+    ] if isinstance(transitions, list) else []
+    for check in ("system_theme_setup", "startup_focus", "startup_theme", "clipboard"):
+        result = desktop.get(check, {})
+        if result.get("status") in ("failed", "environment_error"):
+            details.append(result.get("reason"))
+    cleanup = desktop.get("cleanup", {}).get("errors")
+    if isinstance(cleanup, list):
+        details.extend(cleanup)
+    control_cleanup = outcome.get("control_system_theme", {}).get("cleanup", {})
+    details.extend((desktop.get("reason"), control_cleanup.get("reason"),
+                    outcome.get("cleanup_error"), outcome.get("scope_audit_error")))
+    reasons = list(dict.fromkeys(reason for reason in details if isinstance(reason, str) and reason))
+    overall = outcome.get("reason", "")
+    # This wrapper repeats specific desktop acceptance failures already listed.
+    if overall and (not reasons or not overall.startswith("RuntimeError: Desktop acceptance ")):
+        reasons.append(overall)
+    return " · ".join(dict.fromkeys(reasons))
+
+
 def acceptance_rows(run_id, runner, repetition, source, plan=None):
     identity = build_identity(source)
     for case, base, theme in (("normal", source, "light"), ("dark-startup", source / "dark", "dark")):
@@ -775,13 +814,6 @@ def acceptance_rows(run_id, runner, repetition, source, plan=None):
                     control["control_theme_evidence_status"] = "incomplete"
             phases = outcome.get("phases", {})
             renderer = renderer_json(phases.get("comparison", {})) or renderer_json(phases.get("diagnostic", {}))
-            live_theme = outcome.get("desktop_integration", {}).get("live_theme", {})
-            transitions = live_theme.get("transitions")
-            live_reasons = [
-                f"Live change to {transition.get('expected', 'unknown')} failed. {transition['reason']}"
-                for transition in transitions if isinstance(transition, dict)
-                and transition.get("status") in ("failed", "environment_error") and transition.get("reason")
-            ] if isinstance(transitions, list) else []
             yield dict(os=runner, framework=fw, repetition=repetition, case=case, status=outcome.get("status", ""), renderer=renderer,
                        planned_case="yes" if planned is not None else "", cleanup_status=outcome.get("cleanup_status", ""),
                        foreign_new_web_helpers=len(foreign) if isinstance(foreign, list) else "",
@@ -789,7 +821,7 @@ def acceptance_rows(run_id, runner, repetition, source, plan=None):
                        startup_theme=outcome.get("desktop_integration", {}).get("startup_theme", {}).get("expected", ""),
                        run_id=run_id, source_commit=env.get("commit") or "", source_hash=env.get("source_hash") or "",
                        **identity, image_version=env.get("image_version") or "", evidence_errors="; ".join(errors + provenance),
-                       reason=" ".join(live_reasons) or outcome.get("reason", ""))
+                       reason=acceptance_failure_reason(outcome))
 
 
 def group_key(row, fields=GROUP_FIELDS):
@@ -960,11 +992,14 @@ def main() -> int:
     planned_runs = {run_id: reconcile_plan(entries, base, run_id) for run_id, entries in artifacts_by_run.items()}
     artifacts = [(run_id, *artifact, plan) for run_id, (entries, plan) in planned_runs.items() for artifact in entries]
     rows, dark, acceptance = [], {}, []
+    overview_indexes = {}
     for run_id, runner, repetition, source, plan in artifacts:
         target = ROOT / "measurements" / f"native-{run_id}" / f"r{repetition}" / runner
         shots = ROOT / "screenshots" / f"native-{run_id}" / runner
         if source.is_dir():
-            copy_evidence(source, target, repetition, runner, shots)
+            copy_evidence(source, target, repetition, runner, shots, link_overview=plan is not None)
+            if plan is not None and repetition == 1 and (shots / "README.md").is_file():
+                overview_indexes.setdefault(shots.parent, []).append(runner)
         rows.extend(rows_for(run_id, runner, repetition, source, plan))
         acceptance.extend(acceptance_rows(run_id, runner, repetition, source, plan))
         summary_path = source / "dark" / "appearance-summary.json"
@@ -975,6 +1010,9 @@ def main() -> int:
                     light = read_json(light_path)
                     if not light.get("measurement_profile"):
                         dark[(runner, fw, run_id, light.get("environment", {}).get("commit") or "")] = entry.get("follows_dark_mode", "")
+    for overview, runners in overview_indexes.items():
+        links = "\n".join(f"- [{runner}]({runner}/README.md)" for runner in sorted(runners))
+        (overview / "README.md").write_text(f"# Repetition-one overview captures\n\n{links}\n", encoding="utf-8")
     rows.sort(key=lambda r: (r["os"], FRAMEWORKS.index(r["framework"]), r["phase"], group_key(r), r["repetition"]))
     summary, controls = aggregate(rows, dark), aggregate(rows, {}, controls=True)
     out = ROOT / "measurements" / series

@@ -6314,7 +6314,7 @@
                   "renderer": "{\"adapter\": \"unknown\", \"backend\": \"GskGLRenderer\", \"backend_source\": \"observed\", \"device_class\": \"unknown\", \"display_backend\": \"GdkMacosDisplay\", \"display_backend_source\": \"observed\", \"driver\": \"unknown\", \"driver_info\": \"unknown\"}",
                   "planned_case": "yes",
                   "evidence_errors": "desktop_status=failed; live_theme_status=failed; live appearance transition 1 evidence is incomplete; live appearance transition 2 evidence is incomplete",
-                  "reason": "Live change to light failed. Client luminance 41.956 does not match light Live change to dark failed. Client luminance did not change by more than 60/255",
+                  "reason": "Live change to light failed. Client luminance 41.956 does not match light · Live change to dark failed. Client luminance did not change by more than 60/255",
                   "links": {
                     "outcome": "https://github.com/HeyVasily/rust-desktop-comparison/blob/main/measurements/native-47979545560/r1/macos-15/dark/gtk/outcome.json",
                     "desktop": "https://github.com/HeyVasily/rust-desktop-comparison/blob/main/measurements/native-47979545560/r1/macos-15/dark/gtk/desktop-integration.json",
@@ -6438,7 +6438,7 @@
                   "renderer": "{\"adapter\": \"unknown\", \"backend\": \"GskGLRenderer\", \"backend_source\": \"observed\", \"device_class\": \"unknown\", \"display_backend\": \"GdkMacosDisplay\", \"display_backend_source\": \"observed\", \"driver\": \"unknown\", \"driver_info\": \"unknown\"}",
                   "planned_case": "yes",
                   "evidence_errors": "desktop_status=failed; live_theme_status=failed; live appearance transition 1 evidence is incomplete; live appearance transition 2 evidence is incomplete",
-                  "reason": "Live change to light failed. Client luminance 42.0 does not match light Live change to dark failed. Client luminance did not change by more than 60/255",
+                  "reason": "Live change to light failed. Client luminance 42.0 does not match light · Live change to dark failed. Client luminance did not change by more than 60/255",
                   "links": {
                     "outcome": "https://github.com/HeyVasily/rust-desktop-comparison/blob/main/measurements/native-47979545560/r2/macos-15/dark/gtk/outcome.json",
                     "desktop": "https://github.com/HeyVasily/rust-desktop-comparison/blob/main/measurements/native-47979545560/r2/macos-15/dark/gtk/desktop-integration.json",
@@ -6562,7 +6562,7 @@
                   "renderer": "{\"adapter\": \"unknown\", \"backend\": \"GskGLRenderer\", \"backend_source\": \"observed\", \"device_class\": \"unknown\", \"display_backend\": \"GdkMacosDisplay\", \"display_backend_source\": \"observed\", \"driver\": \"unknown\", \"driver_info\": \"unknown\"}",
                   "planned_case": "yes",
                   "evidence_errors": "desktop_status=failed; live_theme_status=failed; live appearance transition 1 evidence is incomplete; live appearance transition 2 evidence is incomplete",
-                  "reason": "Live change to light failed. Client luminance 41.956 does not match light Live change to dark failed. Client luminance did not change by more than 60/255",
+                  "reason": "Live change to light failed. Client luminance 41.956 does not match light · Live change to dark failed. Client luminance did not change by more than 60/255",
                   "links": {
                     "outcome": "https://github.com/HeyVasily/rust-desktop-comparison/blob/main/measurements/native-47979545560/r3/macos-15/dark/gtk/outcome.json",
                     "desktop": "https://github.com/HeyVasily/rust-desktop-comparison/blob/main/measurements/native-47979545560/r3/macos-15/dark/gtk/desktop-integration.json",

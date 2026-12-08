@@ -279,17 +279,22 @@ class ImportNativeRunTests(unittest.TestCase):
         self.assertEqual(rows[0]["eligibility"], "excluded")
         self.assertEqual(importer.aggregate(rows, {}), [])
 
-    def test_acceptance_csv_retains_the_live_transition_cause(self):
+    def test_acceptance_csv_retains_live_and_cleanup_causes_without_duplicates(self):
         outcome = self.outcome("gtk")
-        outcome.update(status="failed", phases={}, reason="Desktop acceptance failed")
+        outcome.update(status="failed", phases={}, reason="Tracked processes survived cleanup")
         desktop = outcome["desktop_integration"]
         desktop["status"] = "failed"
         desktop["live_theme"]["status"] = "failed"
         desktop["live_theme"]["transitions"][1].update(
             status="failed", reason="Client luminance 41.956 does not match light")
+        desktop["cleanup"].update(status="failed", errors=["Settings cleanup failed", "Settings cleanup failed"])
         self.save(outcome)
-        row, = importer.acceptance_rows("123", "ubuntu-24.04", 1, self.source)
-        self.assertEqual(row["reason"], "Live change to light failed. Client luminance 41.956 does not match light")
+        status, root = self.import_series("123")
+        self.assertEqual(status, 0)
+        row, = self.csv_rows(root / "measurements/desktop-test/desktop-acceptance.csv")
+        self.assertEqual(row["reason"],
+                         "Live change to light failed. Client luminance 41.956 does not match light · "
+                         "Settings cleanup failed · Tracked processes survived cleanup")
         self.assertEqual(row["live_theme_status"], "failed")
 
     def test_gpui_variants_import_as_distinct_primary_candidates(self):
@@ -602,6 +607,22 @@ class ImportNativeRunTests(unittest.TestCase):
                 self.assertEqual(actual, manifest)
             else:
                 self.assertFalse(build.exists())
+
+    def test_planned_import_links_overview_instead_of_copying_a_retained_frame(self):
+        self.json(self.source / "run-plan.json", dict(
+            schema_version=1, runners=["ubuntu-24.04"], repetitions=1,
+            cases={"normal": dict(candidates=["egui"], comparison=True)}))
+        directory = self.save(self.outcome())
+        Image.new("RGB", (100, 100)).save(directory / "comparison.png")
+        status, root = self.import_series("123")
+        self.assertEqual(status, 0)
+        overview = root / "screenshots/native-123"
+        self.assertIn("(ubuntu-24.04/README.md)", (overview / "README.md").read_text())
+        runner = overview / "ubuntu-24.04"
+        expected = "../../../measurements/native-123/r1/ubuntu-24.04/egui/comparison.png"
+        self.assertIn(f"[egui.png]({expected})", (runner / "README.md").read_text())
+        self.assertEqual((runner / expected).read_bytes(), (directory / "comparison.png").read_bytes())
+        self.assertFalse((runner / "egui.png").exists())
 
     def test_reimport_replaces_failed_case_files_and_site_links(self):
         import build_desktop_site_data as site

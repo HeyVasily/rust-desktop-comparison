@@ -194,6 +194,18 @@ test("overview labels GPUI as unmeasured in the historical series", () => {
   assert.match(host.children[0].textContent, /Historical UI-only profile · 2026-11-09/);
 });
 
+test("historical GTK card uses the recorded GTK versions", () => {
+  const features = JSON.parse(fs.readFileSync(path.join(__dirname, "../data/features.json"), "utf8"));
+  const memory = { gtk: { linux: { median: 45 } } };
+  const { scope, host } = rendererContext({ features, memory });
+  vm.runInContext("renderOverview(data)", scope);
+  const card = host.children.find((item) => item.children[0].textContent.startsWith("GTK4"));
+  const badge = card.children[0].children[1];
+  assert.equal(badge.attributes.title, "Versions in the historical matrix");
+  assert.equal(badge.textContent, "4.14.5 Linux · 4.24.1 Windows/macOS");
+  assert.match(features.frameworks.find((fw) => fw.id === "gtk").version, /4\.24\.2/);
+});
+
 test("renderer leaves static notice when optional data is absent", () => {
   const { scope, host } = rendererContext(null);
   vm.runInContext("renderDesktop(data)", scope);
@@ -222,18 +234,19 @@ test("renderer shows the reduced control separately and explains macOS GTK failu
     framework: "gtk", name: "GTK4 + libadwaita", experiments: [{
       identity: { os: "macos-15", run_id: "123", source_commit: "a".repeat(40) }, links: {},
       measurements: [], invocations: [{ case: "normal", repetition: "1", status: "failed",
-        reason: "Live change to light failed. Client luminance 41.956 does not match light" }],
+        reason: "Live change to light failed. Client luminance 41.956 does not match light Tracked processes survived cleanup" }],
       acceptance: { status: "failed" },
     }],
   }] });
-  data.controls = [{ platform: "macos", run_id: "123", phase: "comparison", repetitions: "3",
+  data.controls = [{ platform: "macos", run_id: "123", source_commit: "a1b2c3d4".repeat(5), phase: "comparison", repetitions: "3",
     primary_metric: "macOS physical footprint", primary_median_mib: "25.10", primary_min_mib: "24.40",
     primary_max_mib: "26.10", cpu_median_percent: "0.00100" }];
   const { scope, host } = rendererContext(data);
   vm.runInContext("renderDesktop(data)", scope);
   assert.match(host.textContent, /Not measured/);
   assert.match(host.textContent, /Live change to light failed.*41\.956 does not match light/);
-  assert.match(host.textContent, /Reduced egui diagnostic control.*25\.10 MiB/);
+  assert.match(host.textContent, /Tracked processes survived cleanup/);
+  assert.match(host.textContent, /Reduced egui diagnostic control.*25\.10 MiB.*Source\s+a1b2c3d4/);
 });
 
 test("renderer distinguishes measured n from acceptance invocations and keeps metric names", () => {

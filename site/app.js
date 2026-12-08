@@ -192,7 +192,9 @@ function renderDesktop(data) {
       el("small", { text: rendererLabel(row.renderer) })),
     el("td", { class: "num", text: value(row.repetitions, 0) }),
     el("td", { class: "num", text: numberOrNull(row.cpu_median_percent) === 0 ? "0 recorded" : value(row.cpu_median_percent, 5) }),
-    el("td", {}, link(row.source_url, `Run ${row.run_id} · control evidence`), provenance(row)),
+    el("td", {}, link(row.source_url, `Run ${row.run_id} · control evidence`),
+      row.source_commit ? el("small", {}, "Source ", link(`${REPO}/commit/${row.source_commit}`, row.source_commit.slice(0, 8))) : null,
+      provenance(row)),
   ));
   const abRows = OS_ORDER.flatMap((os) => {
     const summaries = data.paired_ab.filter((row) => row.platform === os);
@@ -252,7 +254,8 @@ function renderOverview({ features, memory }) {
       })) : null;
     return el("article", { class: "card fw" },
       el("header", {}, el("h3", { text: fw.name }), el("span", { class: "ver",
-        title: hasHistory ? "Versions in the historical matrix" : "Current example versions", text: fw.version })),
+        title: hasHistory ? "Versions in the historical matrix" : "Current example versions",
+        text: hasHistory ? fw.historical_version ?? fw.version : fw.version })),
       el("p", { class: "model", text: fw.model }),
       el("p", { class: "profile-label", text: hasHistory ? "Historical UI-only profile · 2026-11-09" : "Unmeasured in the historical UI-only series" }),
       strip,
