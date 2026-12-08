@@ -998,8 +998,10 @@ def main() -> int:
         shots = ROOT / "screenshots" / f"native-{run_id}" / runner
         if source.is_dir():
             copy_evidence(source, target, repetition, runner, shots, link_overview=plan is not None)
-            if plan is not None and repetition == 1 and (shots / "README.md").is_file():
-                overview_indexes.setdefault(shots.parent, []).append(runner)
+        if plan is not None and repetition == 1:
+            runners = overview_indexes.setdefault(shots.parent, [])
+            if source.is_dir() and (shots / "README.md").is_file():
+                runners.append(runner)
         rows.extend(rows_for(run_id, runner, repetition, source, plan))
         acceptance.extend(acceptance_rows(run_id, runner, repetition, source, plan))
         summary_path = source / "dark" / "appearance-summary.json"
@@ -1012,7 +1014,9 @@ def main() -> int:
                         dark[(runner, fw, run_id, light.get("environment", {}).get("commit") or "")] = entry.get("follows_dark_mode", "")
     for overview, runners in overview_indexes.items():
         links = "\n".join(f"- [{runner}]({runner}/README.md)" for runner in sorted(runners))
-        (overview / "README.md").write_text(f"# Repetition-one overview captures\n\n{links}\n", encoding="utf-8")
+        content = links or "No repetition-one captures were retained."
+        overview.mkdir(parents=True, exist_ok=True)
+        (overview / "README.md").write_text(f"# Repetition-one overview captures\n\n{content}\n", encoding="utf-8")
     rows.sort(key=lambda r: (r["os"], FRAMEWORKS.index(r["framework"]), r["phase"], group_key(r), r["repetition"]))
     summary, controls = aggregate(rows, dark), aggregate(rows, {}, controls=True)
     out = ROOT / "measurements" / series

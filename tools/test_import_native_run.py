@@ -624,6 +624,28 @@ class ImportNativeRunTests(unittest.TestCase):
         self.assertEqual((runner / expected).read_bytes(), (directory / "comparison.png").read_bytes())
         self.assertFalse((runner / "egui.png").exists())
 
+    def test_planned_retry_replaces_overview_when_the_last_capture_disappears(self):
+        plan = dict(schema_version=1, runners=["ubuntu-24.04"], repetitions=1,
+                    cases={"normal": dict(candidates=["egui"], comparison=True)})
+        self.json(self.source / "run-plan.json", plan)
+        directory = self.save(self.outcome())
+        Image.new("RGB", (100, 100)).save(directory / "comparison.png")
+        status, root = self.import_series("123")
+        self.assertEqual(status, 0)
+        overview = root / "screenshots/native-123"
+        index = overview / "README.md"
+        runner_index = overview / "ubuntu-24.04/README.md"
+        self.assertIn("(ubuntu-24.04/README.md)", index.read_text())
+        self.assertTrue(runner_index.is_file())
+
+        self.artifacts = self.base / "retry"
+        self.json(self.artifacts / self.source.name / "run-plan.json", plan)
+        status, _ = self.import_series("123")
+        self.assertEqual(status, 0)
+        self.assertFalse(runner_index.exists())
+        self.assertNotIn("(ubuntu-24.04/README.md)", index.read_text())
+        self.assertIn("No repetition-one captures were retained.", index.read_text())
+
     def test_reimport_replaces_failed_case_files_and_site_links(self):
         import build_desktop_site_data as site
         outcome = self.outcome()
