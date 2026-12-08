@@ -62,7 +62,7 @@ Not selected, with reasons in `archives.json`:
   so 43579539989 was kept. For the same Qt executable it measured Qt PSS of
   36.75–37.20 MiB against 42.55–42.59 MiB here; the other four candidates agree
   within 2 MiB. The Linux Qt figure is therefore run-dependent; see the
-  [results](../../docs/desktop-results.md#linux-x11--adwaita--llvmpipe).
+  [archived Linux results](https://github.com/HeyVasily/rust-desktop-comparison/blob/1d0f837a05df23c6b48ca43555e0e9b5574f39e9/docs/desktop-results.md#linux-x11--adwaita--llvmpipe).
 
 All 15 original ZIP downloads matched their GitHub-published SHA-256 digests
 before extraction. The original ZIPs are not duplicated in Git; sample JSON is
@@ -95,8 +95,8 @@ From the repository root:
 
 ```sh
 python3 tools/import_native_run.py 43579539989,43580078566 out/artifacts-current desktop-integrated-2026-11-14
-python3 tools/build_desktop_site_data.py measurements/desktop-integrated-2026-11-14
-python3 tools/build_desktop_site_data.py measurements/desktop-integrated-2026-11-14 --check
+python3 tools/build_desktop_site_data.py measurements/desktop-integrated-2026-11-14 --output data/desktop-results-2026-11-14.json
+python3 tools/build_desktop_site_data.py measurements/desktop-integrated-2026-11-14 --output data/desktop-results-2026-11-14.json --check
 sha256sum --check measurements/desktop-integrated-2026-11-14/EVIDENCE-SHA256SUMS
 ```
 

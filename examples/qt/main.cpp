@@ -9,6 +9,8 @@
 #include <QPalette>
 #include <QPushButton>
 #include <QShortcut>
+#include <QScrollBar>
+#include <QSignalBlocker>
 #include <QStyle>
 #include <QStyleHints>
 #include <QVBoxLayout>
@@ -16,9 +18,28 @@
 #include <QTimer>
 #include <iostream>
 #include <memory>
+#include <sstream>
+#ifdef Q_OS_WIN
+#include <qt_windows.h>
+#endif
 #ifdef VERANDA_SHELL_CHECKS
 #include "shell_checks.h"
 #endif
+
+static void writeLog(const std::string &line) {
+#ifdef Q_OS_WIN
+    // A GUI-subsystem executable can inherit the probe's output file even
+    // when the CRT has no console stream.
+    HANDLE output = GetStdHandle(STD_OUTPUT_HANDLE);
+    if (output && output != INVALID_HANDLE_VALUE) {
+        const auto text = line + "\n";
+        DWORD written;
+        WriteFile(output, text.data(), static_cast<DWORD>(text.size()), &written, nullptr);
+    }
+#else
+    std::cout << line << std::endl;
+#endif
+}
 
 // Leave colors entirely to Qt's platform integration. Observe actual palette
 // changes rather than treating a requested OS scheme as rendering evidence.
@@ -32,7 +53,8 @@ static void reportSystemTheme() {
     case Qt::ColorScheme::Unknown: scheme = "unknown"; break;
     }
 #endif
-    std::cout << "system_theme source=qt-platform scheme=" << scheme
+    std::ostringstream line;
+    line << "system_theme source=qt-platform scheme=" << scheme
               << " palette_window=" << palette.color(QPalette::Window).name().toStdString()
               << " palette_base=" << palette.color(QPalette::Base).name().toStdString()
               << " palette_text=" << palette.color(QPalette::Text).name().toStdString()
@@ -40,8 +62,8 @@ static void reportSystemTheme() {
               << " platform=" << QGuiApplication::platformName().toStdString()
               << " qt_version=" << qVersion()
               << " qpa_theme_request="
-              << qEnvironmentVariable("QT_QPA_PLATFORMTHEME", "auto").toStdString()
-              << std::endl;
+              << qEnvironmentVariable("QT_QPA_PLATFORMTHEME", "auto").toStdString();
+    writeLog(line.str());
 }
 
 class PlatformThemeDiagnostics final : public QObject {
@@ -94,7 +116,10 @@ int main(int argc, char **argv) {
     root->addWidget(heading);
     root->addWidget(new QLabel("Synthetic comparison · 10 yards · 100 projects · no backend"));
 
+    const bool logComparison = qgetenv("COMPARISON_STATE_LOG") == "1";
     int selectedYard = 0;
+    int selectedProject = 0;
+    int matches = 100;
     int refreshes = 0;
     auto *toolbar = new QHBoxLayout;
     auto *refresh = new QPushButton("Refresh");
@@ -161,41 +186,80 @@ int main(int argc, char **argv) {
     body->addWidget(details);
     root->addLayout(body, 1);
 
-    auto updateFilter = [&] {
-        for (int project = 0; project < 100; ++project) {
-            projects->item(project)->setHidden(
-                (selectedYard != 0 && project / 10 + 1 != selectedYard) ||
-                !projectName(project).contains(filter->text(), Qt::CaseSensitive));
-        }
+    auto reportState = [&] {
+        if (!logComparison) return;
+        const auto *first = projects->itemAt(0, 0);
+        std::ostringstream line;
+        line << "COMPARISON_STATE filter_len=" << filter->text().toUcs4().size()
+             << " matches=" << matches << " selected=" << projectName(selectedProject).toStdString()
+             << " snapshot=" << refreshes << " editor_focused=" << int(filter->hasFocus())
+             << " first_visible="
+             << (first ? projectName(first->data(Qt::UserRole).toInt()).toStdString() : "none");
+        writeLog(line.str());
     };
-    QObject::connect(projects, &QListWidget::currentItemChanged, &window,
-                     [details](QListWidgetItem *current, QListWidgetItem *) {
-        if (!current) return;
-        const int project = current->data(Qt::UserRole).toInt();
+    auto updateFilter = [&] {
+        const QSignalBlocker blocked(projects);
+        matches = 0;
+        for (int project = 0; project < 100; ++project) {
+            const bool match = (selectedYard == 0 || project / 10 + 1 == selectedYard) &&
+                projectName(project).contains(filter->text(), Qt::CaseSensitive);
+            projects->item(project)->setHidden(!match);
+            matches += match;
+        }
+        projects->setCurrentRow(selectedProject);
+    };
+    auto selectProject = [&](int project) {
+        selectedProject = project;
         details->setText("Project details\n\n" + projectName(project) + "\n" +
                          yardName(project / 10 + 1) + "\nNOT_CREATED\n\n"
                          "Synthetic data in memory.\n\nSelect a yard or project. "
                          "Edit the filter. Refresh advances the fixture snapshot.");
-        std::cout << "project " << project + 1 << std::endl;
+    };
+    projects->setCurrentRow(0);
+    selectProject(0);
+    QObject stateSignals;
+    QObject::connect(projects, &QListWidget::currentItemChanged, &stateSignals,
+                     [&](QListWidgetItem *current, QListWidgetItem *) {
+        if (!current) return;
+        selectProject(current->data(Qt::UserRole).toInt());
+        reportState();
     });
-    QObject::connect(yardButtons, &QButtonGroup::idClicked, &window, [&](int yard) {
+    QObject::connect(yardButtons, &QButtonGroup::idClicked, &stateSignals, [&](int yard) {
+        if (selectedYard == yard && (yard == 0 || selectedProject == (yard - 1) * 10)) return;
         selectedYard = yard;
         listTitle->setText(yard == 0 ? "All projects" : yardName(yard));
+        if (yard > 0) selectProject((yard - 1) * 10);
         updateFilter();
-        if (yard > 0) projects->setCurrentRow((yard - 1) * 10);
-        std::cout << "yard " << yard << std::endl;
+        reportState();
     });
-    QObject::connect(filter, &QLineEdit::textChanged, &window, [&](const QString &text) {
+    QObject::connect(filter, &QLineEdit::textChanged, &stateSignals, [&] {
         updateFilter();
-        std::cout << "filter " << text.toStdString() << std::endl;
+        reportState();
     });
-    QObject::connect(refresh, &QPushButton::clicked, &window, [&] {
+    QObject::connect(refresh, &QPushButton::clicked, &stateSignals, [&] {
         snapshot->setText(QString("Snapshot %1 · local fixture").arg(++refreshes));
-        std::cout << "refresh " << refreshes << std::endl;
+        reportState();
     });
-    projects->setCurrentRow(0);
     window.show();
     refresh->setFocus(Qt::OtherFocusReason);
+    if (logComparison) {
+        reportState();
+        QObject::connect(projects->verticalScrollBar(), &QScrollBar::valueChanged, &stateSignals,
+                         reportState);
+        QObject::connect(&app, &QApplication::focusChanged, &stateSignals,
+                         [&](QWidget *old, QWidget *current) {
+            if (old == filter || current == filter) reportState();
+        });
+        QTimer::singleShot(0, &window, [&window] {
+            const auto logical = window.contentsRect().size();
+            const auto scale = window.devicePixelRatioF();
+            const auto physical = logical * scale;
+            std::ostringstream line;
+            line << "COMPARISON_WINDOW logical=" << logical.width() << 'x' << logical.height()
+                 << " scale=" << scale << " physical=" << physical.width() << 'x' << physical.height();
+            writeLog(line.str());
+        });
+    }
     if (qEnvironmentVariableIsSet("COMPARISON_DISPLAY_DIAGNOSTICS")) {
         QTimer::singleShot(100, &window, [&window] {
             const auto platform = QGuiApplication::platformName();

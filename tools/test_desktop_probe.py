@@ -1,6 +1,5 @@
 """Host-free regressions for external desktop acceptance and false-pass refusal."""
 import ctypes
-import itertools
 import os
 from pathlib import Path
 import tempfile
@@ -402,7 +401,7 @@ class DesktopProbeTests(unittest.TestCase):
     def test_clipboard_changes_external_seed_before_copy_and_checks_unicode_exactly(self):
         checker = self.checks()
         with patch.object(probe.time, "sleep"):
-            result = checker.check_clipboard(lambda: self.window, (42, 123), Mock())
+            result = checker.check_clipboard(lambda **kwargs: self.window, (42, 123), Mock())
         self.assertEqual(result["status"], "passed")
         self.assertIn("München — Привет ✓", result["copied_utf8"])
         self.assertEqual(result["expected_utf8"], result["copied_utf8"])
@@ -419,14 +418,14 @@ class DesktopProbeTests(unittest.TestCase):
     def test_ignored_copy_cannot_pass_by_reading_the_original_seed(self):
         checker = self.checks(copy=False)
         with patch.object(probe.time, "sleep"), patch.object(probe.time, "monotonic", side_effect=[0, 6]):
-            result = checker.check_clipboard(lambda: self.window, (42, 123), Mock())
+            result = checker.check_clipboard(lambda **kwargs: self.window, (42, 123), Mock())
         self.assertEqual(result["status"], "failed")
         self.assertEqual(result["copied_utf8"], result["sentinel_utf8"])
 
     def test_ignored_paste_cannot_pass_even_when_copy_works(self):
         checker = self.checks(paste=False)
         with patch.object(probe.time, "sleep"), patch.object(probe.time, "monotonic", side_effect=[0, 6]):
-            result = checker.check_clipboard(lambda: self.window, (42, 123), Mock())
+            result = checker.check_clipboard(lambda **kwargs: self.window, (42, 123), Mock())
         self.assertEqual(result["status"], "failed")
         self.assertEqual(result["copied_utf8"], "")
 
@@ -441,18 +440,137 @@ class DesktopProbeTests(unittest.TestCase):
     def test_same_pid_but_replaced_window_is_refused(self):
         checker = self.checks()
         with self.assertRaisesRegex(RuntimeError, "window/PID changed"):
-            checker.stable_window(lambda: {**self.window, "id": 124}, (42, 123))
+            checker.stable_window(lambda **kwargs: {**self.window, "id": 124}, (42, 123))
 
     def test_same_window_handle_but_replaced_pid_is_refused(self):
         checker = self.checks()
         with self.assertRaisesRegex(RuntimeError, "window/PID changed"):
-            checker.stable_window(lambda: {**self.window, "pid": 43}, (42, 123))
+            checker.stable_window(lambda **kwargs: {**self.window, "pid": 43}, (42, 123))
 
     def test_live_check_cannot_claim_same_window_after_replacement(self):
         checker = self.checks()
-        result = checker.appearance("dark", "changed", lambda: {**self.window, "id": 999}, (42, 123), Mock())
+        result = checker.appearance("dark", "changed", lambda **kwargs: {**self.window, "id": 999}, (42, 123), Mock())
         self.assertEqual(result["status"], "failed")
         self.assertFalse(result["same_window_and_pid"])
+
+    def test_state_gate_ignores_pre_reset_and_partial_reports(self):
+        log = self.output / "application.log"
+        log.write_text(probe.READY_STATE + "\n", encoding="utf-8")
+        offset = log.stat().st_size
+        with log.open("a", encoding="utf-8") as stream:
+            stream.write(probe.READY_STATE.replace("editor_focused=0", "editor_focused=1") + "\n")
+            stream.write(probe.READY_STATE)
+        with self.assertRaisesRegex(RuntimeError, "last state: .*editor_focused=1"):
+            probe.wait_ready_state(log, offset=offset, timeout=0)
+        with log.open("a", encoding="utf-8") as stream:
+            stream.write("\n")
+        self.assertEqual(probe.wait_ready_state(log, offset=offset, timeout=0)["status"], "passed")
+
+    def test_clipboard_waits_for_delayed_paste_and_checks_the_reset_viewport(self):
+        for first_visible in ("project-001", "project-032"):
+            with self.subTest(first_visible=first_visible):
+                checker = self.checks(paste=False)
+                log = self.output / "application.log"
+                log.write_text(probe.READY_STATE + "\n", encoding="utf-8")
+                original_key = checker.input.key
+                clock = [0]
+                queued_paste = [False]
+
+                def append_state(line):
+                    with log.open("a", encoding="utf-8") as stream:
+                        stream.write(line + "\n")
+
+                def key(name, **kwargs):
+                    original_key(name, **kwargs)
+                    if name == "v":
+                        queued_paste[0] = True
+                    elif name == "Tab":
+                        append_state(probe.READY_STATE.replace("first_visible=project-001", f"first_visible={first_visible}"))
+
+                def sleep(delay):
+                    clock[0] += delay
+                    if queued_paste[0] and clock[0] >= 1:
+                        queued_paste[0] = False
+                        checker.input.widget = checker.clipboard.read()
+                        append_state("COMPARISON_STATE "
+                                     f"filter_len={len(checker.input.widget)} matches=0 selected=project-001 snapshot=0 "
+                                     "editor_focused=1 first_visible=none")
+
+                checker.input.key = key
+                with patch.object(probe.time, "sleep", side_effect=sleep), \
+                        patch.object(probe.time, "monotonic", side_effect=lambda: clock[0]):
+                    if first_visible == "project-001":
+                        result = checker.check_clipboard(lambda: self.window, (42, 123), Mock(), state_log=log)
+                        self.assertEqual(result["status"], "passed")
+                        self.assertTrue(result["sentinel_verified"])
+                        self.assertEqual(result["copied_utf8"], result["expected_utf8"])
+                    else:
+                        with self.assertRaisesRegex(RuntimeError, "last state: .*first_visible=project-032"):
+                            checker.check_clipboard(lambda: self.window, (42, 123), Mock(), state_log=log)
+                        self.assertNotIn("post_reset_state", checker.result["clipboard"])
+
+    def test_macos_appearance_stages_with_an_ordinary_png_basename(self):
+        import native_probe
+        checker = self.checks()
+
+        def screencapture(command, **kwargs):
+            path = Path(command[-1])
+            # Replay the hosted symptom: a dot-prefixed target gets no file.
+            if not path.name.startswith("."):
+                frame = Image.new("RGB", (960, 668), "white")
+                ImageDraw.Draw(frame).rectangle((20, 70, 235, 400), fill="gray")
+                frame.save(path)
+            return Mock(stderr="")
+
+        quartz = Mock(CGPreflightScreenCaptureAccess=Mock(return_value=True))
+        clock = [0]
+
+        def sleep(delay):
+            clock[0] += delay
+
+        with patch.dict("sys.modules", Quartz=quartz), patch.object(probe.sys, "platform", "darwin"), \
+                patch.object(probe.time, "sleep", side_effect=sleep), \
+                patch.object(probe.time, "monotonic", side_effect=lambda: clock[0]), \
+                patch.object(probe.subprocess, "run", side_effect=screencapture) as command:
+            result = checker.appearance("light", "startup", lambda **kwargs: self.window, (42, 123),
+                                        native_probe.capture, timeout_seconds=.2)
+        self.assertEqual(result["status"], "passed")
+        self.assertEqual(result["attempts"], 1)
+        self.assertEqual(command.call_args.args[0][:5], ["screencapture", "-x", "-o", "-l", "123"])
+        self.assertGreater(command.call_args.kwargs["timeout"], 0)
+        self.assertLessEqual(command.call_args.kwargs["timeout"], .2)
+        self.assertTrue((self.output / "desktop-startup.png").is_file())
+        self.assertEqual(list(self.output.glob("appearance-*")), [])
+
+    def test_matching_late_frame_does_not_pass_and_gets_remaining_budget(self):
+        checker = self.checks()
+
+        def capture(window, path, **kwargs):
+            self.assertEqual(kwargs["timeout"], 6)
+            Image.new("RGB", (960, 640), "white").save(path)
+
+        with patch.object(probe.time, "monotonic", side_effect=[10, 12, 19]):
+            result = checker.appearance("light", "startup", lambda **kwargs: self.window, (42, 123), capture)
+        self.assertEqual(result["status"], "failed")
+        self.assertEqual(result["screenshot"], "desktop-startup.png")
+        self.assertIn("deadline", result["reason"])
+
+    def test_persistent_capture_failure_stays_a_host_error_after_clipboard_attempt(self):
+        checker = self.checks()
+        checker.theme = Mock(set=lambda theme: dict(theme=theme))
+        clock = [0]
+
+        def sleep(delay):
+            clock[0] += delay
+
+        capture = Mock(side_effect=RuntimeError("screen recording permission unavailable"))
+        with patch.object(probe.time, "sleep", side_effect=sleep), \
+                patch.object(probe.time, "monotonic", side_effect=lambda: clock[0]):
+            result = checker.run(lambda **kwargs: self.window, capture)
+        self.assertEqual(result["status"], "environment_error")
+        self.assertEqual(result["startup_theme"]["status"], "environment_error")
+        self.assertEqual(result["live_theme"]["status"], "environment_error")
+        self.assertEqual(result["clipboard"]["status"], "environment_error")
 
     def test_titlebar_is_excluded_from_appearance_luminance(self):
         image = Image.new("RGB", (960, 668), "#202020")
@@ -464,10 +582,10 @@ class DesktopProbeTests(unittest.TestCase):
 
     def test_wrong_initial_appearance_is_failed_not_assumed_light(self):
         checker = self.checks()
-        def capture(window, path):
+        def capture(window, path, **kwargs):
             Image.new("RGB", (960, 640), "#202020").save(path)
-        with patch.object(probe.time, "monotonic", side_effect=[0, 9]):
-            result = checker.appearance("light", "startup", lambda: self.window, (42, 123), capture)
+        with patch.object(probe.time, "monotonic", side_effect=[0, 0, 9]):
+            result = checker.appearance("light", "startup", lambda **kwargs: self.window, (42, 123), capture)
         self.assertEqual(result["status"], "failed")
         self.assertEqual(result["mean_client_luma"], 32)
 
@@ -475,7 +593,7 @@ class DesktopProbeTests(unittest.TestCase):
         checker = self.checks()
         clock = [0]
         captures = []
-        def capture(window, path):
+        def capture(window, path, **kwargs):
             captures.append(path)
             if len(captures) == 1:
                 clock[0] = 9
@@ -485,29 +603,40 @@ class DesktopProbeTests(unittest.TestCase):
         with patch.object(probe.time, "monotonic", side_effect=lambda: clock[0]), \
                 patch.object(probe.time, "sleep"):
             result = checker.appearance(
-                "light", "startup", lambda: self.window, (42, 123), capture, timeout_seconds=30)
+                "light", "startup", lambda **kwargs: self.window, (42, 123), capture, timeout_seconds=30)
         self.assertEqual(result["status"], "passed")
         self.assertEqual(result["attempts"], 2)
         self.assertEqual(result["timeout_seconds"], 30)
         self.assertEqual(result["elapsed_seconds"], 10)
 
-    def test_startup_rendering_wait_is_bounded_and_does_not_accept_blank_content(self):
+    def test_startup_rendering_wait_refuses_a_real_blank_frame_as_application_failure(self):
+        import native_probe
         checker = self.checks()
-        capture = Mock(side_effect=RuntimeError("Capture is near-uniform"))
-        with patch.object(probe.time, "monotonic", side_effect=[0, 31]):
-            result = checker.appearance(
-                "light", "startup", lambda: self.window, (42, 123), capture, timeout_seconds=30)
+        clock = [0]
+
+        def acquire(command, **kwargs):
+            Image.new("RGB", (960, 640), "white").save(command[-1])
+            clock[0] += 31
+
+        with patch.object(probe.sys, "platform", "linux"), patch.object(probe.subprocess, "run", side_effect=acquire), \
+                patch.object(probe.time, "monotonic", side_effect=lambda: clock[0]):
+            result = checker.appearance("light", "startup", lambda **kwargs: self.window, (42, 123),
+                                        native_probe.capture, timeout_seconds=30)
+            with self.assertRaises(probe.BlankFrameError):
+                checker.clipboard_capture(lambda: self.window, (42, 123), native_probe.capture, "pasted.png")
         self.assertEqual(result["status"], "failed")
+        self.assertTrue((self.output / result["screenshot"]).is_file())
+        self.assertIn("near-uniform", result["reason"])
         self.assertIsNone(result["mean_client_luma"])
         self.assertEqual(result["timeout_seconds"], 30)
         self.assertEqual(result["elapsed_seconds"], 31)
 
     def test_live_transition_retains_short_deadline_despite_longer_startup_budget(self):
         checker = self.checks()
-        capture = Mock(side_effect=RuntimeError("Capture is near-uniform"))
-        with patch.object(probe.time, "monotonic", side_effect=[0, 9]):
-            result = checker.appearance("dark", "live-1-dark", lambda: self.window, (42, 123), capture)
-        self.assertEqual(result["status"], "failed")
+        capture = Mock(side_effect=RuntimeError("Capture acquisition unavailable"))
+        with patch.object(probe.time, "monotonic", side_effect=[0, 0, 9]):
+            result = checker.appearance("dark", "live-1-dark", lambda **kwargs: self.window, (42, 123), capture)
+        self.assertEqual(result["status"], "environment_error")
         self.assertEqual(result["timeout_seconds"], 8)
         self.assertEqual(result["elapsed_seconds"], 9)
 
@@ -518,11 +647,11 @@ class DesktopProbeTests(unittest.TestCase):
             state["theme"] = theme
             return dict(source="fake-os", theme=theme)
         checker.theme = Mock(set=Mock(side_effect=set_theme))
-        def capture(window, path):
+        def capture(window, path, **kwargs):
             self.assertEqual(checker.clipboard.events[0], ("focus", self.window["id"]))
             Image.new("RGB", (960, 640), "white" if state["theme"] == "light" else "#202020").save(path)
         with patch.object(probe.time, "sleep"):
-            result = checker.run(lambda: self.window, capture)
+            result = checker.run(lambda **kwargs: self.window, capture)
         self.assertEqual(result["status"], "passed")
         self.assertEqual([call.args[0] for call in checker.theme.set.call_args_list], ["dark", "light"])
         self.assertEqual(len(result["live_theme"]["transitions"]), 2)
@@ -542,10 +671,10 @@ class DesktopProbeTests(unittest.TestCase):
             state["theme"] = theme
             return dict(source="fake-os", theme=theme)
         checker.theme = Mock(set=Mock(side_effect=set_theme))
-        def capture(window, path):
+        def capture(window, path, **kwargs):
             Image.new("RGB", (960, 640), "white" if state["theme"] == "light" else "#202020").save(path)
         with patch.object(probe.time, "sleep"):
-            result = checker.run(lambda: self.window, capture)
+            result = checker.run(lambda **kwargs: self.window, capture)
         self.assertEqual([t["status"] for t in result["live_theme"]["transitions"]], ["passed", "environment_error"])
         self.assertEqual(result["live_theme"]["status"], "environment_error")
         self.assertEqual(result["clipboard"]["status"], "passed")
@@ -559,9 +688,13 @@ class DesktopProbeTests(unittest.TestCase):
             return dict(source="fake-os", theme=theme)
         checker.theme = Mock(set=Mock(side_effect=set_theme))
         # The application never repaints dark, so the first transition fails.
-        capture = lambda window, path: Image.new("RGB", (960, 640), "white").save(path)
-        with patch.object(probe.time, "sleep"), patch.object(probe.time, "monotonic", side_effect=itertools.count(0, 5)):
-            result = checker.run(lambda: self.window, capture)
+        capture = lambda window, path, **kwargs: Image.new("RGB", (960, 640), "white").save(path)
+        clock = [0]
+        def sleep(delay):
+            clock[0] += delay
+        with patch.object(probe.time, "sleep", side_effect=sleep), \
+                patch.object(probe.time, "monotonic", side_effect=lambda: clock[0]):
+            result = checker.run(lambda **kwargs: self.window, capture)
         self.assertEqual(result["live_theme"]["transitions"][0]["status"], "failed")
         self.assertEqual(result["live_theme"]["status"], "failed")
         self.assertEqual(result["status"], "failed")
@@ -582,7 +715,7 @@ class DesktopProbeTests(unittest.TestCase):
         checker = self.checks()
         checker.input.focus = Mock(side_effect=probe.DesktopEnvironmentError("Wrong frontmost PID"))
         capture = Mock()
-        result = checker.run(lambda: self.window, capture)
+        result = checker.run(lambda **kwargs: self.window, capture)
         self.assertEqual(result["status"], "environment_error")
         self.assertEqual(result["startup_theme"]["status"], "not_run")
         self.assertEqual(result["clipboard"]["status"], "not_run")
@@ -592,7 +725,7 @@ class DesktopProbeTests(unittest.TestCase):
     def test_startup_focus_failure_preserves_original_failure_if_capture_is_unavailable(self):
         checker = self.checks()
         checker.input.focus = Mock(side_effect=probe.DesktopEnvironmentError("Wrong frontmost PID"))
-        result = checker.run(lambda: self.window, Mock(side_effect=RuntimeError("capture unavailable")))
+        result = checker.run(lambda **kwargs: self.window, Mock(side_effect=RuntimeError("capture unavailable")))
         self.assertEqual(result["status"], "environment_error")
         self.assertIn("Wrong frontmost PID", result["reason"])
         self.assertEqual(result["startup_theme"]["status"], "not_run")

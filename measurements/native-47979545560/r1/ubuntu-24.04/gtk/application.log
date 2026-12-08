@@ -1,0 +1,13 @@
+desktop_profile gtk4+libadwaita system_theme=true clipboard=gtk
+theme source=libadwaita dark=false elapsed_ms=210
+COMPARISON_STATE filter_len=0 matches=100 selected=project-001 snapshot=0 editor_focused=0 first_visible=project-001
+renderer source=gtk display_backend=GdkX11Display gsk_type=GskGLRenderer
+COMPARISON_WINDOW logical=960x640 scale=1 physical=960x640
+theme source=libadwaita dark=true elapsed_ms=1127
+theme source=libadwaita dark=false elapsed_ms=1259
+COMPARISON_STATE filter_len=0 matches=100 selected=project-001 snapshot=0 editor_focused=1 first_visible=project-001
+COMPARISON_STATE filter_len=39 matches=0 selected=project-001 snapshot=0 editor_focused=1 first_visible=none
+filter desktop-54e7a79c8a66 München — Привет ✓
+COMPARISON_STATE filter_len=0 matches=100 selected=project-001 snapshot=0 editor_focused=1 first_visible=project-001
+filter 
+COMPARISON_STATE filter_len=0 matches=100 selected=project-001 snapshot=0 editor_focused=0 first_visible=project-001

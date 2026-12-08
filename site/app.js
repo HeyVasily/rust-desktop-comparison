@@ -90,7 +90,8 @@ async function loadDesktop() {
     if (!response.ok) return null;
     const data = await response.json();
     if (data?.schema_version !== 1 || !Array.isArray(data.platforms)
-        || !Array.isArray(data.paired_ab) || !Array.isArray(data.sources) || !Array.isArray(data.limitations)) return null;
+        || !Array.isArray(data.paired_ab) || !Array.isArray(data.sources) || !Array.isArray(data.limitations)
+        || (data.controls != null && !Array.isArray(data.controls))) return null;
     return data;
   } catch {
     // Missing, malformed or unavailable optional data must not affect history.
@@ -104,6 +105,20 @@ function acceptanceLabel(acceptance = {}) {
       ? "Fully verified" : "Incomplete evidence";
   }
   return { failed: "Failed invocation(s)", environment_error: "Environment blocked", incomplete: "Incomplete evidence", not_run: "Not run" }[acceptance.status] ?? "Not run";
+}
+
+function rendererLabel(record) {
+  if (!record) return null;
+  try {
+    const { backend = "unknown", backend_source, adapter = "unknown", device_class = "unknown",
+      display_backend, display_backend_source } = JSON.parse(record);
+    const origin = (source) => source === "observed" || source === "configured" ? ` (${source})` : "";
+    const display = display_backend && display_backend !== "unknown"
+      ? ` · display ${display_backend}${origin(display_backend_source)}` : "";
+    return `Renderer ${backend}${origin(backend_source)} · adapter ${adapter} · ${device_class}${display}`;
+  } catch {
+    return "Renderer unknown";
+  }
 }
 
 function renderDesktop(data) {
@@ -135,6 +150,7 @@ function renderDesktop(data) {
       detail.append(el("p", { class: "invocation" },
         el("b", { text: `${invocation.case}, r${invocation.repetition}: ${invocation.status || "not_run"}` }),
         el("span", { text: `Startup ${invocation.startup_theme_status || "not_run"} · live ${invocation.live_theme_status || "not_run"} · clipboard ${invocation.clipboard_status || "not_run"}` }),
+        invocation.renderer ? el("span", { text: rendererLabel(invocation.renderer) }) : null,
         invocation.reason || invocation.evidence_errors ? el("span", { text: invocation.reason || invocation.evidence_errors }) : null,
         el("span", { class: "evidence-links" },
           links.outcome ? link(links.outcome, "Outcome") : null,
@@ -156,7 +172,8 @@ function renderDesktop(data) {
               link(experiment.links.run, `run ${experiment.identity.run_id || "unknown"}`)) : null,
             experiment ? provenance(experiment.identity) : null),
           el("td", {}, m ? el("b", { text: `${value(m.primary_median_mib)} MiB` }) : el("span", { text: "Not measured" }),
-            el("small", { text: m ? `${m.primary_metric}; ${value(m.primary_min_mib)}–${value(m.primary_max_mib)} MiB` : "No eligible comparison result" })),
+            el("small", { text: m ? `${m.primary_metric}; ${value(m.primary_min_mib)}–${value(m.primary_max_mib)} MiB` : "No eligible comparison result" }),
+            m?.renderer ? el("small", { text: rendererLabel(m.renderer) }) : null),
           el("td", { class: "num", text: m ? value(m.repetitions, 0) : "—" }),
           el("td", { class: "num", text: m ? numberOrNull(m.cpu_median_percent) === 0 ? "0 recorded" : value(m.cpu_median_percent, 5) : "—" }),
           el("td", {}, evidence(experiment)),
@@ -168,6 +185,17 @@ function renderDesktop(data) {
         el("thead", {}, el("tr", {}, ["Desktop profile / source", "Memory median; repetition range", "n", "Idle CPU, % of one core", "Acceptance and snapshots"].map((text) => el("th", { text })))),
         el("tbody", {}, rows))));
   });
+  const controlRows = (data.controls ?? []).map((row) => el("tr", {},
+    el("th", { scope: "row" }, OS_NAME[row.platform], el("small", { text: row.phase === "minimized" ? "Minimized" : "Visible" })),
+    el("td", {}, el("b", { text: `${value(row.primary_median_mib)} MiB` }),
+      el("small", { text: `${row.primary_metric}; ${value(row.primary_min_mib)}–${value(row.primary_max_mib)} MiB` }),
+      el("small", { text: rendererLabel(row.renderer) })),
+    el("td", { class: "num", text: value(row.repetitions, 0) }),
+    el("td", { class: "num", text: numberOrNull(row.cpu_median_percent) === 0 ? "0 recorded" : value(row.cpu_median_percent, 5) }),
+    el("td", {}, link(row.source_url, `Run ${row.run_id} · control evidence`),
+      row.source_commit ? el("small", {}, "Source ", link(`${REPO}/commit/${row.source_commit}`, row.source_commit.slice(0, 8))) : null,
+      provenance(row)),
+  ));
   const abRows = OS_ORDER.flatMap((os) => {
     const summaries = data.paired_ab.filter((row) => row.platform === os);
     return (summaries.length ? summaries : [null]).map((row) => el("tr", {},
@@ -177,18 +205,28 @@ function renderDesktop(data) {
       el("td", { class: "num", text: row ? `${value(row.primary_delta_min_mib, 3)}–${value(row.primary_delta_max_mib, 3)}` : "—" }),
       el("td", { class: "num", text: row ? value(row.paired_repetitions, 0) : "—" }),
       el("td", {}, row ? link(row.source_url, `Run ${row.run_id} · ${(row.source_commit ?? "").slice(0, 8)} · paired raw data`) : "No eligible same-run pairs",
-        row ? provenance(row) : null),
+        row ? provenance(row) : null,
+        row?.desktop_renderer ? el("small", { text: `Desktop: ${rendererLabel(row.desktop_renderer)}` }) : null,
+        row?.reduced_renderer ? el("small", { text: `Reduced: ${rendererLabel(row.reduced_renderer)}` }) : null),
     ));
   });
   host.replaceChildren(el("h3", { text: "Current desktop evidence" }),
     el("p", { class: "section-lede", text: `Imported series: ${data.series}. Eligible measured invocations are separate from acceptance checks. A separate dark-startup failure remains visible even when a light-start measured invocation passed.` }),
     ...panels,
+    ...(controlRows.length ? [
+      el("h3", { text: "Reduced egui diagnostic control" }),
+      el("div", { class: "scroll-x" }, el("table", { class: "data" },
+        el("thead", {}, el("tr", {}, ["OS / phase", "Memory median; repetition range", "n", "Idle CPU, % of one core", "Evidence"].map((text) => el("th", { text })))),
+        el("tbody", {}, controlRows))),
+    ] : []),
     el("h3", { text: "egui matched profile difference" }),
     el("p", { text: "Desktop-integrated after use minus diagnostic-reduced, paired on the same runner/repetition/source. This is the configured profile difference, not a clipboard-only or theme-only allocation. A small sample does not establish statistical significance." }),
     el("div", { class: "scroll-x" }, el("table", { class: "data" },
       el("thead", {}, el("tr", {}, ["OS", "Metric", "Median Δ, MiB", "Paired Δ range, MiB", "Pairs", "Evidence"].map((text) => el("th", { text })))),
       el("tbody", {}, abRows))),
-    el("ul", { class: "desktop-limits" }, data.limitations.map((text) => el("li", { text }))),
+    el("ul", { class: "desktop-limits" }, data.limitations.map((text) => el("li", { text: text.includes("X11/Xvfb with Mesa llvmpipe")
+      ? "Linux uses X11/Xvfb. This archived series has no structured per-candidate renderer records."
+      : text }))),
     el("p", { class: "evidence-links" }, data.sources.map((source) => link(source.url, source.label))),
   );
 }
@@ -201,9 +239,10 @@ function renderOverview({ features, memory }) {
     best[os] = Math.min(...features.frameworks.map((fw) => memory[fw.id]?.[os]?.median ?? Infinity));
   }
   const cards = features.frameworks.map((fw) => {
+    const hasHistory = OS_ORDER.some((os) => memory[fw.id]?.[os]);
     const paletteLevel = palettes?.support[fw.id]?.level ?? "unknown";
     const paletteLabel = paletteLevel === "yes" ? "Supported" : features.levels[paletteLevel].label;
-    const strip = el("div", { class: "mem-strip", "aria-label": "Historical UI-only idle memory in MiB" },
+    const strip = hasHistory ? el("div", { class: "mem-strip", "aria-label": "Historical UI-only idle memory in MiB" },
       OS_ORDER.map((os) => {
         const m = memory[fw.id]?.[os];
         const value = m ? fmt(m.median) : "—";
@@ -212,24 +251,28 @@ function renderOverview({ features, memory }) {
           el("span", { text: isBest ? `${OS_NAME[os]} · lowest` : OS_NAME[os] }),
           el("b", { text: value }), el("small", { text: " MiB" }),
         );
-      }));
+      })) : null;
     return el("article", { class: "card fw" },
-      el("header", {}, el("h3", { text: fw.name }), el("span", { class: "ver", title: "Versions in the historical matrix", text: fw.version })),
+      el("header", {}, el("h3", { text: fw.name }), el("span", { class: "ver",
+        title: hasHistory ? "Versions in the historical matrix" : "Current example versions",
+        text: hasHistory ? fw.historical_version ?? fw.version : fw.version })),
       el("p", { class: "model", text: fw.model }),
-      el("p", { class: "profile-label", text: "Historical UI-only profile · 2026-11-09" }),
+      el("p", { class: "profile-label", text: hasHistory ? "Historical UI-only profile · 2026-11-09" : "Unmeasured in the historical UI-only series" }),
       strip,
       el("dl", {},
         el("dt", { text: "Language" }), el("dd", { text: fw.language }),
         el("dt", { text: "Licence" }), el("dd", { text: fw.license }),
         fw.desktop_profile ? el("dt", { text: "Default build" }) : null,
         fw.desktop_profile ? el("dd", { text: fw.desktop_profile }) : null,
-        el("dt", { text: "Executable (old)" }), el("dd", { text: OS_ORDER.map((os) => {
+        hasHistory ? el("dt", { text: "Executable (old)" }) : null,
+        hasHistory ? el("dd", { text: OS_ORDER.map((os) => {
           const b = memory[fw.id]?.[os]?.bytes;
           return b ? `${fmtSize(b)} ${OS_NAME[os]}` : null;
-        }).filter(Boolean).join(" · ") }),
+        }).filter(Boolean).join(" · ") }) : null,
         el("dt", { text: "Light/dark palette" }), el("dd", { text: paletteLabel }),
-        el("dt", { text: "Startup test (old)" }), el("dd", { text: OS_ORDER.map((os) =>
-          `${OS_NAME[os]} ${startupLabel(memory[fw.id]?.[os]?.dark)}`).join(" · ") }),
+        hasHistory ? el("dt", { text: "Startup test (old)" }) : null,
+        hasHistory ? el("dd", { text: OS_ORDER.map((os) =>
+          `${OS_NAME[os]} ${startupLabel(memory[fw.id]?.[os]?.dark)}`).join(" · ") }) : null,
       ),
       el("ul", { class: "pros", "aria-label": "Strengths" }, fw.strengths.map((s) => el("li", { text: s }))),
       el("ul", { class: "cons", "aria-label": "Limits" }, fw.limits.map((s) => el("li", { text: s }))),

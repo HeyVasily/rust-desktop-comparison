@@ -32,10 +32,23 @@ class CandidateSelectionTests(unittest.TestCase):
         self.assertEqual(paths["qt"], self.target / "qt/Release/veranda-qt-comparison.exe")
         self.assertEqual(paths["egui"], self.target / "release/veranda-egui-comparison.exe")
 
+    def test_gpui_variants_have_distinct_titles_and_release_executables(self):
+        names = ["gpui", "gpui_bare", "gpui_fast"]
+        expected = [("gpui", "GPUI"), ("gpui-bare", "GPUI bare"), ("gpui-fast", "GPUI fast")]
+        for windows, suffix in ((False, ""), (True, ".exe")):
+            with self.subTest(windows=windows):
+                selected = runner.selected_candidates(names, self.target, windows=windows)
+                self.assertEqual(selected, [
+                    (name, f"Veranda {title} comparison",
+                     self.target / "release" / f"veranda-{binary}-comparison{suffix}")
+                    for name, (binary, title) in zip(names, expected)
+                ])
+        self.assertEqual(list(runner.NAMES), ["egui", "gtk", *names, "slint", "qt", "tauri"])
+
     def test_control_is_adjacent_and_alternates_order_without_replacing_primary(self):
         for repetition, expected in ((1, ["egui_reduced", "egui", "gtk"]),
-                                     (2, ["egui", "egui_reduced", "gtk"]),
-                                     (3, ["egui_reduced", "egui", "gtk"])):
+                                     (2, ["gtk", "egui", "egui_reduced"]),
+                                     (3, ["gtk", "egui_reduced", "egui"])):
             with self.subTest(repetition=repetition):
                 selected = runner.selected_candidates(["egui", "gtk"], self.target,
                                                       reduced=True, repetition=repetition)
@@ -49,6 +62,34 @@ class CandidateSelectionTests(unittest.TestCase):
         self.assertEqual([item[0] for item in runner.selected_candidates(["egui"], self.target, reduced=False)], ["egui"])
 
 
+class WindowsBuildEvidenceTests(unittest.TestCase):
+    def test_manifest_resource_is_read_as_data_and_retained_in_build_evidence(self):
+        import ctypes
+        manifest = b"<assembly><heapType>SegmentHeap</heapType></assembly>"
+        data = ctypes.create_string_buffer(manifest)
+        api = Mock()
+        api.LoadLibraryExW.return_value = 10
+        api.FindResourceW.return_value = 20
+        api.LoadResource.return_value = 30
+        api.SizeofResource.return_value = len(manifest)
+        api.LockResource.return_value = ctypes.addressof(data)
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)
+            (output / "build").mkdir()
+            executable = output / "fixture.exe"
+            executable.write_bytes(b"fixture")
+            with patch.object(ctypes, "WinDLL", return_value=api, create=True), \
+                    patch.object(runner.sys, "platform", "win32"), \
+                    patch.dict(os.environ, COMPARISON_DUMPBIN="dumpbin"), patch.object(runner.subprocess, "run"):
+                runner.record_sizes([("egui", "Test", executable)], output)
+            sizes = json.loads((output / "build/binary-sizes.json").read_text())
+            self.assertEqual(sizes["egui"]["embedded_manifest"], dict(status="captured", path="egui-manifest.xml"))
+            self.assertEqual((output / "build/egui-manifest.xml").read_bytes(), manifest)
+        api.LoadLibraryExW.assert_called_once_with(str(executable.resolve()), None, 0x22)
+        api.FindResourceW.assert_called_once_with(10, 1, 24)
+        api.FreeLibrary.assert_called_once_with(10)
+
+
 class VerificationGateTests(unittest.TestCase):
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory()
@@ -57,6 +98,7 @@ class VerificationGateTests(unittest.TestCase):
         self.candidates = runner.selected_candidates(["egui"], Path("target-fixture"), reduced=True)
         self.write("failed-candidates.json", [])
         self.write("selected-candidates.json", [name for name, _, _ in self.candidates])
+        self.write("executed-order.json", [name for name, _, _ in self.candidates])
         for name, _, _ in self.candidates:
             outcome = self.valid_outcome(name)
             self.write(f"{name}/outcome.json", outcome)
@@ -70,7 +112,9 @@ class VerificationGateTests(unittest.TestCase):
 
     def valid_outcome(self, name, comparison=True):
         outcome = dict(status="comparison_passed" if comparison else "diagnostic_passed",
-                       cleanup_status="clean", phases={"comparison": {"summary": {"sample_intervals": 120}}})
+                       cleanup_status="clean", phases={
+                           phase: dict(status="passed", summary={"sample_intervals": 120})
+                           for phase in ("comparison", "minimized")})
         if name == "egui_reduced":
             outcome["measurement_profile"] = "diagnostic-reduced"
             outcome["control_system_theme"] = dict(schema_version=1, profile="control-system-theme-v1",
@@ -181,6 +225,13 @@ class VerificationGateTests(unittest.TestCase):
         with self.assertRaisesRegex(AssertionError, "Outcome count"):
             runner.verify(self.output, self.candidates, comparison=True, desktop_checks=True)
 
+    def test_minimized_phase_is_required_on_linux_even_with_visible_pass(self):
+        outcome = self.valid_outcome("egui")
+        outcome["phases"]["minimized"] = dict(status="not_run")
+        self.write("egui/outcome.json", outcome)
+        with patch.object(runner.sys, "platform", "linux"), self.assertRaisesRegex(AssertionError, "minimized"):
+            runner.verify(self.output, self.candidates, comparison=True, desktop_checks=True)
+
     def test_missing_candidate_outcome_is_refused(self):
         (self.output / "egui/outcome.json").unlink()
         with self.assertRaisesRegex(AssertionError, "Outcome count"):
@@ -192,18 +243,30 @@ class VerificationGateTests(unittest.TestCase):
             runner.verify(self.output, self.candidates, comparison=True, desktop_checks=True)
 
     def test_sequential_runner_stops_after_failed_desktop_cleanup(self):
-        outcome = self.valid_outcome("egui", comparison=False)
-        outcome["desktop_integration"]["cleanup"]["status"] = "failed"
-        self.write("egui/outcome.json", outcome)
-        environment = dict(SELECTED_FRAMEWORKS='["egui", "gtk"]', CARGO_TARGET_DIR="target-fixture",
-                           COMPARISON="false", DESKTOP_CHECKS="true", REDUCED_CONTROL="false")
-        with patch.dict(os.environ, environment), \
-                patch.object(runner.sys, "argv", ["run_native_candidates.py", "--output", str(self.output)]), \
-                patch.object(runner.subprocess, "Popen", return_value=Mock(wait=Mock(return_value=0))) as launch:
-            self.assertEqual(runner.main(), 0)  # Evidence first; --verify-only fails afterward.
-        self.assertEqual(launch.call_count, 1)
-        self.assertEqual(json.loads((self.output / "failed-candidates.json").read_text(encoding="utf-8")), ["egui"])
-        self.assertEqual(json.loads((self.output / "stopped-after.json").read_text(encoding="utf-8"))["name"], "egui")
+        for repetition, first in (("1", "egui"), ("2", "qt"), ("3", "gtk")):
+            with self.subTest(repetition=repetition):
+                output = self.output / f"r{repetition}"
+                environment = dict(SELECTED_FRAMEWORKS='["egui", "gtk", "qt"]', CARGO_TARGET_DIR="target-fixture",
+                                   COMPARISON="false", DESKTOP_CHECKS="true", REDUCED_CONTROL="false",
+                                   REPETITION=repetition)
+
+                def launch_probe(command):
+                    name = command[command.index("--name") + 1]
+                    outcome = self.valid_outcome(name, comparison=False)
+                    outcome["desktop_integration"]["cleanup"]["status"] = "failed"
+                    self.write(f"r{repetition}/{name}/outcome.json", outcome)
+                    return Mock(wait=Mock(return_value=0))
+
+                with patch.dict(os.environ, environment), \
+                        patch.object(runner.sys, "argv", ["run_native_candidates.py", "--output", str(output)]), \
+                        patch.object(runner.subprocess, "Popen", side_effect=launch_probe) as launch:
+                    self.assertEqual(runner.main(), 0)  # Upload evidence before strict verification.
+                launch.assert_called_once()
+                self.assertEqual(json.loads((output / "executed-order.json").read_text(encoding="utf-8")), [first])
+                self.assertEqual(json.loads((output / "failed-candidates.json").read_text(encoding="utf-8")), [first])
+                stopped = json.loads((output / "stopped-after.json").read_text(encoding="utf-8"))
+                self.assertEqual(stopped["name"], first)
+                self.assertIn("cleanup failed", stopped["reason"])
 
     def run_control(self, theme, launch):
         output = self.output / "control-run"

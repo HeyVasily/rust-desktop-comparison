@@ -1,0 +1,224 @@
+{
+  "name": "qt",
+  "status": "diagnostic_passed",
+  "build_mode": "release",
+  "environment": {
+    "os": "Windows-2022Server-10.0.20348-SP0",
+    "architecture": "AMD64",
+    "processor": "Intel64 Family 6 Model 207 Stepping 2, GenuineIntel",
+    "logical_cpus": 4,
+    "memory_bytes": 17174360064,
+    "python": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+    "runner_image": "win22",
+    "image_version": "20261129.381.1",
+    "commit": "7d36996295a5f87697a82e6036f53eb98bfe73d9",
+    "run_id": "47979545560",
+    "repetition": "2",
+    "accessibility_bus": "unknown"
+  },
+  "comparison_requested": false,
+  "fixture_contract": 2,
+  "measurement_profile": "desktop-integrated",
+  "memory_metric": "Windows Working Set",
+  "primary_memory_metric": "Windows private working set",
+  "limitations": [
+    "Summed RSS can double-count shared pages; the primary metric (PSS, physical footprint or private working set) does not count shared pages in full",
+    "Ancestry polled at 5 Hz; macOS responsibility scope at 1 Hz; short-lived children may escape",
+    "CPU may omit an exiting process's final interval; no system-service allocation",
+    "Idle UI only; minimized state measured only in an explicitly labeled Linux phase",
+    "Screenshot content and occlusion require artifact inspection"
+  ],
+  "phases": {
+    "diagnostic": {
+      "status": "passed",
+      "window": {
+        "id": 131814,
+        "pid": 1336,
+        "title": "Veranda Qt Widgets comparison",
+        "rectangle": [
+          16,
+          39,
+          976,
+          679
+        ],
+        "bounds_kind": "client",
+        "logical_client_size": [
+          960.0,
+          640.0
+        ],
+        "physical_client_size": [
+          960,
+          640
+        ],
+        "backing_scale": 1.0,
+        "physical_size_source": "client rectangle"
+      },
+      "capture": {
+        "width": 960,
+        "height": 640,
+        "inspection": "Nonuniform capture only; inspect PNG to confirm correct UI and no occlusion",
+        "readiness_attempts": 1
+      },
+      "summary": {
+        "seconds": 10.0,
+        "sample_intervals": 10,
+        "observed_cpu_seconds": 0.0,
+        "late_discovered_preexisting_processes": [],
+        "observed_cpu_percent_one_core": 0.0,
+        "family_rss_mib": {
+          "median": 36.46875,
+          "p95": 36.46875,
+          "observed_maximum": 36.46875
+        },
+        "family_primary_mib": {
+          "median": 18.62890625,
+          "p95": 18.62890625,
+          "observed_maximum": 18.62890625
+        },
+        "missed_poll_ticks": 0,
+        "missed_sample_intervals": 0
+      },
+      "renderer": {
+        "backend": "Qt Widgets",
+        "backend_source": "configured",
+        "adapter": "unknown",
+        "device_class": "unknown",
+        "display_backend": "windows",
+        "display_backend_source": "observed",
+        "driver": "unknown",
+        "driver_info": "unknown"
+      },
+      "fixture_state_at_start": {
+        "status": "passed",
+        "line": "COMPARISON_STATE filter_len=0 matches=100 selected=project-001 snapshot=0 editor_focused=0 first_visible=project-001"
+      }
+    }
+  },
+  "cleanup_status": "clean",
+  "desktop_integration": {
+    "schema_version": 1,
+    "profile": "desktop-acceptance-v1",
+    "status": "passed",
+    "startup_theme": {
+      "status": "passed",
+      "expected": "dark",
+      "mean_client_luma": 47.187,
+      "screenshot": "desktop-startup.png",
+      "attempts": 1,
+      "same_window_and_pid": true,
+      "reason": null,
+      "timeout_seconds": 30,
+      "elapsed_seconds": 0.141
+    },
+    "live_theme": {
+      "status": "passed",
+      "transitions": [
+        {
+          "status": "passed",
+          "expected": "light",
+          "mean_client_luma": 240.146,
+          "screenshot": "desktop-live-1-light.png",
+          "attempts": 1,
+          "same_window_and_pid": true,
+          "reason": null,
+          "timeout_seconds": 8,
+          "elapsed_seconds": 0.125,
+          "system_setting": {
+            "source": "HKCU AppsUseLightTheme",
+            "value": 1,
+            "theme": "light"
+          },
+          "luminance_delta": 192.959
+        },
+        {
+          "status": "passed",
+          "expected": "dark",
+          "mean_client_luma": 47.187,
+          "screenshot": "desktop-live-2-dark.png",
+          "attempts": 1,
+          "same_window_and_pid": true,
+          "reason": null,
+          "timeout_seconds": 8,
+          "elapsed_seconds": 0.125,
+          "system_setting": {
+            "source": "HKCU AppsUseLightTheme",
+            "value": 0,
+            "theme": "dark"
+          },
+          "luminance_delta": 192.959
+        }
+      ]
+    },
+    "clipboard": {
+      "status": "passed",
+      "expected_utf8": "desktop-8e0850773556 M\u00fcnchen \u2014 \u041f\u0440\u0438\u0432\u0435\u0442 \u2713",
+      "sentinel_utf8": "not-the-widget-8e0850773556",
+      "protocol": "external Unicode seed \u2192 Ctrl/Cmd+V into filter \u2192 replace OS clipboard \u2192 Ctrl/Cmd+C \u2192 external read",
+      "focus": {
+        "status": "passed",
+        "requested_pid": 1336,
+        "requested_window": 131814,
+        "source": "Windows foreground window",
+        "observed_window": 131814
+      },
+      "paste_state": {
+        "status": "passed",
+        "line": "COMPARISON_STATE filter_len=39 matches=0 selected=project-001 snapshot=0 editor_focused=1 first_visible=none"
+      },
+      "pasted_screenshot": "desktop-clipboard-pasted.png",
+      "sentinel_verified": true,
+      "copied_utf8": "desktop-8e0850773556 M\u00fcnchen \u2014 \u041f\u0440\u0438\u0432\u0435\u0442 \u2713",
+      "post_reset_state": {
+        "status": "passed",
+        "line": "COMPARISON_STATE filter_len=0 matches=100 selected=project-001 snapshot=0 editor_focused=0 first_visible=project-001"
+      },
+      "restored_fixture_screenshot": "desktop-ready-for-idle.png",
+      "probe_helpers_reaped_before_idle": true
+    },
+    "cleanup": {
+      "status": "passed",
+      "errors": []
+    },
+    "limitations": [
+      "Appearance is verified by OS preference plus client-luminance heuristics; inspect screenshots for occlusion and custom styling",
+      "Clipboard tests cover Unicode text via standard widget shortcuts, not images, files, rich text or X11 primary selection",
+      "This driver verifies Linux X11 only, not native Wayland",
+      "Synthetic clipboard content replaces existing content; run only in a disposable desktop session"
+    ],
+    "system_theme_setup": {
+      "status": "passed",
+      "requested": "dark",
+      "observed": {
+        "source": "HKCU AppsUseLightTheme",
+        "value": 0,
+        "theme": "dark"
+      }
+    },
+    "application_process": {
+      "pid": 1336,
+      "created": 1796705029.8587408
+    },
+    "application_window": {
+      "pid": 1336,
+      "id": 131814
+    },
+    "startup_focus": {
+      "status": "passed",
+      "requested_pid": 1336,
+      "requested_window": 131814,
+      "source": "Windows foreground window",
+      "observed_window": 131814
+    }
+  },
+  "unassigned_new_web_helpers": [],
+  "observed_processes": [
+    {
+      "pid": 1336,
+      "name": "veranda-qt-comparison.exe",
+      "created": 1796705029.8587408
+    }
+  ],
+  "foreign_new_web_helpers": [],
+  "cleanup_survivors": [],
+  "process_access_denied_pids": []
+}

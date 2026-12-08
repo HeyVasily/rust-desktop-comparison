@@ -1,0 +1,1837 @@
+{
+  "checked_on": "2026-12-08",
+  "runs": [
+    {
+      "run_id": 47979545560,
+      "url": "https://github.com/HeyVasily/rust-desktop-comparison/actions/runs/47979545560",
+      "source_commit": "7d36996295a5f87697a82e6036f53eb98bfe73d9",
+      "status": "completed",
+      "conclusion": "failure",
+      "created_at": "2026-12-08T03:31:59Z",
+      "updated_at": "2026-12-08T04:59:44Z",
+      "jobs": [
+        {
+          "id": 147185225409,
+          "name": "native (1, macos-15)",
+          "status": "completed",
+          "conclusion": "failure",
+          "url": "https://github.com/HeyVasily/rust-desktop-comparison/actions/runs/47979545560/job/147185225409",
+          "steps": [
+            {
+              "name": "Set up job",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/checkout@v4",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/setup-python@v5",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Validate selection and record planned matrix",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run dtolnay/rust-toolchain@stable",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Prepare probe and source evidence",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Probe and importer regression tests",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Linux build and X11 runtime libraries",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Linux GPUI build and software Vulkan runtime",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Qt 6.8.3 for Linux with matching GNOME platform theme",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Verify Linux Qt deployment",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Qt 6.8.3 for Windows",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "GTK4 and libadwaita Windows toolchain",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Build gtk4-rs and libadwaita on Windows",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Native macOS libraries",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Record Windows WebView2 installation",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Preserve exact Cargo features and locks without mutating source",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build reduced egui diagnostic control",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build egui desktop release",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build GPUI desktop release",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build GPUI bare desktop release",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build GPUI fast desktop release",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Test egui Settings portal transport on an isolated bus",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Build Slint release",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build Tauri release",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build Qt Widgets release",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build GTK4 plus libadwaita on Unix",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Verify build did not mutate benchmark sources",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Locate Windows PE inspection tool",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Run desktop profiles and reduced control sequentially",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Verify dark startup and live transitions",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Upload evidence, including failures",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Require every configured desktop footprint result",
+              "status": "completed",
+              "conclusion": "failure"
+            },
+            {
+              "name": "Require Settings portal transport test",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Require dark startup and live transitions",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Post Run actions/setup-python@v5",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Post Run actions/checkout@v4",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Complete job",
+              "status": "completed",
+              "conclusion": "success"
+            }
+          ]
+        },
+        {
+          "id": 147185225393,
+          "name": "native (1, ubuntu-24.04)",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/HeyVasily/rust-desktop-comparison/actions/runs/47979545560/job/147185225393",
+          "steps": [
+            {
+              "name": "Set up job",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/checkout@v4",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/setup-python@v5",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Validate selection and record planned matrix",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run dtolnay/rust-toolchain@stable",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Prepare probe and source evidence",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Probe and importer regression tests",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Linux build and X11 runtime libraries",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Linux GPUI build and software Vulkan runtime",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Qt 6.8.3 for Linux with matching GNOME platform theme",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Verify Linux Qt deployment",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Qt 6.8.3 for Windows",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "GTK4 and libadwaita Windows toolchain",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Build gtk4-rs and libadwaita on Windows",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Native macOS libraries",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Record Windows WebView2 installation",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Preserve exact Cargo features and locks without mutating source",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build reduced egui diagnostic control",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build egui desktop release",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build GPUI desktop release",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build GPUI bare desktop release",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build GPUI fast desktop release",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Test egui Settings portal transport on an isolated bus",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build Slint release",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build Tauri release",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build Qt Widgets release",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build GTK4 plus libadwaita on Unix",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Verify build did not mutate benchmark sources",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Locate Windows PE inspection tool",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Run desktop profiles and reduced control sequentially",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Verify dark startup and live transitions",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Upload evidence, including failures",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Require every configured desktop footprint result",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Require Settings portal transport test",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Require dark startup and live transitions",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Qt 6.8.3 for Linux with matching GNOME platform theme",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/setup-python@v5",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/checkout@v4",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Complete job",
+              "status": "completed",
+              "conclusion": "success"
+            }
+          ]
+        },
+        {
+          "id": 147185225440,
+          "name": "native (1, windows-2022)",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/HeyVasily/rust-desktop-comparison/actions/runs/47979545560/job/147185225440",
+          "steps": [
+            {
+              "name": "Set up job",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/checkout@v4",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/setup-python@v5",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Validate selection and record planned matrix",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run dtolnay/rust-toolchain@stable",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Prepare probe and source evidence",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Probe and importer regression tests",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Linux build and X11 runtime libraries",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Linux GPUI build and software Vulkan runtime",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Qt 6.8.3 for Linux with matching GNOME platform theme",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Verify Linux Qt deployment",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Qt 6.8.3 for Windows",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "GTK4 and libadwaita Windows toolchain",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build gtk4-rs and libadwaita on Windows",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Native macOS libraries",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Record Windows WebView2 installation",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Preserve exact Cargo features and locks without mutating source",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build reduced egui diagnostic control",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build egui desktop release",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build GPUI desktop release",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build GPUI bare desktop release",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build GPUI fast desktop release",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Test egui Settings portal transport on an isolated bus",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Build Slint release",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build Tauri release",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build Qt Widgets release",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build GTK4 plus libadwaita on Unix",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Verify build did not mutate benchmark sources",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Locate Windows PE inspection tool",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run desktop profiles and reduced control sequentially",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Verify dark startup and live transitions",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Upload evidence, including failures",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Require every configured desktop footprint result",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Require Settings portal transport test",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Require dark startup and live transitions",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Qt 6.8.3 for Windows",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/setup-python@v5",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/checkout@v4",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Complete job",
+              "status": "completed",
+              "conclusion": "success"
+            }
+          ]
+        },
+        {
+          "id": 147185225354,
+          "name": "native (2, macos-15)",
+          "status": "completed",
+          "conclusion": "failure",
+          "url": "https://github.com/HeyVasily/rust-desktop-comparison/actions/runs/47979545560/job/147185225354",
+          "steps": [
+            {
+              "name": "Set up job",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/checkout@v4",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/setup-python@v5",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Validate selection and record planned matrix",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run dtolnay/rust-toolchain@stable",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Prepare probe and source evidence",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Probe and importer regression tests",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Linux build and X11 runtime libraries",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Linux GPUI build and software Vulkan runtime",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Qt 6.8.3 for Linux with matching GNOME platform theme",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Verify Linux Qt deployment",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Qt 6.8.3 for Windows",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "GTK4 and libadwaita Windows toolchain",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Build gtk4-rs and libadwaita on Windows",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Native macOS libraries",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Record Windows WebView2 installation",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Preserve exact Cargo features and locks without mutating source",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build reduced egui diagnostic control",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build egui desktop release",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build GPUI desktop release",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build GPUI bare desktop release",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build GPUI fast desktop release",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Test egui Settings portal transport on an isolated bus",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Build Slint release",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build Tauri release",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build Qt Widgets release",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build GTK4 plus libadwaita on Unix",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Verify build did not mutate benchmark sources",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Locate Windows PE inspection tool",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Run desktop profiles and reduced control sequentially",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Verify dark startup and live transitions",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Upload evidence, including failures",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Require every configured desktop footprint result",
+              "status": "completed",
+              "conclusion": "failure"
+            },
+            {
+              "name": "Require Settings portal transport test",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Require dark startup and live transitions",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Post Run actions/setup-python@v5",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Post Run actions/checkout@v4",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Complete job",
+              "status": "completed",
+              "conclusion": "success"
+            }
+          ]
+        },
+        {
+          "id": 147185225261,
+          "name": "native (2, ubuntu-24.04)",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/HeyVasily/rust-desktop-comparison/actions/runs/47979545560/job/147185225261",
+          "steps": [
+            {
+              "name": "Set up job",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/checkout@v4",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/setup-python@v5",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Validate selection and record planned matrix",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run dtolnay/rust-toolchain@stable",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Prepare probe and source evidence",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Probe and importer regression tests",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Linux build and X11 runtime libraries",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Linux GPUI build and software Vulkan runtime",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Qt 6.8.3 for Linux with matching GNOME platform theme",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Verify Linux Qt deployment",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Qt 6.8.3 for Windows",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "GTK4 and libadwaita Windows toolchain",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Build gtk4-rs and libadwaita on Windows",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Native macOS libraries",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Record Windows WebView2 installation",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Preserve exact Cargo features and locks without mutating source",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build reduced egui diagnostic control",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build egui desktop release",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build GPUI desktop release",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build GPUI bare desktop release",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build GPUI fast desktop release",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Test egui Settings portal transport on an isolated bus",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build Slint release",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build Tauri release",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build Qt Widgets release",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build GTK4 plus libadwaita on Unix",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Verify build did not mutate benchmark sources",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Locate Windows PE inspection tool",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Run desktop profiles and reduced control sequentially",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Verify dark startup and live transitions",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Upload evidence, including failures",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Require every configured desktop footprint result",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Require Settings portal transport test",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Require dark startup and live transitions",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Qt 6.8.3 for Linux with matching GNOME platform theme",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/setup-python@v5",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/checkout@v4",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Complete job",
+              "status": "completed",
+              "conclusion": "success"
+            }
+          ]
+        },
+        {
+          "id": 147185225551,
+          "name": "native (2, windows-2022)",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/HeyVasily/rust-desktop-comparison/actions/runs/47979545560/job/147185225551",
+          "steps": [
+            {
+              "name": "Set up job",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/checkout@v4",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/setup-python@v5",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Validate selection and record planned matrix",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run dtolnay/rust-toolchain@stable",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Prepare probe and source evidence",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Probe and importer regression tests",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Linux build and X11 runtime libraries",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Linux GPUI build and software Vulkan runtime",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Qt 6.8.3 for Linux with matching GNOME platform theme",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Verify Linux Qt deployment",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Qt 6.8.3 for Windows",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "GTK4 and libadwaita Windows toolchain",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build gtk4-rs and libadwaita on Windows",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Native macOS libraries",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Record Windows WebView2 installation",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Preserve exact Cargo features and locks without mutating source",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build reduced egui diagnostic control",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build egui desktop release",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build GPUI desktop release",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build GPUI bare desktop release",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build GPUI fast desktop release",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Test egui Settings portal transport on an isolated bus",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Build Slint release",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build Tauri release",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build Qt Widgets release",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build GTK4 plus libadwaita on Unix",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Verify build did not mutate benchmark sources",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Locate Windows PE inspection tool",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run desktop profiles and reduced control sequentially",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Verify dark startup and live transitions",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Upload evidence, including failures",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Require every configured desktop footprint result",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Require Settings portal transport test",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Require dark startup and live transitions",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Qt 6.8.3 for Windows",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/setup-python@v5",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/checkout@v4",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Complete job",
+              "status": "completed",
+              "conclusion": "success"
+            }
+          ]
+        },
+        {
+          "id": 147185225429,
+          "name": "native (3, macos-15)",
+          "status": "completed",
+          "conclusion": "failure",
+          "url": "https://github.com/HeyVasily/rust-desktop-comparison/actions/runs/47979545560/job/147185225429",
+          "steps": [
+            {
+              "name": "Set up job",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/checkout@v4",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/setup-python@v5",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Validate selection and record planned matrix",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run dtolnay/rust-toolchain@stable",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Prepare probe and source evidence",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Probe and importer regression tests",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Linux build and X11 runtime libraries",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Linux GPUI build and software Vulkan runtime",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Qt 6.8.3 for Linux with matching GNOME platform theme",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Verify Linux Qt deployment",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Qt 6.8.3 for Windows",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "GTK4 and libadwaita Windows toolchain",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Build gtk4-rs and libadwaita on Windows",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Native macOS libraries",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Record Windows WebView2 installation",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Preserve exact Cargo features and locks without mutating source",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build reduced egui diagnostic control",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build egui desktop release",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build GPUI desktop release",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build GPUI bare desktop release",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build GPUI fast desktop release",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Test egui Settings portal transport on an isolated bus",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Build Slint release",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build Tauri release",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build Qt Widgets release",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build GTK4 plus libadwaita on Unix",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Verify build did not mutate benchmark sources",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Locate Windows PE inspection tool",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Run desktop profiles and reduced control sequentially",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Verify dark startup and live transitions",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Upload evidence, including failures",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Require every configured desktop footprint result",
+              "status": "completed",
+              "conclusion": "failure"
+            },
+            {
+              "name": "Require Settings portal transport test",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Require dark startup and live transitions",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Post Run actions/setup-python@v5",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Post Run actions/checkout@v4",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Complete job",
+              "status": "completed",
+              "conclusion": "success"
+            }
+          ]
+        },
+        {
+          "id": 147185225451,
+          "name": "native (3, ubuntu-24.04)",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/HeyVasily/rust-desktop-comparison/actions/runs/47979545560/job/147185225451",
+          "steps": [
+            {
+              "name": "Set up job",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/checkout@v4",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/setup-python@v5",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Validate selection and record planned matrix",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run dtolnay/rust-toolchain@stable",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Prepare probe and source evidence",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Probe and importer regression tests",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Linux build and X11 runtime libraries",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Linux GPUI build and software Vulkan runtime",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Qt 6.8.3 for Linux with matching GNOME platform theme",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Verify Linux Qt deployment",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Qt 6.8.3 for Windows",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "GTK4 and libadwaita Windows toolchain",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Build gtk4-rs and libadwaita on Windows",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Native macOS libraries",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Record Windows WebView2 installation",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Preserve exact Cargo features and locks without mutating source",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build reduced egui diagnostic control",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build egui desktop release",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build GPUI desktop release",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build GPUI bare desktop release",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build GPUI fast desktop release",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Test egui Settings portal transport on an isolated bus",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build Slint release",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build Tauri release",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build Qt Widgets release",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build GTK4 plus libadwaita on Unix",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Verify build did not mutate benchmark sources",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Locate Windows PE inspection tool",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Run desktop profiles and reduced control sequentially",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Verify dark startup and live transitions",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Upload evidence, including failures",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Require every configured desktop footprint result",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Require Settings portal transport test",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Require dark startup and live transitions",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Qt 6.8.3 for Linux with matching GNOME platform theme",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/setup-python@v5",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/checkout@v4",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Complete job",
+              "status": "completed",
+              "conclusion": "success"
+            }
+          ]
+        },
+        {
+          "id": 147185225425,
+          "name": "native (3, windows-2022)",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/HeyVasily/rust-desktop-comparison/actions/runs/47979545560/job/147185225425",
+          "steps": [
+            {
+              "name": "Set up job",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/checkout@v4",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/setup-python@v5",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Validate selection and record planned matrix",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run dtolnay/rust-toolchain@stable",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Prepare probe and source evidence",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Probe and importer regression tests",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Linux build and X11 runtime libraries",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Linux GPUI build and software Vulkan runtime",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Qt 6.8.3 for Linux with matching GNOME platform theme",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Verify Linux Qt deployment",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Qt 6.8.3 for Windows",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "GTK4 and libadwaita Windows toolchain",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build gtk4-rs and libadwaita on Windows",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Native macOS libraries",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Record Windows WebView2 installation",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Preserve exact Cargo features and locks without mutating source",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build reduced egui diagnostic control",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build egui desktop release",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build GPUI desktop release",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build GPUI bare desktop release",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build GPUI fast desktop release",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Test egui Settings portal transport on an isolated bus",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Build Slint release",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build Tauri release",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build Qt Widgets release",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build GTK4 plus libadwaita on Unix",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Verify build did not mutate benchmark sources",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Locate Windows PE inspection tool",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run desktop profiles and reduced control sequentially",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Verify dark startup and live transitions",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Upload evidence, including failures",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Require every configured desktop footprint result",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Require Settings portal transport test",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Require dark startup and live transitions",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Qt 6.8.3 for Windows",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/setup-python@v5",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/checkout@v4",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Complete job",
+              "status": "completed",
+              "conclusion": "success"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+desktop_profile=diagnostic-core clipboard=internal-only links=false system_fonts=false
+renderer source=egui backend=OpenGL adapter="llvmpipe (LLVM 20.1.2, 256 bits)" gl_version="4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5"
+COMPARISON_STATE filter_len=0 matches=100 selected=project-001 snapshot=0 editor_focused=0 first_visible=project-001
+COMPARISON_WINDOW logical=960x640 scale=1 physical=960x640
+COMPARISON_STATE filter_len=0 matches=100 selected=project-001 snapshot=0 editor_focused=1 first_visible=project-001
+COMPARISON_STATE filter_len=0 matches=100 selected=project-001 snapshot=0 editor_focused=0 first_visible=project-001

@@ -32,14 +32,15 @@ historical results are not promoted to current primary measurements.
 | `limitations` | Array of plain-text interpretation limits |
 | `platforms` | Linux, Windows and macOS entries, even when no result exists |
 | `platforms[].id`, `.name` | Stable OS identifier and display name |
-| `platforms[].candidates` | All five expected desktop candidates |
+| `platforms[].candidates` | All eight expected desktop candidates on each OS, in order: `egui`, `gtk`, `gpui`, `gpui_bare`, `gpui_fast`, `slint`, `qt`, `tauri` |
 | `candidates[].framework`, `.name` | Importer framework ID and current-profile display name |
 | `candidates[].experiments` | One entry per exact runner/run/source/build/image identity; empty means missing evidence |
 | `experiments[].identity` | `os`, `run_id`, `source_commit`, `source_hash`, `source_manifest_sha256`, `build_inputs_sha256`, `image_version` |
 | `experiments[].measurements` | Unchanged primary desktop `comparison` summary rows; empty means not measured, never zero MiB |
-| `experiments[].invocations` | Unchanged acceptance CSV rows, plus `links` to existing outcomes, check JSON and any retained per-invocation screenshots (the current importer retains none) |
+| `experiments[].invocations` | Unchanged acceptance CSV rows, plus `links` to existing outcomes, check JSON and any retained per-invocation screenshots |
 | `experiments[].acceptance` | Derived overall status, individual check states, normal and dark-startup invocation counts |
 | `experiments[].links` | Verified-format GitHub run/source URLs; not a claim that the run passed |
+| `controls` | Optional eligible reduced egui rows from `controls.csv` with OS, phase, measurements and source link |
 | `paired_ab` | Comparison-phase A/B summary rows with `platform` and `source_url`; absence means no eligible paired result |
 
 `acceptance.status` is `fully_verified`, `failed`, `environment_error`,
@@ -50,7 +51,10 @@ process cleanup, a normal light-start invocation, a **separate dark-startup**
 invocation, complete imported evidence and the same nonempty source/build/run
 identity (valid commit and build/source digests, run ID and runner image).
 Separate commits or build inputs never fill each other's missing tests.
-Environment failures and incomplete evidence remain visible.
+Environment failures and incomplete evidence remain visible. Failed live
+transition reasons accompany the invocation when recorded in its probe outcome.
+Reduced controls appear in a separate table and stay outside primary candidate
+acceptance.
 
 `normal_repetitions` and `dark_repetitions` are the sorted observed repetition
 numbers for light normal and dark-startup cases. `repetition_coverage` passes only
@@ -58,8 +62,19 @@ when both sets are nonempty and identical, with no duplicate `(case, repetition)
 `missing_cases` contains `{case, repetition}` records for a missing counterpart;
 `duplicate_cases` adds `count` for repeated invocations of the same case. A normal
 case in r2 with dark cases in r1/r2/r3 remains incomplete, while its valid memory
-observation remains n=1. These fields describe observed coverage, not an inference
-that a requested job with no artifact ran.
+observation remains n=1. Planned cases carry `planned_case=yes` and appear as `not_run` if missing.
+Missing planned cases prevent coverage from passing for the runner, run and
+candidate even when their unknown image or build creates a separate experiment.
+
+New series carry a `renderer` CSV field with a JSON object for each measured
+phase and acceptance invocation. The object identifies the backend, adapter,
+device class, display backend, driver and driver information where observed.
+The backend and display backend identify their source as observed, configured
+or unknown. Renderer changes create separate measurement
+rows within the same experiment. Each measurement row's
+`executables_by_repetition` field maps repetition numbers to executable SHA-256
+values. The A/B summaries carry matching renderer records where available.
+A renderer mismatch leaves both runs visible without a paired delta.
 
 Memory `n` is the number of eligible measured comparison invocations. Acceptance
 invocation counts are displayed separately: a successful smoke test can have

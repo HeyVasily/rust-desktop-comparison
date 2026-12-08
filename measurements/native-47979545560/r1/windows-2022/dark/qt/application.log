@@ -1,0 +1,16 @@
+system_theme source=qt-platform scheme=dark palette_window=#1e1e1e palette_base=#2d2d2d palette_text=#ffffff style=fusion platform=windows qt_version=6.8.3 qpa_theme_request=auto
+COMPARISON_STATE filter_len=0 matches=100 selected=project-001 snapshot=0 editor_focused=0 first_visible=project-001
+COMPARISON_WINDOW logical=960x640 scale=1 physical=960x640
+system_theme source=qt-platform scheme=light palette_window=#1e1e1e palette_base=#2d2d2d palette_text=#ffffff style=fusion platform=windows qt_version=6.8.3 qpa_theme_request=auto
+system_theme source=qt-platform scheme=light palette_window=#f0f0f0 palette_base=#ffffff palette_text=#000000 style=fusion platform=windows qt_version=6.8.3 qpa_theme_request=auto
+system_theme source=qt-platform scheme=light palette_window=#f0f0f0 palette_base=#ffffff palette_text=#000000 style=fusion platform=windows qt_version=6.8.3 qpa_theme_request=auto
+system_theme source=qt-platform scheme=light palette_window=#f0f0f0 palette_base=#ffffff palette_text=#000000 style=fusion platform=windows qt_version=6.8.3 qpa_theme_request=auto
+system_theme source=qt-platform scheme=dark palette_window=#f0f0f0 palette_base=#ffffff palette_text=#000000 style=fusion platform=windows qt_version=6.8.3 qpa_theme_request=auto
+system_theme source=qt-platform scheme=dark palette_window=#1e1e1e palette_base=#2d2d2d palette_text=#ffffff style=fusion platform=windows qt_version=6.8.3 qpa_theme_request=auto
+system_theme source=qt-platform scheme=dark palette_window=#1e1e1e palette_base=#2d2d2d palette_text=#ffffff style=fusion platform=windows qt_version=6.8.3 qpa_theme_request=auto
+system_theme source=qt-platform scheme=dark palette_window=#1e1e1e palette_base=#2d2d2d palette_text=#ffffff style=fusion platform=windows qt_version=6.8.3 qpa_theme_request=auto
+system_theme source=qt-platform scheme=dark palette_window=#1e1e1e palette_base=#2d2d2d palette_text=#ffffff style=fusion platform=windows qt_version=6.8.3 qpa_theme_request=auto
+COMPARISON_STATE filter_len=0 matches=100 selected=project-001 snapshot=0 editor_focused=1 first_visible=project-001
+COMPARISON_STATE filter_len=39 matches=0 selected=project-001 snapshot=0 editor_focused=1 first_visible=none
+COMPARISON_STATE filter_len=0 matches=100 selected=project-001 snapshot=0 editor_focused=1 first_visible=project-001
+COMPARISON_STATE filter_len=0 matches=100 selected=project-001 snapshot=0 editor_focused=0 first_visible=project-001
