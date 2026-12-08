@@ -1,7 +1,7 @@
 //! Synthetic UI comparison only: no RPC, filesystem inventory or production actions.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use eframe::egui;
+use eframe::egui::{self, emath::GuiRounding};
 #[cfg(not(target_os = "windows"))]
 use eframe::glow::HasContext;
 
@@ -13,6 +13,14 @@ mod comparison_log;
 mod shell;
 #[cfg(all(target_os = "linux", feature = "desktop"))]
 mod system_theme;
+
+#[derive(PartialEq)]
+struct ProjectViewport {
+    first_row_y: f32,
+    clip_y: egui::Rangef,
+    has_width: bool,
+    pixels_per_point: f32,
+}
 
 struct Demo {
     #[cfg(feature = "shell-checks")]
@@ -27,8 +35,9 @@ struct Demo {
     refreshes: u32,
     state_log: Option<comparison_log::StateLog>,
     comparison_frames: u8,
-    reported_offset: f32,
-    reported_row: usize,
+    reported_viewport: Option<ProjectViewport>,
+    reported_matches: usize,
+    reported_first_visible: Option<usize>,
     focus_event: bool,
     editor_focused: bool,
 }
@@ -48,11 +57,41 @@ impl Default for Demo {
             refreshes: 0,
             state_log: comparison_log::enabled().then(comparison_log::StateLog::default),
             comparison_frames: 0,
-            reported_offset: 0.0,
-            reported_row: 0,
+            reported_viewport: None,
+            reported_matches: 0,
+            reported_first_visible: None,
             focus_event: false,
             editor_focused: false,
         }
+    }
+}
+
+impl Demo {
+    fn show_project_rows(
+        &mut self,
+        ui: &mut egui::Ui,
+        mut observe: impl FnMut(usize, egui::Rect),
+    ) -> bool {
+        let mut selected = false;
+        for project in 0..100 {
+            let name = format!("project-{:03}", project + 1);
+            if (self.yard == 0 || project / 10 + 1 == self.yard) && name.contains(&self.filter) {
+                let row = ui.add_sized(
+                    [ui.available_width(), 38.0],
+                    egui::Button::selectable(
+                        self.project == project,
+                        format!("{name}                 NOT_CREATED"),
+                    ),
+                );
+                observe(project + 1, row.rect);
+                if row.clicked() {
+                    selected = true;
+                    self.project = project;
+                    println!("project {}", self.project + 1);
+                }
+            }
+        }
+        selected
     }
 }
 
@@ -97,7 +136,6 @@ impl eframe::App for Demo {
         let logging = self.state_log.is_some();
         let startup = logging && self.comparison_frames == 0;
         let mut fixture_changed = startup;
-        let mut scroll_offset = 0.0;
         egui::Panel::top("header").exact_size(100.0).show(ui, |ui| {
             ui.add_space(12.0);
             ui.heading("Veranda / egui");
@@ -176,32 +214,47 @@ impl eframe::App for Demo {
             ui.label("Project                                      State");
             ui.separator();
             ui.spacing_mut().item_spacing.y = 0.0;
-            let list = egui::ScrollArea::vertical().show(ui, |ui| {
-                for project in 0..100 {
-                    let name = format!("project-{:03}", project + 1);
-                    if (self.yard == 0 || project / 10 + 1 == self.yard)
-                        && name.contains(&self.filter)
-                    {
-                        if ui
-                            .add_sized(
-                                [ui.available_width(), 38.0],
-                                egui::Button::selectable(
-                                    self.project == project,
-                                    format!("{name}                 NOT_CREATED"),
-                                ),
-                            )
-                            .clicked()
-                        {
-                            fixture_changed |= logging;
-                            self.project = project;
-                            println!("project {}", self.project + 1);
-                        }
-                    }
+            egui::ScrollArea::vertical().show(ui, |ui| {
+                if !logging {
+                    self.show_project_rows(ui, |_, _| {});
+                    return;
                 }
+
+                // ScrollArea positions and pixel-aligns this child before the
+                // rows are laid out. Its output offset can belong to the next pass.
+                let clip = ui.clip_rect();
+                let viewport = ProjectViewport {
+                    first_row_y: ui.next_widget_position().y,
+                    clip_y: clip.y_range(),
+                    has_width: clip.width() > 0.0,
+                    pixels_per_point: ui.pixels_per_point(),
+                };
+                if !fixture_changed && self.reported_viewport.as_ref() == Some(&viewport) {
+                    fixture_changed = self.show_project_rows(ui, |_, _| {});
+                    return;
+                }
+
+                let pixels_per_point = viewport.pixels_per_point;
+                let clip = clip.round_to_pixels(pixels_per_point);
+                let mut matches = 0;
+                let mut first_visible = None;
+                fixture_changed |= self.show_project_rows(ui, |project, rect| {
+                    matches += 1;
+                    if first_visible.is_none()
+                        && rect
+                            .round_to_pixels(pixels_per_point)
+                            .intersect(clip)
+                            .is_positive()
+                    {
+                        first_visible = Some(project);
+                    }
+                });
+                fixture_changed |= (matches, first_visible)
+                    != (self.reported_matches, self.reported_first_visible);
+                self.reported_viewport = Some(viewport);
+                self.reported_matches = matches;
+                self.reported_first_visible = first_visible;
             });
-            if logging {
-                scroll_offset = list.state.unclamped_offset().y;
-            }
         });
         if let Some(log) = &self.state_log {
             if std::mem::take(&mut self.focus_event) || startup || focus_filter {
@@ -210,33 +263,15 @@ impl eframe::App for Demo {
                 fixture_changed |= focused != self.editor_focused;
                 self.editor_focused = focused;
             }
-            if scroll_offset != self.reported_offset {
-                self.reported_offset = scroll_offset;
-                let first_index = comparison_log::row_at_offset(f64::from(scroll_offset));
-                fixture_changed |= first_index != self.reported_row;
-                self.reported_row = first_index;
-            }
             if fixture_changed {
-                let mut matches = 0;
-                let mut first_visible = None;
-                for project in 0..100 {
-                    if (self.yard == 0 || project / 10 + 1 == self.yard)
-                        && format!("project-{:03}", project + 1).contains(&self.filter)
-                    {
-                        if matches == self.reported_row {
-                            first_visible = Some(project + 1);
-                        }
-                        matches += 1;
-                    }
-                }
                 log.update(
                     &self.filter,
-                    matches,
+                    self.reported_matches,
                     self.yard,
                     self.project + 1,
                     self.refreshes,
                     self.editor_focused,
-                    first_visible,
+                    self.reported_first_visible,
                 );
             }
             match self.comparison_frames {
@@ -356,4 +391,78 @@ fn main() -> eframe::Result {
             }))
         }),
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use eframe::App;
+
+    #[test]
+    fn first_visible_uses_the_current_pixel_aligned_layout() {
+        let ctx = egui::Context::default();
+        let mut demo = Demo {
+            state_log: Some(comparison_log::StateLog::default()),
+            ..Demo::default()
+        };
+        let mut frame = eframe::Frame::_new_kittest();
+
+        for pass in 0..114 {
+            let mut events = vec![egui::Event::PointerMoved(egui::pos2(430., 400.))];
+            let wheel = match pass {
+                4 => Some(-37.75),
+                54 => Some(-60.0),
+                110 => Some(97.75),
+                _ => None,
+            };
+            if let Some(delta) = wheel {
+                events.push(egui::Event::MouseWheel {
+                    unit: egui::MouseWheelUnit::Point,
+                    delta: egui::vec2(0., delta),
+                    phase: egui::TouchPhase::Move,
+                    source: egui::MouseWheelSource::Unknown,
+                    modifiers: egui::Modifiers::NONE,
+                });
+            }
+            if matches!(pass, 32 | 39) {
+                let (key, modifiers) = if pass == 32 {
+                    (egui::Key::F, egui::Modifiers::COMMAND)
+                } else {
+                    (egui::Key::Tab, egui::Modifiers::NONE)
+                };
+                events.push(egui::Event::Key {
+                    key,
+                    physical_key: None,
+                    pressed: true,
+                    repeat: false,
+                    modifiers,
+                });
+            }
+            let mut input = egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(
+                    egui::Pos2::ZERO,
+                    egui::vec2(960., 640.),
+                )),
+                events,
+                time: Some(f64::from(pass) / 60.0),
+                ..Default::default()
+            };
+            demo.raw_input_hook(&ctx, &mut input);
+            let _ = ctx.run_ui(input, |ui| demo.ui(ui, &mut frame));
+
+            let expected = match pass {
+                0 | 14 | 113 => Some(1),
+                15 | 32 | 39 | 56 | 111 | 112 => Some(2),
+                57 | 110 => Some(3),
+                _ => None,
+            };
+            if let Some(project) = expected {
+                assert_eq!(demo.reported_first_visible, Some(project), "pass {pass}");
+                println!("pass {pass}: first visible project-{project:03}");
+            }
+            if matches!(pass, 32 | 39) {
+                assert_eq!(demo.editor_focused, pass == 32);
+            }
+        }
+    }
 }
