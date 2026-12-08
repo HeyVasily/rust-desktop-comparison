@@ -39,17 +39,24 @@ pub fn register_filter_focus(window: &Window, focus: FocusHandle, cx: &mut App) 
     .detach();
 }
 
+const CLIENT_SIZE: Size<Pixels> = size(px(960.), px(640.));
+
 fn window_options(title: &str, cx: &App) -> WindowOptions {
+    let bounds = Bounds::centered(None, CLIENT_SIZE, cx);
+    #[cfg(target_os = "macos")]
+    let bounds = Bounds::new(
+        point(bounds.origin.x.round(), bounds.origin.y.round()),
+        bounds.size,
+    );
+
     WindowOptions {
         titlebar: Some(TitlebarOptions {
             title: Some(title.to_owned().into()),
             ..Default::default()
         }),
-        window_bounds: Some(WindowBounds::Windowed(Bounds::centered(
-            None,
-            size(px(960.), px(640.)),
-            cx,
-        ))),
+        window_bounds: Some(WindowBounds::Windowed(bounds)),
+        #[cfg(target_os = "macos")]
+        show: false,
         ..Default::default()
     }
 }
@@ -101,7 +108,17 @@ pub fn open_window<V: Render + 'static>(
     cx: &mut App,
     build: impl FnOnce(&mut Window, &mut App) -> Entity<V> + 'static,
 ) {
-    let opening = cx.open_window(window_options(title, cx), build);
+    let opening = cx.open_window(window_options(title, cx), move |window, cx| {
+        #[cfg(target_os = "macos")]
+        {
+            // GPUI sets the frame origin after initWithContentRect. Request
+            // the client size once at the final origin, before showing it.
+            // Both AppKit operations run in order on GPUI's main queue.
+            window.resize(CLIENT_SIZE);
+            window.activate_window();
+        }
+        build(window, cx)
+    });
     cx.spawn(async move |_| {
         if let Err(error) = opening.await {
             eprintln!("Could not open {title}: {error:#}");

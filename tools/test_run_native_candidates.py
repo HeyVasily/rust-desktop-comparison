@@ -243,19 +243,30 @@ class VerificationGateTests(unittest.TestCase):
             runner.verify(self.output, self.candidates, comparison=True, desktop_checks=True)
 
     def test_sequential_runner_stops_after_failed_desktop_cleanup(self):
-        outcome = self.valid_outcome("egui", comparison=False)
-        outcome["desktop_integration"]["cleanup"]["status"] = "failed"
-        self.write("egui/outcome.json", outcome)
-        environment = dict(SELECTED_FRAMEWORKS='["egui", "gtk"]', CARGO_TARGET_DIR="target-fixture",
-                           COMPARISON="false", DESKTOP_CHECKS="true", REDUCED_CONTROL="false")
-        with patch.dict(os.environ, environment), \
-                patch.object(runner.sys, "argv", ["run_native_candidates.py", "--output", str(self.output)]), \
-                patch.object(runner.subprocess, "Popen", return_value=Mock(wait=Mock(return_value=0))) as launch:
-            self.assertEqual(runner.main(), 0)  # Evidence first; --verify-only fails afterward.
-        self.assertEqual(launch.call_count, 1)
-        self.assertEqual(json.loads((self.output / "executed-order.json").read_text()), ["egui"])
-        self.assertEqual(json.loads((self.output / "failed-candidates.json").read_text(encoding="utf-8")), ["egui"])
-        self.assertEqual(json.loads((self.output / "stopped-after.json").read_text(encoding="utf-8"))["name"], "egui")
+        for repetition, first in (("1", "egui"), ("2", "qt"), ("3", "gtk")):
+            with self.subTest(repetition=repetition):
+                output = self.output / f"r{repetition}"
+                environment = dict(SELECTED_FRAMEWORKS='["egui", "gtk", "qt"]', CARGO_TARGET_DIR="target-fixture",
+                                   COMPARISON="false", DESKTOP_CHECKS="true", REDUCED_CONTROL="false",
+                                   REPETITION=repetition)
+
+                def launch_probe(command):
+                    name = command[command.index("--name") + 1]
+                    outcome = self.valid_outcome(name, comparison=False)
+                    outcome["desktop_integration"]["cleanup"]["status"] = "failed"
+                    self.write(f"r{repetition}/{name}/outcome.json", outcome)
+                    return Mock(wait=Mock(return_value=0))
+
+                with patch.dict(os.environ, environment), \
+                        patch.object(runner.sys, "argv", ["run_native_candidates.py", "--output", str(output)]), \
+                        patch.object(runner.subprocess, "Popen", side_effect=launch_probe) as launch:
+                    self.assertEqual(runner.main(), 0)  # Upload evidence before strict verification.
+                launch.assert_called_once()
+                self.assertEqual(json.loads((output / "executed-order.json").read_text(encoding="utf-8")), [first])
+                self.assertEqual(json.loads((output / "failed-candidates.json").read_text(encoding="utf-8")), [first])
+                stopped = json.loads((output / "stopped-after.json").read_text(encoding="utf-8"))
+                self.assertEqual(stopped["name"], first)
+                self.assertIn("cleanup failed", stopped["reason"])
 
     def run_control(self, theme, launch):
         output = self.output / "control-run"
