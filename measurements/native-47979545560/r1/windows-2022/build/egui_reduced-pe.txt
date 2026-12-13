@@ -1,0 +1,629 @@
+Microsoft (R) COFF/PE Dumper Version 14.29.30159.0
+Copyright (C) Microsoft Corporation.  All rights reserved.
+
+
+Dump of file D:\a\rust-desktop-comparison\rust-desktop-comparison\target\release\veranda-egui-reduced-comparison.exe
+
+PE signature found
+
+File Type: EXECUTABLE IMAGE
+
+FILE HEADER VALUES
+            8664 machine (x64)
+               5 number of sections
+        6B177D14 time date stamp Tue Dec  8 03:44:20 2026
+               0 file pointer to symbol table
+               0 number of symbols
+              F0 size of optional header
+              22 characteristics
+                   Executable
+                   Application can handle large (>2GB) addresses
+
+OPTIONAL HEADER VALUES
+             20B magic # (PE32+)
+           14.44 linker version
+          928200 size of code
+          39C600 size of initialized data
+               0 size of uninitialized data
+          8D8AF0 entry point (00000001408D8AF0)
+            1000 base of code
+       140000000 image base (0000000140000000 to 0000000140CC8FFF)
+            1000 section alignment
+             200 file alignment
+            6.00 operating system version
+            0.00 image version
+            6.00 subsystem version
+               0 Win32 version
+          CC9000 size of image
+             400 size of headers
+               0 checksum
+               2 subsystem (Windows GUI)
+            8160 DLL characteristics
+                   High Entropy Virtual Addresses
+                   Dynamic base
+                   NX compatible
+                   Terminal Server Aware
+          100000 size of stack reserve
+            1000 size of stack commit
+          100000 size of heap reserve
+            1000 size of heap commit
+               0 loader flags
+              10 number of directories
+               0 [       0] RVA [size] of Export Directory
+          C68D0C [     1F4] RVA [size] of Import Directory
+               0 [       0] RVA [size] of Resource Directory
+          C6E000 [   4F530] RVA [size] of Exception Directory
+               0 [       0] RVA [size] of Certificates Directory
+          CBE000 [    AB78] RVA [size] of Base Relocation Directory
+          B5F7D0 [      54] RVA [size] of Debug Directory
+               0 [       0] RVA [size] of Architecture Directory
+               0 [       0] RVA [size] of Global Pointer Directory
+          B5F880 [      28] RVA [size] of Thread Storage Directory
+          B5F690 [     140] RVA [size] of Load Configuration Directory
+               0 [       0] RVA [size] of Bound Import Directory
+          92A000 [     A40] RVA [size] of Import Address Table Directory
+               0 [       0] RVA [size] of Delay Import Directory
+               0 [       0] RVA [size] of COM Descriptor Directory
+               0 [       0] RVA [size] of Reserved Directory
+
+
+SECTION HEADER #1
+   .text name
+  9280EE virtual size
+    1000 virtual address (0000000140001000 to 00000001409290ED)
+  928200 size of raw data
+     400 file pointer to raw data (00000400 to 009285FF)
+       0 file pointer to relocation table
+       0 file pointer to line numbers
+       0 number of relocations
+       0 number of line numbers
+60000020 flags
+         Code
+         Execute Read
+
+SECTION HEADER #2
+  .rdata name
+  341118 virtual size
+  92A000 virtual address (000000014092A000 to 0000000140C6B117)
+  341200 size of raw data
+  928600 file pointer to raw data (00928600 to 00C697FF)
+       0 file pointer to relocation table
+       0 file pointer to line numbers
+       0 number of relocations
+       0 number of line numbers
+40000040 flags
+         Initialized Data
+         Read Only
+
+  Debug Directories
+
+        Time Type        Size      RVA  Pointer
+    -------- ------- -------- -------- --------
+    6B177D14 cv            34 00B5F974   B5DF74    Format: RSDS, {A42C3BCF-0EB4-46FA-B87E-BF469032959C}, 1, veranda_egui_comparison.pdb
+    6B177D14 feat          14 00B5F9A8   B5DFA8    Counts: Pre-VC++ 11.00=423, C/C++=32, /GS=32, /sdl=0, guardN=32
+    6B177D14 coffgrp      330 00B5F9BC   B5DFBC
+
+  Section contains the following imports:
+
+    user32.dll
+             14092A758 Import Address Table
+             140C69798 Import Name Table
+                     0 time date stamp
+                     0 Index of first forwarder reference
+
+                           0 SendMessageW
+                         244 RegisterTouchWindow
+                           0 RemovePropW
+                           0 DisplayConfigGetDeviceInfo
+                           0 QueryDisplayConfig
+                           0 DefWindowProcW
+                           0 GetDisplayConfigBufferSizes
+                         183 GetTouchInputInfo
+                           0 GetSystemMetrics
+                           0 CreateWindowExA
+                           0 CallWindowProcW
+                          43 CloseTouchInputHandle
+                           0 DefWindowProcA
+                           0 SetWindowLongPtrW
+                           0 RegisterClassExA
+                           0 RedrawWindow
+                           0 InvalidateRgn
+                           0 GetActiveWindow
+                           0 ClientToScreen
+                           0 GetClientRect
+                           0 GetClassInfoExA
+                           0 SetPropW
+                           0 CreateIconFromResourceEx
+                           0 GetWindowLongPtrW
+                           0 GetPropW
+                           0 GetKeyboardLayout
+                           0 GetKeyState
+                           0 GetAsyncKeyState
+                           0 GetKeyboardState
+                           0 MapVirtualKeyExW
+                           0 TrackMouseEvent
+                           0 MonitorFromRect
+                           0 ScreenToClient
+                           0 PostMessageW
+                           0 ValidateRect
+                           0 IsIconic
+                           0 GetWindowRect
+                           0 IsWindowVisible
+                           0 DispatchMessageW
+                           0 TranslateMessage
+                           0 PeekMessageW
+                           0 DestroyWindow
+                           0 SetWindowTextW
+                           0 GetWindowTextW
+                           0 GetWindowTextLengthW
+                           0 SetForegroundWindow
+                           0 SendInput
+                           0 GetRawInputData
+                           0 IsProcessDPIAware
+                           0 ShowCursor
+                           0 ClipCursor
+                           0 GetClipCursor
+                           0 AdjustWindowRectEx
+                           0 GetMenu
+                           0 GetWindowLongW
+                           0 SetWindowLongW
+                           0 EnableMenuItem
+                           0 GetSystemMenu
+                           0 ShowWindow
+                           0 SetWindowDisplayAffinity
+                           0 DestroyCursor
+                           0 CreateIconIndirect
+                           0 ReleaseDC
+                           0 GetDC
+                           0 DestroyIcon
+                           0 CreateIcon
+                           0 CreateWindowExW
+                           0 RegisterClassExW
+                           0 MsgWaitForMultipleObjectsEx
+                           0 MapVirtualKeyW
+                           0 SetCapture
+                           0 RegisterWindowMessageA
+                           0 RegisterRawInputDevices
+                           0 EnumDisplayMonitors
+                           0 MonitorFromPoint
+                           0 SystemParametersInfoA
+                           0 ReleaseCapture
+                           0 GetCursorPos
+                           0 MonitorFromWindow
+                           0 GetMonitorInfoW
+                           0 SetWindowPlacement
+                           0 GetWindowPlacement
+                           0 FlashWindowEx
+                           0 SetCursor
+                           0 LoadCursorW
+                           0 GetForegroundWindow
+                           0 SetCursorPos
+                           0 ToUnicodeEx
+                           0 SetWindowPos
+                           0 ChangeDisplaySettingsExW
+
+    kernel32.dll
+             14092A3F0 Import Address Table
+             140C69430 Import Name Table
+                     0 time date stamp
+                     0 Index of first forwarder reference
+
+                           0 CloseHandle
+                           0 GetModuleHandleA
+                           0 RemoveVectoredExceptionHandler
+                           0 WaitForSingleObject
+                           0 CreateEventA
+                           0 AddVectoredExceptionHandler
+                         14E FlsSetValue
+                           0 QueryPerformanceCounter
+                           0 QueryPerformanceFrequency
+                         31A IsThreadAFiber
+                         213 GetModuleHandleW
+                         14B FlsAlloc
+                         14C FlsFree
+                         19E GetConsoleOutputCP
+                           0 SetUnhandledExceptionFilter
+                         518 WriteConsoleW
+                         37C MultiByteToWideChar
+                         1D5 GetEnvironmentVariableW
+                           0 UnhandledExceptionFilter
+                           0 IsDebuggerPresent
+                           0 LoadLibraryExA
+                           0 SetThreadErrorMode
+                         3EB ReleaseMutex
+                           0 GetModuleHandleExW
+                           0 GetProcessHeap
+                           0 HeapFree
+                           0 HeapAlloc
+                          8E CreateMutexA
+                         4EE WaitForSingleObjectEx
+                         507 WideCharToMultiByte
+                           0 FormatMessageW
+                           0 FreeLibrary
+                         4B0 SwitchToThread
+                           0 LoadLibraryExW
+                           0 Sleep
+                           0 GetProcAddress
+                           0 GetLastError
+                         112 ExitProcess
+                           0 InitializeSListHead
+                           0 GetCurrentThreadId
+                           0 LocaleNameToLCID
+                           0 CreateWaitableTimerExW
+                           0 SetWaitableTimer
+                           0 LoadLibraryA
+                         19B GetConsoleMode
+                         53C lstrlenW
+                         1AE GetCurrentDirectoryW
+                         1BA GetCurrentThread
+                         45F SetLastError
+                         1F4 GetFullPathNameW
+                         48F SetThreadStackGuarantee
+                         44F SetFileInformationByHandle
+                         26D GetStdHandle
+                         1B6 GetCurrentProcess
+                         284 GetSystemTimeAsFileTime
+                         2EA HeapReAlloc
+                          A6 CreateThread
+                           0 IsProcessorFeaturePresent
+                          82 CreateFileW
+                         1E3 GetFileInformationByHandleEx
+                         1E2 GetFileInformationByHandle
+                         455 SetFileTime
+                         412 RtlVirtualUnwind
+                         1B7 GetCurrentProcessId
+                         40C RtlLookupFunctionEntry
+                         406 RtlCaptureContext
+
+    dwmapi.dll
+             14092A330 Import Address Table
+             140C69370 Import Name Table
+                     0 time date stamp
+                     0 Index of first forwarder reference
+
+                           0 DwmSetWindowAttribute
+                           3 DwmEnableBlurBehindWindow
+
+    api-ms-win-core-synch-l1-2-0.dll
+             14092A050 Import Address Table
+             140C69090 Import Name Table
+                     0 time date stamp
+                     0 Index of first forwarder reference
+
+                           1 WakeByAddressAll
+                           0 WaitOnAddress
+                           0 WakeByAddressSingle
+
+    uiautomationcore.dll
+             14092A718 Import Address Table
+             140C69758 Import Name Table
+                     0 time date stamp
+                     0 Index of first forwarder reference
+
+                           0 UiaRaiseAutomationEvent
+                           0 UiaGetReservedMixedAttributeValue
+                           0 UiaRaiseAutomationPropertyChangedEvent
+                           0 UiaHostProviderFromHwnd
+                           0 UiaGetReservedNotSupportedValue
+                           0 UiaLookupId
+                           0 UiaReturnRawElementProvider
+
+    oleaut32.dll
+             14092A660 Import Address Table
+             140C696A0 Import Name Table
+                     0 time date stamp
+                     0 Index of first forwarder reference
+
+                           0 VariantClear
+                           0 SetErrorInfo
+                           0 SafeArrayCreateVector
+                           0 SysAllocStringLen
+                           0 SafeArrayPutElement
+                           0 SysStringLen
+                           0 SysFreeString
+                           0 GetErrorInfo
+
+    gdi32.dll
+             14092A358 Import Address Table
+             140C69398 Import Name Table
+                     0 time date stamp
+                     0 Index of first forwarder reference
+
+                           0 CreateBitmap
+                           0 DeleteObject
+                           0 SetBitmapBits
+                           0 GetDeviceCaps
+                           0 GetPixelFormat
+                           0 ChoosePixelFormat
+                           0 SetPixelFormat
+                           0 CreateRectRgn
+                           0 SwapBuffers
+                           0 CreateCompatibleBitmap
+                           0 DescribePixelFormat
+
+    ole32.dll
+             14092A628 Import Address Table
+             140C69668 Import Name Table
+                     0 time date stamp
+                     0 Index of first forwarder reference
+
+                           0 CoUninitialize
+                           0 CoCreateInstance
+                           0 RegisterDragDrop
+                           0 OleInitialize
+                           0 CoInitializeEx
+                           0 RevokeDragDrop
+
+    opengl32.dll
+             14092A6A8 Import Address Table
+             140C696E8 Import Name Table
+                     0 time date stamp
+                     0 Index of first forwarder reference
+
+                           0 wglGetProcAddress
+                           0 wglDeleteContext
+                           0 wglCreateContext
+                           0 wglGetCurrentContext
+                           0 wglMakeCurrent
+
+    setupapi.dll
+             14092A6D8 Import Address Table
+             140C69718 Import Name Table
+                     0 time date stamp
+                     0 Index of first forwarder reference
+
+                           0 SetupDiGetDeviceRegistryPropertyW
+                           0 SetupDiEnumDeviceInfo
+                           0 SetupDiDestroyDeviceInfoList
+                           0 SetupDiGetClassDevsW
+
+    dxgi.dll
+             14092A348 Import Address Table
+             140C69388 Import Name Table
+                     0 time date stamp
+                     0 Index of first forwarder reference
+
+                           0 CreateDXGIFactory1
+
+    combase.dll
+             14092A320 Import Address Table
+             140C69360 Import Name Table
+                     0 time date stamp
+                     0 Index of first forwarder reference
+
+                           0 CoCreateFreeThreadedMarshaler
+
+    bcryptprimitives.dll
+             14092A310 Import Address Table
+             140C69350 Import Name Table
+                     0 time date stamp
+                     0 Index of first forwarder reference
+
+                           0 ProcessPrng
+
+    shell32.dll
+             14092A700 Import Address Table
+             140C69740 Import Name Table
+                     0 time date stamp
+                     0 Index of first forwarder reference
+
+                          11 DragQueryFileW
+                           F DragFinish
+
+    imm32.dll
+             14092A3B8 Import Address Table
+             140C693F8 Import Name Table
+                     0 time date stamp
+                     0 Index of first forwarder reference
+
+                          47 ImmSetCompositionWindow
+                          42 ImmSetCandidateWindow
+                          1B ImmGetCompositionStringW
+                          1D ImmGetContext
+                           1 ImmAssociateContextEx
+                          3F ImmReleaseContext
+
+    uxtheme.dll
+             14092AA30 Import Address Table
+             140C69A70 Import Name Table
+                     0 time date stamp
+                     0 Index of first forwarder reference
+
+                          4A SetWindowTheme
+
+    ntdll.dll
+             14092A608 Import Address Table
+             140C69648 Import Name Table
+                     0 time date stamp
+                     0 Index of first forwarder reference
+
+                          A0 NtWriteFile
+                          79 NtReadFile
+                         17E RtlNtStatusToDosError
+
+    VCRUNTIME140.dll
+             14092A000 Import Address Table
+             140C69040 Import Name Table
+                     0 time date stamp
+                     0 Index of first forwarder reference
+
+                          3E memset
+                          1B __current_exception
+                           E __CxxFrameHandler3
+                          3C memcpy
+                          3B memcmp
+                          3D memmove
+                          1C __current_exception_context
+                           1 _CxxThrowException
+                           8 __C_specific_handler
+
+    api-ms-win-crt-math-l1-1-0.dll
+             14092A098 Import Address Table
+             140C690D8 Import Name Table
+                     0 time date stamp
+                     0 Index of first forwarder reference
+
+                          C0 fma
+                         11F trunc
+                          7C ceil
+                          BE floor
+                          E1 log2f
+                          CA fmodf
+                          51 asinh
+                          52 asinhf
+                          4C acosh
+                          7D ceilf
+                          4D acoshf
+                         113 sinf
+                         120 truncf
+                          91 cosf
+                          93 coshf
+                         112 sin
+                          92 cosh
+                          C9 fmod
+                         115 sinhf
+                         114 sinh
+                         119 tanf
+                         118 tan
+                         11B tanhf
+                         11A tanh
+                          4B acosf
+                          4A acos
+                          50 asinf
+                          B6 expf
+                           9 __setusermatherr
+                          4F asin
+                          57 atanf
+                          74 cbrtf
+                          73 cbrt
+                          2E _hypot
+                          2F _hypotf
+                          BF floorf
+                          C1 fmaf
+                          FE pow
+                          FF powf
+                          E0 log2
+                          DA log
+                          E6 logf
+                         109 round
+                         10A roundf
+                          B3 exp2
+                          B4 exp2f
+                          B2 exp
+                          DD log1p
+                          DE log1pf
+                          55 atan2
+                          56 atan2f
+                          54 atan
+                          90 cos
+
+    api-ms-win-crt-string-l1-1-0.dll
+             14092A2F8 Import Address Table
+             140C69338 Import Name Table
+                     0 time date stamp
+                     0 Index of first forwarder reference
+
+                          A3 wcslen
+                          8B strlen
+
+    api-ms-win-crt-runtime-l1-1-0.dll
+             14092A248 Import Address Table
+             140C69288 Import Name Table
+                     0 time date stamp
+                     0 Index of first forwarder reference
+
+                          3D _register_thread_local_exe_atexit_callback
+                          40 _seh_filter_exe
+                          42 _set_app_type
+                          18 _configure_narrow_argv
+                          34 _initialize_onexit_table
+                          28 _get_initial_narrow_environment
+                          36 _initterm
+                          37 _initterm_e
+                          55 exit
+                          23 _exit
+                          15 _c_exit
+                          33 _initialize_narrow_environment
+                           4 __p___argc
+                          67 terminate
+                          16 _cexit
+                          1E _crt_atexit
+                           5 __p___argv
+                          3C _register_onexit_function
+
+    api-ms-win-crt-stdio-l1-1-0.dll
+             14092A2E0 Import Address Table
+             140C69320 Import Name Table
+                     0 time date stamp
+                     0 Index of first forwarder reference
+
+                           1 __p__commode
+                          54 _set_fmode
+
+    api-ms-win-crt-locale-l1-1-0.dll
+             14092A088 Import Address Table
+             140C690C8 Import Name Table
+                     0 time date stamp
+                     0 Index of first forwarder reference
+
+                           8 _configthreadlocale
+
+    api-ms-win-crt-heap-l1-1-0.dll
+             14092A070 Import Address Table
+             140C690B0 Import Name Table
+                     0 time date stamp
+                     0 Index of first forwarder reference
+
+                          18 free
+                          16 _set_new_mode
+
+SECTION HEADER #3
+   .data name
+    10B0 virtual size
+  C6C000 virtual address (0000000140C6C000 to 0000000140C6D0AF)
+    1000 size of raw data
+  C69800 file pointer to raw data (00C69800 to 00C6A7FF)
+       0 file pointer to relocation table
+       0 file pointer to line numbers
+       0 number of relocations
+       0 number of line numbers
+C0000040 flags
+         Initialized Data
+         Read Write
+
+SECTION HEADER #4
+  .pdata name
+   4F530 virtual size
+  C6E000 virtual address (0000000140C6E000 to 0000000140CBD52F)
+   4F600 size of raw data
+  C6A800 file pointer to raw data (00C6A800 to 00CB9DFF)
+       0 file pointer to relocation table
+       0 file pointer to line numbers
+       0 number of relocations
+       0 number of line numbers
+40000040 flags
+         Initialized Data
+         Read Only
+
+SECTION HEADER #5
+  .reloc name
+    AB78 virtual size
+  CBE000 virtual address (0000000140CBE000 to 0000000140CC8B77)
+    AC00 size of raw data
+  CB9E00 file pointer to raw data (00CB9E00 to 00CC49FF)
+       0 file pointer to relocation table
+       0 file pointer to line numbers
+       0 number of relocations
+       0 number of line numbers
+42000040 flags
+         Initialized Data
+         Discardable
+         Read Only
+
+  Summary
+
+        2000 .data
+       50000 .pdata
+      342000 .rdata
+        B000 .reloc
+      929000 .text

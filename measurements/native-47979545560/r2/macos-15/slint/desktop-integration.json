@@ -1,0 +1,121 @@
+{
+  "schema_version": 1,
+  "profile": "desktop-acceptance-v1",
+  "status": "passed",
+  "startup_theme": {
+    "status": "passed",
+    "expected": "light",
+    "mean_client_luma": 238.989,
+    "screenshot": "desktop-startup.png",
+    "attempts": 1,
+    "same_window_and_pid": true,
+    "reason": null,
+    "timeout_seconds": 30,
+    "elapsed_seconds": 0.113
+  },
+  "live_theme": {
+    "status": "passed",
+    "transitions": [
+      {
+        "status": "passed",
+        "expected": "dark",
+        "mean_client_luma": 72.913,
+        "screenshot": "desktop-live-1-dark.png",
+        "attempts": 1,
+        "same_window_and_pid": true,
+        "reason": null,
+        "timeout_seconds": 8,
+        "elapsed_seconds": 0.118,
+        "system_setting": {
+          "source": "NSGlobalDomain AppleInterfaceStyle",
+          "value": "Dark",
+          "theme": "dark"
+        },
+        "luminance_delta": 166.076
+      },
+      {
+        "status": "passed",
+        "expected": "light",
+        "mean_client_luma": 241.659,
+        "screenshot": "desktop-live-2-light.png",
+        "attempts": 1,
+        "same_window_and_pid": true,
+        "reason": null,
+        "timeout_seconds": 8,
+        "elapsed_seconds": 0.115,
+        "system_setting": {
+          "source": "NSGlobalDomain AppleInterfaceStyle",
+          "value": null,
+          "theme": "light"
+        },
+        "luminance_delta": 168.746
+      }
+    ]
+  },
+  "clipboard": {
+    "status": "passed",
+    "expected_utf8": "desktop-40d6d5060ff9 München — Привет ✓",
+    "sentinel_utf8": "not-the-widget-40d6d5060ff9",
+    "protocol": "external Unicode seed → Ctrl/Cmd+V into filter → replace OS clipboard → Ctrl/Cmd+C → external read",
+    "focus": {
+      "status": "passed",
+      "requested_pid": 49694,
+      "requested_window": 47,
+      "system_events_frontmost_pids": "49694",
+      "activation_clicks": [],
+      "source": "macOS NSWorkspace frontmost application",
+      "observed_pid": "49694",
+      "attempts": 1
+    },
+    "paste_state": {
+      "status": "passed",
+      "line": "COMPARISON_STATE filter_len=39 matches=0 selected=project-001 snapshot=0 editor_focused=1 first_visible=none"
+    },
+    "pasted_screenshot": "desktop-clipboard-pasted.png",
+    "sentinel_verified": true,
+    "copied_utf8": "desktop-40d6d5060ff9 München — Привет ✓",
+    "post_reset_state": {
+      "status": "passed",
+      "line": "COMPARISON_STATE filter_len=0 matches=100 selected=project-001 snapshot=0 editor_focused=0 first_visible=project-001"
+    },
+    "restored_fixture_screenshot": "desktop-ready-for-idle.png",
+    "probe_helpers_reaped_before_idle": true
+  },
+  "cleanup": {
+    "status": "passed",
+    "errors": []
+  },
+  "limitations": [
+    "Appearance is verified by OS preference plus client-luminance heuristics; inspect screenshots for occlusion and custom styling",
+    "Clipboard tests cover Unicode text via standard widget shortcuts, not images, files, rich text or X11 primary selection",
+    "This driver verifies Linux X11 only, not native Wayland",
+    "Synthetic clipboard content replaces existing content; run only in a disposable desktop session"
+  ],
+  "system_theme_setup": {
+    "status": "passed",
+    "requested": "light",
+    "observed": {
+      "source": "NSGlobalDomain AppleInterfaceStyle",
+      "value": null,
+      "theme": "light"
+    }
+  },
+  "application_process": {
+    "pid": 49694,
+    "created": 1796702779.578175
+  },
+  "application_window": {
+    "pid": 49694,
+    "id": 47
+  },
+  "startup_focus": {
+    "status": "passed",
+    "requested_pid": 49694,
+    "requested_window": 47,
+    "system_events_frontmost_pids": "49694",
+    "activation_clicks": [],
+    "source": "macOS NSWorkspace frontmost application",
+    "observed_pid": "49694",
+    "attempts": 1
+  }
+}

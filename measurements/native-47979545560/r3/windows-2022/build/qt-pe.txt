@@ -1,0 +1,744 @@
+Microsoft (R) COFF/PE Dumper Version 14.29.30159.0
+Copyright (C) Microsoft Corporation.  All rights reserved.
+
+
+Dump of file D:\a\rust-desktop-comparison\rust-desktop-comparison\target\qt\Release\veranda-qt-comparison.exe
+
+PE signature found
+
+File Type: EXECUTABLE IMAGE
+
+FILE HEADER VALUES
+            8664 machine (x64)
+               6 number of sections
+        6B1786B6 time date stamp Tue Dec  8 04:25:26 2026
+               0 file pointer to symbol table
+               0 number of symbols
+              F0 size of optional header
+              22 characteristics
+                   Executable
+                   Application can handle large (>2GB) addresses
+
+OPTIONAL HEADER VALUES
+             20B magic # (PE32+)
+           14.44 linker version
+            6E00 size of code
+            CE00 size of initialized data
+               0 size of uninitialized data
+            6544 entry point (0000000140006544)
+            1000 base of code
+       140000000 image base (0000000140000000 to 0000000140016FFF)
+            1000 section alignment
+             200 file alignment
+            6.00 operating system version
+            0.00 image version
+            6.00 subsystem version
+               0 Win32 version
+           17000 size of image
+             400 size of headers
+               0 checksum
+               2 subsystem (Windows GUI)
+            8160 DLL characteristics
+                   High Entropy Virtual Addresses
+                   Dynamic base
+                   NX compatible
+                   Terminal Server Aware
+          100000 size of stack reserve
+            1000 size of stack commit
+          100000 size of heap reserve
+            1000 size of heap commit
+               0 loader flags
+              10 number of directories
+               0 [       0] RVA [size] of Export Directory
+            C66C [     12C] RVA [size] of Import Directory
+           15000 [     1E0] RVA [size] of Resource Directory
+           14000 [     648] RVA [size] of Exception Directory
+               0 [       0] RVA [size] of Certificates Directory
+           16000 [     448] RVA [size] of Base Relocation Directory
+            A570 [      1C] RVA [size] of Debug Directory
+               0 [       0] RVA [size] of Architecture Directory
+               0 [       0] RVA [size] of Global Pointer Directory
+            A600 [      28] RVA [size] of Thread Storage Directory
+            A430 [     140] RVA [size] of Load Configuration Directory
+               0 [       0] RVA [size] of Bound Import Directory
+            8000 [     F50] RVA [size] of Import Address Table Directory
+               0 [       0] RVA [size] of Delay Import Directory
+               0 [       0] RVA [size] of COM Descriptor Directory
+               0 [       0] RVA [size] of Reserved Directory
+
+
+SECTION HEADER #1
+   .text name
+    6C04 virtual size
+    1000 virtual address (0000000140001000 to 0000000140007C03)
+    6E00 size of raw data
+     400 file pointer to raw data (00000400 to 000071FF)
+       0 file pointer to relocation table
+       0 file pointer to line numbers
+       0 number of relocations
+       0 number of line numbers
+60000020 flags
+         Code
+         Execute Read
+
+SECTION HEADER #2
+  .rdata name
+    AFB0 virtual size
+    8000 virtual address (0000000140008000 to 0000000140012FAF)
+    B000 size of raw data
+    7200 file pointer to raw data (00007200 to 000121FF)
+       0 file pointer to relocation table
+       0 file pointer to line numbers
+       0 number of relocations
+       0 number of line numbers
+40000040 flags
+         Initialized Data
+         Read Only
+
+  Debug Directories
+
+        Time Type        Size      RVA  Pointer
+    -------- ------- -------- -------- --------
+    6B1786B6 coffgrp      340 0000B7AC     A9AC
+
+  Section contains the following imports:
+
+    Qt6Widgets.dll
+             1400084B0 Import Address Table
+             14000CC48 Import Name Table
+                     0 time date stamp
+                     0 Index of first forwarder reference
+
+                         9E0 ?dragMoveEvent@QListView@@MEAAXPEAVQDragMoveEvent@@@Z
+                         9D3 ?dragLeaveEvent@QListView@@MEAAXPEAVQDragLeaveEvent@@@Z
+                        1CFA ?startDrag@QListView@@MEAAXV?$QFlags@W4DropAction@Qt@@@@@Z
+                         D2F ?initViewItemOption@QListView@@MEBAXPEAVQStyleOptionViewItem@@@Z
+                        1240 ?paintEvent@QListView@@MEAAXPEAVQPaintEvent@@@Z
+                         C9E ?horizontalOffset@QListView@@MEBAHXZ
+                        203F ?verticalOffset@QListView@@MEBAHXZ
+                        1188 ?moveCursor@QListView@@MEAA?AVQModelIndex@@W4CursorAction@QAbstractItemView@@V?$QFlags@W4KeyboardModifier@Qt@@@@@Z
+                        1A7A ?setSelection@QListView@@MEAAXAEBVQRect@@V?$QFlags@W4SelectionFlag@QItemSelectionModel@@@@@Z
+                        2088 ?visualRegionForSelection@QListView@@MEBA?AVQRegion@@AEBVQItemSelection@@@Z
+                        1680 ?selectedIndexes@QListView@@MEBA?AV?$QList@VQModelIndex@@@@XZ
+                        1FE8 ?updateGeometries@QListView@@MEAAXXZ
+                         E29 ?isIndexHidden@QListView@@MEBA_NAEBVQModelIndex@@@Z
+                        1699 ?selectionChanged@QListView@@MEAAXAEBVQItemSelection@@0@Z
+                         7A4 ?currentChanged@QListView@@MEAAXAEBVQModelIndex@@0@Z
+                        2066 ?viewportSizeHint@QListView@@MEBA?AVQSize@@XZ
+                         BC6 ?geometry@QLayout@@UEBA?AVQRect@@XZ
+                         CF3 ?indexOf@QLayout@@UEBAHPEBVQLayoutItem@@@Z
+                         CF4 ?indexOf@QLayout@@UEBAHPEBVQWidget@@@Z
+                         E06 ?isEmpty@QLayout@@UEBA_NXZ
+                         74C ?controlTypes@QLayout@@UEBA?AV?$QFlags@W4ControlType@QSizePolicy@@@@XZ
+                        1547 ?replaceWidget@QLayout@@UEAAPEAVQLayoutItem@@PEAVQWidget@@0V?$QFlags@W4FindChildOption@Qt@@@@@Z
+                         F58 ?layout@QLayout@@UEAAPEAV1@XZ
+                         663 ?childEvent@QLayout@@MEAAXPEAVQChildEvent@@@Z
+                        1081 ?metaObject@QPushButton@@UEBAPEBUQMetaObject@@XZ
+                        140E ?qt_metacast@QPushButton@@UEAAPEAXPEBD@Z
+                        1386 ?qt_metacall@QPushButton@@UEAAHW4Call@QMetaObject@@HPEAPEAX@Z
+                        1C84 ?sizeHint@QPushButton@@UEBA?AVQSize@@XZ
+                        10E8 ?minimumSizeHint@QPushButton@@UEBA?AVQSize@@XZ
+                         AB1 ?event@QPushButton@@MEAA_NPEAVQEvent@@@Z
+                        1247 ?paintEvent@QPushButton@@MEAAXPEAVQPaintEvent@@@Z
+                         F27 ?keyPressEvent@QPushButton@@MEAAXPEAVQKeyEvent@@@Z
+                         B5A ?focusInEvent@QPushButton@@MEAAXPEAVQFocusEvent@@@Z
+                         B81 ?focusOutEvent@QPushButton@@MEAAXPEAVQFocusEvent@@@Z
+                        1132 ?mouseMoveEvent@QPushButton@@MEAAXPEAVQMouseEvent@@@Z
+                         D23 ?initStyleOption@QPushButton@@MEBAXPEAVQStyleOptionButton@@@Z
+                         C8C ?hitButton@QPushButton@@MEBA_NAEBVQPoint@@@Z
+                        1031 ?metaObject@QButtonGroup@@UEBAPEBUQMetaObject@@XZ
+                        13BE ?qt_metacast@QButtonGroup@@UEAAPEAXPEBD@Z
+                        1336 ?qt_metacall@QButtonGroup@@UEAAHW4Call@QMetaObject@@HPEAPEAX@Z
+                        20B1 ?widget@QLayoutItem@@UEBAPEAVQWidget@@XZ
+                        1CC9 ?spacerItem@QLayoutItem@@UEAAPEAVQSpacerItem@@XZ
+                        10D8 ?minimumSizeHint@QAbstractScrollArea@@UEBA?AVQSize@@XZ
+                        1C61 ?sizeHint@QAbstractScrollArea@@UEBA?AVQSize@@XZ
+                        1BF7 ?setupViewport@QAbstractScrollArea@@UEAAXPEAVQWidget@@@Z
+                         739 ?contextMenuEvent@QAbstractScrollArea@@MEAAXPEAVQContextMenuEvent@@@Z
+                         F40 ?keyboardSearch@QAbstractItemView@@UEAAXAEBVQString@@@Z
+                        1C9D ?sizeHintForRow@QAbstractItemView@@UEBAHH@Z
+                        1C99 ?sizeHintForColumn@QAbstractItemView@@UEBAHH@Z
+                         ECF ?itemDelegateForIndex@QAbstractItemView@@UEBAPEAVQAbstractItemDelegate@@AEBVQModelIndex@@@Z
+                         D4F ?inputMethodQuery@QAbstractItemView@@UEBA?AVQVariant@@W4InputMethodQuery@Qt@@@Z
+                        1666 ?selectAll@QAbstractItemView@@UEAAXXZ
+                         A44 ?edit@QAbstractItemView@@MEAA_NAEBVQModelIndex@@W4EditTrigger@1@PEAVQEvent@@@Z
+                        1FDC ?updateEditorData@QAbstractItemView@@MEAAXXZ
+                        1FDD ?updateEditorGeometries@QAbstractItemView@@MEAAXXZ
+                        2048 ?verticalScrollbarAction@QAbstractItemView@@MEAAXH@Z
+                         CA7 ?horizontalScrollbarAction@QAbstractItemView@@MEAAXH@Z
+                        204A ?verticalScrollbarValueChanged@QAbstractItemView@@MEAAXH@Z
+                         CAA ?horizontalScrollbarValueChanged@QAbstractItemView@@MEAAXH@Z
+                         6C0 ?closeEditor@QAbstractItemView@@MEAAXPEAVQWidget@@W4EndEditHint@QAbstractItemDelegate@@@Z
+                         715 ?commitData@QAbstractItemView@@MEAAXPEAVQWidget@@@Z
+                        1583 ?resizeEvent@QListView@@MEAAXPEAVQResizeEvent@@@Z
+                        112B ?mouseMoveEvent@QLabel@@MEAAXPEAVQMouseEvent@@@Z
+                         B61 ?focusNextPrevChild@QAbstractItemView@@MEAA_N_N@Z
+                        205D ?viewportEvent@QAbstractItemView@@MEAA_NPEAVQEvent@@@Z
+                        113F ?mousePressEvent@QAbstractItemView@@MEAAXPEAVQMouseEvent@@@Z
+                        110D ?mouseDoubleClickEvent@QAbstractItemView@@MEAAXPEAVQMouseEvent@@@Z
+                         9C0 ?dragEnterEvent@QAbstractItemView@@MEAAXPEAVQDragEnterEvent@@@Z
+                         B4A ?focusInEvent@QAbstractItemView@@MEAAXPEAVQFocusEvent@@@Z
+                         B72 ?focusOutEvent@QAbstractItemView@@MEAAXPEAVQFocusEvent@@@Z
+                         F12 ?keyPressEvent@QAbstractItemView@@MEAAXPEAVQKeyEvent@@@Z
+                         D42 ?inputMethodEvent@QAbstractItemView@@MEAAXPEAVQInputMethodEvent@@@Z
+                         ACE ?eventFilter@QAbstractItemView@@MEAA_NPEAVQObject@@PEAVQEvent@@@Z
+                        1069 ?metaObject@QLineEdit@@UEBAPEBUQMetaObject@@XZ
+                        13F6 ?qt_metacast@QLineEdit@@UEAAPEAXPEBD@Z
+                        136E ?qt_metacall@QLineEdit@@UEAAHW4Call@QMetaObject@@HPEAPEAX@Z
+                        1C7C ?sizeHint@QLineEdit@@UEBA?AVQSize@@XZ
+                        10E3 ?minimumSizeHint@QLineEdit@@UEBA?AVQSize@@XZ
+                        114F ?mousePressEvent@QLineEdit@@MEAAXPEAVQMouseEvent@@@Z
+                        112C ?mouseMoveEvent@QLineEdit@@MEAAXPEAVQMouseEvent@@@Z
+                        116E ?mouseReleaseEvent@QLineEdit@@MEAAXPEAVQMouseEvent@@@Z
+                        1115 ?mouseDoubleClickEvent@QLineEdit@@MEAAXPEAVQMouseEvent@@@Z
+                         F21 ?keyPressEvent@QLineEdit@@MEAAXPEAVQKeyEvent@@@Z
+                         F37 ?keyReleaseEvent@QLineEdit@@MEAAXPEAVQKeyEvent@@@Z
+                         B56 ?focusInEvent@QLineEdit@@MEAAXPEAVQFocusEvent@@@Z
+                         B7D ?focusOutEvent@QLineEdit@@MEAAXPEAVQFocusEvent@@@Z
+                        123F ?paintEvent@QLineEdit@@MEAAXPEAVQPaintEvent@@@Z
+                         9C7 ?dragEnterEvent@QLineEdit@@MEAAXPEAVQDragEnterEvent@@@Z
+                         9DF ?dragMoveEvent@QLineEdit@@MEAAXPEAVQDragMoveEvent@@@Z
+                         9D2 ?dragLeaveEvent@QLineEdit@@MEAAXPEAVQDragLeaveEvent@@@Z
+                         A32 ?dropEvent@QLineEdit@@MEAAXPEAVQDropEvent@@@Z
+                         635 ?changeEvent@QLineEdit@@MEAAXPEAVQEvent@@@Z
+                         743 ?contextMenuEvent@QLineEdit@@MEAAXPEAVQContextMenuEvent@@@Z
+                         D49 ?inputMethodEvent@QLineEdit@@MEAAXPEAVQInputMethodEvent@@@Z
+                         D1F ?initStyleOption@QLineEdit@@MEBAXPEAVQStyleOptionFrame@@@Z
+                         D59 ?inputMethodQuery@QLineEdit@@UEBA?AVQVariant@@W4InputMethodQuery@Qt@@@Z
+                        1E8B ?timerEvent@QLineEdit@@UEAAXPEAVQTimerEvent@@@Z
+                         AA5 ?event@QLineEdit@@UEAA_NPEAVQEvent@@@Z
+                         4E7 ?addItem@QBoxLayout@@UEAAXPEAVQLayoutItem@@@Z
+                        1CCC ?spacing@QBoxLayout@@UEBAHXZ
+                        1ABC ?setSpacing@QBoxLayout@@UEAAXH@Z
+                        1C63 ?sizeHint@QBoxLayout@@UEBA?AVQSize@@XZ
+                        10CD ?minimumSize@QBoxLayout@@UEBA?AVQSize@@XZ
+                        1008 ?maximumSize@QBoxLayout@@UEBA?AVQSize@@XZ
+                         C2E ?hasHeightForWidth@QBoxLayout@@UEBA_NXZ
+                         C4F ?heightForWidth@QBoxLayout@@UEBAHH@Z
+                        10C7 ?minimumHeightForWidth@QBoxLayout@@UEBAHH@Z
+                         AF4 ?expandingDirections@QBoxLayout@@UEBA?AV?$QFlags@W4Orientation@Qt@@@@XZ
+                         DBF ?invalidate@QBoxLayout@@UEAAXXZ
+                         EA4 ?itemAt@QBoxLayout@@UEBAPEAVQLayoutItem@@H@Z
+                        1E20 ?takeAt@QBoxLayout@@UEAAPEAVQLayoutItem@@H@Z
+                         760 ?count@QBoxLayout@@UEBAHXZ
+                        1877 ?setGeometry@QBoxLayout@@UEAAXAEBVQRect@@@Z
+                        10A7 ?metaObject@QVBoxLayout@@UEBAPEBUQMetaObject@@XZ
+                        1434 ?qt_metacast@QVBoxLayout@@UEAAPEAXPEBD@Z
+                        13AC ?qt_metacall@QVBoxLayout@@UEAAHW4Call@QMetaObject@@HPEAPEAX@Z
+                        1D0E ?staticMetaObject@QApplication@@2UQMetaObject@@B
+                        1D11 ?staticMetaObject@QButtonGroup@@2UQMetaObject@@B
+                        1D49 ?staticMetaObject@QLineEdit@@2UQMetaObject@@B
+                        1D0C ?staticMetaObject@QAbstractSlider@@2UQMetaObject@@B
+                        1D4B ?staticMetaObject@QListWidget@@2UQMetaObject@@B
+                        1D08 ?staticMetaObject@QAbstractButton@@2UQMetaObject@@B
+                        185E ?setFont@QWidget@@QEAAXAEBVQFont@@@Z
+                        1E8C ?timerEvent@QListView@@MEAAXPEAVQTimerEvent@@@Z
+                        20A0 ?wheelEvent@QListView@@MEAAXPEAVQWheelEvent@@@Z
+                        116F ?mouseReleaseEvent@QListView@@MEAAXPEAVQMouseEvent@@@Z
+                        112D ?mouseMoveEvent@QListView@@MEAAXPEAVQMouseEvent@@@Z
+                        15E2 ?rowsAboutToBeRemoved@QListView@@MEAAXAEBVQModelIndex@@HH@Z
+                        15E8 ?rowsInserted@QListView@@MEAAXAEBVQModelIndex@@HH@Z
+                         93F ?dataChanged@QListView@@MEAAXAEBVQModelIndex@@0AEBV?$QList@H@@@Z
+                        162C ?scrollContentsBy@QListView@@MEAAXHH@Z
+                        1A30 ?setRootIndex@QListView@@UEAAXAEBVQModelIndex@@@Z
+                        1551 ?reset@QListView@@UEAAXXZ
+                         990 ?doItemsLayout@QListView@@UEAAXXZ
+                         CEB ?indexAt@QListView@@UEBA?AVQModelIndex@@AEBVQPoint@@@Z
+                        163A ?scrollTo@QListView@@UEAAXAEBVQModelIndex@@W4ScrollHint@QAbstractItemView@@@Z
+                        2080 ?visualRect@QListView@@UEBA?AVQRect@@AEBVQModelIndex@@@Z
+                         D19 ?initStyleOption@QFrame@@MEBAXPEAVQStyleOptionFrame@@@Z
+                         631 ?changeEvent@QFrame@@MEAAXPEAVQEvent@@@Z
+                        1E85 ?timerEvent@QAbstractButton@@MEAAXPEAVQTimerEvent@@@Z
+                         626 ?changeEvent@QAbstractButton@@MEAAXPEAVQEvent@@@Z
+                        115F ?mouseReleaseEvent@QAbstractButton@@MEAAXPEAVQMouseEvent@@@Z
+                        113E ?mousePressEvent@QAbstractButton@@MEAAXPEAVQMouseEvent@@@Z
+                         F2E ?keyReleaseEvent@QAbstractButton@@MEAAXPEAVQKeyEvent@@@Z
+                         653 ?checkStateSet@QAbstractButton@@MEAAXXZ
+                        11B6 ?nextCheckState@QAbstractButton@@MEAAXXZ
+                        196D ?setModel@QListWidget@@EEAAXPEAVQAbstractItemModel@@@Z
+                        1DD5 ?supportedDropActions@QListWidget@@MEBA?AV?$QFlags@W4DropAction@Qt@@@@XZ
+                         A3C ?dropMimeData@QListWidget@@MEAA_NHPEBVQMimeData@@W4DropAction@Qt@@@Z
+                        10B4 ?mimeData@QListWidget@@MEBAPEAVQMimeData@@AEBV?$QList@PEAVQListWidgetItem@@@@@Z
+                        10B8 ?mimeTypes@QListWidget@@MEBA?AV?$QList@VQString@@@@XZ
+                         AA7 ?event@QListWidget@@MEAA_NPEAVQEvent@@@Z
+                         A34 ?dropEvent@QListWidget@@MEAAXPEAVQDropEvent@@@Z
+                        1A86 ?setSelectionModel@QListWidget@@UEAAXPEAVQItemSelectionModel@@@Z
+                        1370 ?qt_metacall@QListWidget@@UEAAHW4Call@QMetaObject@@HPEAPEAX@Z
+                        13F8 ?qt_metacast@QListWidget@@UEAAPEAXPEBD@Z
+                        106B ?metaObject@QListWidget@@UEBAPEBUQMetaObject@@XZ
+                        1366 ?qt_metacall@QHBoxLayout@@UEAAHW4Call@QMetaObject@@HPEAPEAX@Z
+                        13EE ?qt_metacast@QHBoxLayout@@UEAAPEAXPEBD@Z
+                        1061 ?metaObject@QHBoxLayout@@UEBAPEBUQMetaObject@@XZ
+                         B6D ?focusNextPrevChild@QWidget@@MEAA_N_N@Z
+                         D5E ?inputMethodQuery@QWidget@@UEBA?AVQVariant@@W4InputMethodQuery@Qt@@@Z
+                         D4C ?inputMethodEvent@QWidget@@MEAAXPEAVQInputMethodEvent@@@Z
+                        1C07 ?sharedPainter@QWidget@@MEBAPEAVQPainter@@XZ
+                        14E0 ?redirected@QWidget@@MEBAPEAVQPaintDevice@@PEAVQPoint@@@Z
+                         D0F ?initPainter@QWidget@@MEBAXPEAVQPainter@@@Z
+                        10B0 ?metric@QWidget@@MEBAHW4PaintDeviceMetric@QPaintDevice@@@Z
+                         645 ?changeEvent@QWidget@@MEAAXPEAVQEvent@@@Z
+                        11A4 ?nativeEvent@QWidget@@MEAA_NAEBVQByteArray@@PEAXPEA_J@Z
+                         C76 ?hideEvent@QWidget@@MEAAXPEAVQHideEvent@@@Z
+                        1C2B ?showEvent@QWidget@@MEAAXPEAVQShowEvent@@@Z
+                         A3A ?dropEvent@QWidget@@MEAAXPEAVQDropEvent@@@Z
+                         9D6 ?dragLeaveEvent@QWidget@@MEAAXPEAVQDragLeaveEvent@@@Z
+                         9E4 ?dragMoveEvent@QWidget@@MEAAXPEAVQDragMoveEvent@@@Z
+                         9CA ?dragEnterEvent@QWidget@@MEAAXPEAVQDragEnterEvent@@@Z
+                         491 ?actionEvent@QWidget@@MEAAXPEAVQActionEvent@@@Z
+                        1E1B ?tabletEvent@QWidget@@MEAAXPEAVQTabletEvent@@@Z
+                         749 ?contextMenuEvent@QWidget@@MEAAXPEAVQContextMenuEvent@@@Z
+                         6C8 ?closeEvent@QWidget@@MEAAXPEAVQCloseEvent@@@Z
+                        1593 ?resizeEvent@QWidget@@MEAAXPEAVQResizeEvent@@@Z
+                        1193 ?moveEvent@QWidget@@MEAAXPEAVQMoveEvent@@@Z
+                        1258 ?paintEvent@QWidget@@MEAAXPEAVQPaintEvent@@@Z
+                         F6C ?leaveEvent@QWidget@@MEAAXPEAVQEvent@@@Z
+                         A85 ?enterEvent@QWidget@@MEAAXPEAVQEnterEvent@@@Z
+                         B84 ?focusOutEvent@QWidget@@MEAAXPEAVQFocusEvent@@@Z
+                         B5C ?focusInEvent@QWidget@@MEAAXPEAVQFocusEvent@@@Z
+                         F3A ?keyReleaseEvent@QWidget@@MEAAXPEAVQKeyEvent@@@Z
+                         F2D ?keyPressEvent@QWidget@@MEAAXPEAVQKeyEvent@@@Z
+                        20A6 ?wheelEvent@QWidget@@MEAAXPEAVQWheelEvent@@@Z
+                        113C ?mouseMoveEvent@QWidget@@MEAAXPEAVQMouseEvent@@@Z
+                        111B ?mouseDoubleClickEvent@QWidget@@MEAAXPEAVQMouseEvent@@@Z
+                        117D ?mouseReleaseEvent@QWidget@@MEAAXPEAVQMouseEvent@@@Z
+                        115E ?mousePressEvent@QWidget@@MEAAXPEAVQMouseEvent@@@Z
+                         AC9 ?event@QWidget@@MEAA_NPEAVQEvent@@@Z
+                        122E ?paintEngine@QWidget@@UEBAPEAVQPaintEngine@@XZ
+                         C35 ?hasHeightForWidth@QWidget@@UEBA_NXZ
+                         C58 ?heightForWidth@QWidget@@UEBAHH@Z
+                        10EF ?minimumSizeHint@QWidget@@UEBA?AVQSize@@XZ
+                        1C94 ?sizeHint@QWidget@@UEBA?AVQSize@@XZ
+                        1BAA ?setVisible@QWidget@@UEAAX_N@Z
+                         970 ?devType@QWidget@@UEBAHXZ
+                        13AD ?qt_metacall@QWidget@@UEAAHW4Call@QMetaObject@@HPEAPEAX@Z
+                        1435 ?qt_metacast@QWidget@@UEAAPEAXPEBD@Z
+                        10A8 ?metaObject@QWidget@@UEBAPEBUQMetaObject@@XZ
+                        20F6 ?write@QListWidgetItem@@UEBAXAEAVQDataStream@@@Z
+                        14D3 ?read@QListWidgetItem@@UEAAXAEAVQDataStream@@@Z
+                         2C0 ??MQListWidgetItem@@UEBA_NAEBV0@@Z
+                        17AD ?setData@QListWidgetItem@@UEAAXHAEBVQVariant@@@Z
+                         93A ?data@QListWidgetItem@@UEBA?AVQVariant@@H@Z
+                         6B5 ?clone@QListWidgetItem@@UEBAPEAV1@XZ
+                         B67 ?focusNextPrevChild@QLabel@@MEAA_N_N@Z
+                         B7C ?focusOutEvent@QLabel@@MEAAXPEAVQFocusEvent@@@Z
+                         B55 ?focusInEvent@QLabel@@MEAAXPEAVQFocusEvent@@@Z
+                         742 ?contextMenuEvent@QLabel@@MEAAXPEAVQContextMenuEvent@@@Z
+                        1BDD ?setWindowTitle@QWidget@@QEAAXAEBVQString@@@Z
+                        116D ?mouseReleaseEvent@QLabel@@MEAAXPEAVQMouseEvent@@@Z
+                        1839 ?setFixedWidth@QWidget@@QEAAXH@Z
+                        1958 ?setMinimumHeight@QWidget@@QEAAXH@Z
+                        114E ?mousePressEvent@QLabel@@MEAAXPEAVQMouseEvent@@@Z
+                         634 ?changeEvent@QLabel@@MEAAXPEAVQEvent@@@Z
+                        123E ?paintEvent@QLabel@@MEAAXPEAVQPaintEvent@@@Z
+                         F20 ?keyPressEvent@QLabel@@MEAAXPEAVQKeyEvent@@@Z
+                         AA4 ?event@QLabel@@MEAA_NPEAVQEvent@@@Z
+                         C53 ?heightForWidth@QLabel@@UEBAHH@Z
+                        10E2 ?minimumSizeHint@QLabel@@UEBA?AVQSize@@XZ
+                        1C7B ?sizeHint@QLabel@@UEBA?AVQSize@@XZ
+                        136C ?qt_metacall@QLabel@@UEAAHW4Call@QMetaObject@@HPEAPEAX@Z
+                        13F4 ?qt_metacast@QLabel@@UEAAPEAXPEBD@Z
+                        1067 ?metaObject@QLabel@@UEBAPEBUQMetaObject@@XZ
+                         216 ??1QPushButton@@UEAA@XZ
+                          DB ??0QPushButton@@QEAA@AEBVQString@@PEAVQWidget@@@Z
+                         6AB ?clicked@QAbstractButton@@QEAAX_N@Z
+                        173D ?setChecked@QAbstractButton@@QEAAX_N@Z
+                        173B ?setCheckable@QAbstractButton@@QEAAX_N@Z
+                         7CD ?currentItemChanged@QListWidget@@QEAAXPEAVQListWidgetItem@@0@Z
+                         EB2 ?itemAt@QListWidget@@QEBAPEAVQListWidgetItem@@HH@Z
+                        1794 ?setCurrentRow@QListWidget@@QEAAXH@Z
+                         E9C ?item@QListWidget@@QEBAPEAVQListWidgetItem@@H@Z
+                         1FF ??1QListWidget@@UEAA@XZ
+                          B5 ??0QListWidget@@QEAA@PEAVQWidget@@@Z
+                        1AA0 ?setSizeHint@QListWidgetItem@@QEAAXAEBVQSize@@@Z
+                        18A1 ?setHidden@QListWidgetItem@@QEAAX_N@Z
+                         200 ??1QListWidgetItem@@UEAA@XZ
+                          B8 ??0QListWidgetItem@@QEAA@AEBVQString@@PEAVQListWidget@@H@Z
+                        2031 ?valueChanged@QAbstractSlider@@QEAAXH@Z
+                        18AC ?setHorizontalScrollBarPolicy@QAbstractScrollArea@@QEAAXW4ScrollBarPolicy@Qt@@@Z
+                        2045 ?verticalScrollBar@QAbstractScrollArea@@QEBAPEAVQScrollBar@@XZ
+                        1E55 ?textChanged@QLineEdit@@QEAAXAEBVQString@@@Z
+                        1669 ?selectAll@QLineEdit@@QEAAXXZ
+                        1E45 ?text@QLineEdit@@QEBA?AVQString@@XZ
+                         1FD ??1QLineEdit@@UEAA@XZ
+                          B2 ??0QLineEdit@@QEAA@PEAVQWidget@@@Z
+                        1B23 ?setText@QLabel@@QEAAXAEBVQString@@@Z
+                        1715 ?setBuddy@QLabel@@QEAAXPEAVQWidget@@@Z
+                        1BE2 ?setWordWrap@QLabel@@QEAAX_N@Z
+                        16D6 ?setAlignment@QLabel@@QEAAXV?$QFlags@W4AlignmentFlag@Qt@@@@@Z
+                         1F9 ??1QLabel@@UEAA@XZ
+                          AA ??0QLabel@@QEAA@AEBVQString@@PEAVQWidget@@V?$QFlags@W4WindowType@Qt@@@@@Z
+                          AB ??0QLabel@@QEAA@PEAVQWidget@@V?$QFlags@W4WindowType@Qt@@@@@Z
+                         735 ?contentsRect@QWidget@@QEBA?AVQRect@@XZ
+                         E92 ?isVisible@QWidget@@QEBA_NXZ
+                        156E ?resize@QWidget@@QEAAXHH@Z
+                        1C11 ?show@QWidget@@QEAAXXZ
+                         C2A ?hasFocus@QWidget@@QEBA_NXZ
+                        1847 ?setFocus@QWidget@@QEAAXW4FocusReason@Qt@@@Z
+                        16A0 ?selectionCommand@QAbstractItemView@@MEBA?AV?$QFlags@W4SelectionFlag@QItemSelectionModel@@@@AEBVQModelIndex@@PEBVQEvent@@@Z
+                        16C4 ?setAccessibleName@QWidget@@QEAAXAEBVQString@@@Z
+                         261 ??1QWidget@@UEAA@XZ
+                         182 ??0QWidget@@QEAA@PEAV0@V?$QFlags@W4WindowType@Qt@@@@@Z
+                         260 ??1QVBoxLayout@@UEAA@XZ
+                         17F ??0QVBoxLayout@@QEAA@PEAVQWidget@@@Z
+                         180 ??0QVBoxLayout@@QEAA@XZ
+                         1F1 ??1QHBoxLayout@@UEAA@XZ
+                          9C ??0QHBoxLayout@@QEAA@XZ
+                         4F9 ?addLayout@QBoxLayout@@QEAAXPEAVQLayout@@H@Z
+                         52F ?addWidget@QBoxLayout@@QEAAXPEAVQWidget@@HV?$QFlags@W4AlignmentFlag@Qt@@@@@Z
+                         51E ?addStretch@QBoxLayout@@QEAAXH@Z
+                        176A ?setContentsMargins@QLayout@@QEAAXHHHH@Z
+                         CDB ?idClicked@QButtonGroup@@QEAAXH@Z
+                         4CE ?addButton@QButtonGroup@@QEAAXPEAVQAbstractButton@@H@Z
+                         19F ??1QButtonGroup@@UEAA@XZ
+                          13 ??0QButtonGroup@@QEAA@PEAVQObject@@@Z
+                         B47 ?focusChanged@QApplication@@QEAAXPEAVQWidget@@0@Z
+                         AE4 ?exec@QApplication@@SAHXZ
+                        1AE8 ?setStyle@QApplication@@SAPEAVQStyle@@AEBVQString@@@Z
+                        1DB2 ?style@QApplication@@SAPEAVQStyle@@XZ
+                         19B ??1QApplication@@UEAA@XZ
+                         A4F ?editorDestroyed@QAbstractItemView@@MEAAXPEAVQObject@@@Z
+                           F ??0QApplication@@QEAA@AEAHPEAPEADH@Z
+
+    Qt6Gui.dll
+             1400083F8 Import Address Table
+             14000CB90 Import Name Table
+                     0 time date stamp
+                     0 Index of first forwarder reference
+
+                        241A ?staticMetaObject@QStyleHints@@2UQMetaObject@@B
+                        2417 ?staticMetaObject@QShortcut@@2UQMetaObject@@B
+                        107B ?event@QShortcut@@MEAA_NPEAVQEvent@@@Z
+                        1C21 ?qt_metacall@QShortcut@@UEAAHW4Call@QMetaObject@@HPEAPEAX@Z
+                        1C67 ?qt_metacast@QShortcut@@UEAAPEAXPEBD@Z
+                        18BE ?metaObject@QShortcut@@UEBAPEBUQMetaObject@@XZ
+                         C81 ?colorSchemeChanged@QStyleHints@@QEAAXW4ColorScheme@Qt@@@Z
+                         C80 ?colorScheme@QStyleHints@@QEBA?AW4ColorScheme@Qt@@XZ
+                         974 ?activated@QShortcut@@QEAAXXZ
+                         50F ??1QShortcut@@UEAA@XZ
+                         302 ??0QShortcut@@QEAA@W4StandardKey@QKeySequence@@PEAVQObject@@PEBD2W4ShortcutContext@Qt@@@Z
+                        22F4 ?setWeight@QFont@@QEAAXW4Weight@1@@Z
+                        2191 ?setPointSize@QFont@@QEAAXH@Z
+                         44F ??1QFont@@QEAA@XZ
+                         12E ??0QFont@@QEAA@AEBV0@@Z
+                         C6D ?color@QPalette@@QEBAAEBVQColor@@W4ColorRole@1@@Z
+                         4AB ??1QPalette@@QEAA@XZ
+                        2460 ?styleHints@QGuiApplication@@SAPEAVQStyleHints@@XZ
+                        1A1B ?palette@QGuiApplication@@SA?AVQPalette@@XZ
+                        1A8E ?platformName@QGuiApplication@@SA?AVQString@@XZ
+                        1938 ?name@QColor@@QEBA?AVQString@@W4NameFormat@1@@Z
+                         EE2 ?devicePixelRatio@QPaintDevice@@QEBANXZ
+
+    Qt6Core.dll
+             140008230 Import Address Table
+             14000C9C8 Import Name Table
+                     0 time date stamp
+                     0 Index of first forwarder reference
+
+                         CDE ?disconnectNotify@QObject@@MEAAXAEBVQMetaMethod@@@Z
+                         AC9 ?connectNotify@QObject@@MEAAXAEBVQMetaMethod@@@Z
+                         BC6 ?customEvent@QObject@@MEAAXPEAVQEvent@@@Z
+                         9CB ?childEvent@QObject@@MEAAXPEAVQChildEvent@@@Z
+                        1C6F ?timerEvent@QObject@@MEAAXPEAVQTimerEvent@@@Z
+                         DC0 ?eventFilter@QObject@@UEAA_NPEAV1@PEAVQEvent@@@Z
+                         DB0 ?event@QObject@@UEAA_NPEAVQEvent@@@Z
+                        162B ?qt_metacall@QObject@@UEAAHW4Call@QMetaObject@@HPEAPEAX@Z
+                        1662 ?qt_metacast@QObject@@UEAAPEAXPEBD@Z
+                        1362 ?metaObject@QObject@@UEBAPEBUQMetaObject@@XZ
+                        1AB3 ?singleShotImpl@QTimer@@CAXHW4TimerType@Qt@@PEBVQObject@@PEAVQSlotObjectBase@QtPrivate@@@Z
+                         C97 ?defaultTypeFor@QTimer@@CA?AW4TimerType@Qt@@H@Z
+                        1CE5 ?toInt@QVariant@@QEBAHPEA_N@Z
+                         29B ??0QVariant@@QEAA@H@Z
+                         3A1 ??1QVariant@@QEAA@XZ
+                        1AC8 ?size@QRect@@QEBA?AVQSize@@XZ
+                         F9B ?height@QSize@@QEBAHXZ
+                        1F30 ?width@QSize@@QEBAHXZ
+                         20C ??0QSize@@QEAA@HH@Z
+                        103B ?instance@QCoreApplication@@SAPEAV1@XZ
+                        18C5 ?setApplicationName@QCoreApplication@@SAXAEBVQString@@@Z
+                         AC5 ?connectImpl@QObject@@CA?AVConnection@QMetaObject@@PEBV1@PEAPEAX01PEAVQSlotObjectBase@QtPrivate@@W4ConnectionType@Qt@@PEBHPEBU3@@Z
+                        1035 ?installEventFilter@QObject@@QEAAXPEAV1@@Z
+                         91A ?blockSignals@QObject@@QEAA_N_N@Z
+                        147C ?objectName@QObject@@QEBA?AVQString@@XZ
+                         365 ??1QObject@@UEAA@XZ
+                         1AF ??0QObject@@QEAA@PEAV0@@Z
+                         2F1 ??1Connection@QMetaObject@@QEAA@XZ
+                         A84 ?compare_helper@QString@@CAHPEBVQChar@@_JPEBD1W4CaseSensitivity@Qt@@@Z
+                         21A ??0QString@@QEAA@$$QEAU?$QArrayDataPointer@_S@@@Z
+                        1D4D ?toStdString@QString@@QEBA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ
+                         683 ??YQString@@QEAAAEAV0@PEBD@Z
+                         21E ??0QString@@QEAA@PEBD@Z
+                         EF7 ?fromUtf8@QString@@SA?AV1@VQByteArrayView@@@Z
+                        1DA7 ?toUcs4@QString@@QEBA?AV?$QList@I@@XZ
+                         855 ?append@QString@@QEAAAEAV1@AEBV1@@Z
+                        1B70 ?startsWith@QString@@QEBA_NAEBV1@W4CaseSensitivity@Qt@@@Z
+                         FD5 ?indexOf@QString@@QEBA_JAEBV1@_JW4CaseSensitivity@Qt@@@Z
+                         873 ?arg@QString@@QEBA?AV1@HHHVQChar@@@Z
+                         ADB ?constData@QString@@QEBAPEBVQChar@@XZ
+                        1ACC ?size@QString@@QEBA_JXZ
+                         21B ??0QString@@QEAA@$$QEAV0@@Z
+                         389 ??1QString@@QEAA@XZ
+                        1ABC ?size@QByteArray@@QEBA_JXZ
+                         8C5 ?begin@QByteArray@@QEBAPEBDXZ
+                         30F ??1QByteArray@@QEAA@XZ
+                         AD9 ?constData@QByteArrayView@@QEBAPEBDXZ
+                         C3D ?data@QByteArrayView@@QEBAPEBDXZ
+                        1ABD ?size@QByteArrayView@@QEBA_JXZ
+                         9A1 ?castHelper@QByteArrayView@@CAPEBDPEBD@Z
+                          AD ??0QChar@@QEAA@_S@Z
+                          AA ??0QChar@@QEAA@UQLatin1Char@@@Z
+                        1578 ?qEnvironmentVariableIsSet@@YA_NPEBD@Z
+                        1575 ?qEnvironmentVariable@@YA?AVQString@@PEBDAEBV1@@Z
+                        15EB ?qgetenv@@YA?AVQByteArray@@PEBD@Z
+                        1F97 qVersion
+
+    KERNEL32.dll
+             140008000 Import Address Table
+             14000C798 Import Name Table
+                     0 time date stamp
+                     0 Index of first forwarder reference
+
+                         50E RtlCaptureContext
+                         516 RtlLookupFunctionEntry
+                         51D RtlVirtualUnwind
+                         600 UnhandledExceptionFilter
+                         5BD SetUnhandledExceptionFilter
+                         246 GetCurrentProcess
+                         5DD TerminateProcess
+                         3BD IsProcessorFeaturePresent
+                         486 QueryPerformanceCounter
+                         247 GetCurrentProcessId
+                         24B GetCurrentThreadId
+                         31F GetSystemTimeAsFileTime
+                         39F InitializeSListHead
+                         3B5 IsDebuggerPresent
+                         306 GetStartupInfoW
+                         2AA GetModuleHandleW
+                         205 GetCommandLineW
+                         407 LocalFree
+                         665 WriteFile
+                         308 GetStdHandle
+                         651 WideCharToMultiByte
+
+    MSVCP140.dll
+             1400080B0 Import Address Table
+             14000C848 Import Name Table
+                     0 time date stamp
+                     0 Index of first forwarder reference
+
+                         228 ?_Lock@?$basic_streambuf@DU?$char_traits@D@std@@@std@@UEAAXXZ
+                         27F ?_Unlock@?$basic_streambuf@DU?$char_traits@D@std@@@std@@UEAAXXZ
+                         4D5 ?showmanyc@?$basic_streambuf@DU?$char_traits@D@std@@@std@@MEAA_JXZ
+                         51B ?uflow@?$basic_streambuf@DU?$char_traits@D@std@@@std@@MEAAHXZ
+                         543 ?xsgetn@?$basic_streambuf@DU?$char_traits@D@std@@@std@@MEAA_JPEAD_J@Z
+                         546 ?xsputn@?$basic_streambuf@DU?$char_traits@D@std@@@std@@MEAA_JPEBD_J@Z
+                         4B5 ?setbuf@?$basic_streambuf@DU?$char_traits@D@std@@@std@@MEAAPEAV12@PEAD_J@Z
+                         4FD ?sync@?$basic_streambuf@DU?$char_traits@D@std@@@std@@MEAAHXZ
+                         3F6 ?imbue@?$basic_streambuf@DU?$char_traits@D@std@@@std@@MEAAXAEBVlocale@2@@Z
+                         368 ?flush@?$basic_ostream@DU?$char_traits@D@std@@@std@@QEAAAEAV12@XZ
+                         461 ?put@?$basic_ostream@DU?$char_traits@D@std@@@std@@QEAAAEAV12@D@Z
+                         104 ??6?$basic_ostream@DU?$char_traits@D@std@@@std@@QEAAAEAV01@N@Z
+                         10B ??6?$basic_ostream@DU?$char_traits@D@std@@@std@@QEAAAEAV01@_J@Z
+                          FF ??6?$basic_ostream@DU?$char_traits@D@std@@@std@@QEAAAEAV01@H@Z
+                         106 ??6?$basic_ostream@DU?$char_traits@D@std@@@std@@QEAAAEAV01@P6AAEAV01@AEAV01@@Z@Z
+                         244 ?_Osfx@?$basic_ostream@DU?$char_traits@D@std@@@std@@QEAAXXZ
+                          86 ??1?$basic_ostream@DU?$char_traits@D@std@@@std@@UEAA@XZ
+                          25 ??0?$basic_ostream@DU?$char_traits@D@std@@@std@@QEAA@PEAV?$basic_streambuf@DU?$char_traits@D@std@@@1@_N@Z
+                           C ??0?$basic_ios@DU?$char_traits@D@std@@@std@@IEAA@XZ
+                         534 ?widen@?$basic_ios@DU?$char_traits@D@std@@@std@@QEBADD@Z
+                         361 ?fill@?$basic_ios@DU?$char_traits@D@std@@@std@@QEBADXZ
+                         487 ?rdbuf@?$basic_ios@DU?$char_traits@D@std@@@std@@QEBAPEAV?$basic_streambuf@DU?$char_traits@D@std@@@2@XZ
+                         50A ?tie@?$basic_ios@DU?$char_traits@D@std@@@std@@QEBAPEAV?$basic_ostream@DU?$char_traits@D@std@@@2@XZ
+                         4C5 ?setstate@?$basic_ios@DU?$char_traits@D@std@@@std@@QEAAXH_N@Z
+                          7D ??1?$basic_ios@DU?$char_traits@D@std@@@std@@UEAA@XZ
+                         24A ?_Pninc@?$basic_streambuf@DU?$char_traits@D@std@@@std@@IEAAPEADXZ
+                         4BE ?setp@?$basic_streambuf@DU?$char_traits@D@std@@@std@@IEAAXPEAD00@Z
+                         4BF ?setp@?$basic_streambuf@DU?$char_traits@D@std@@@std@@IEAAXPEAD0@Z
+                         359 ?epptr@?$basic_streambuf@DU?$char_traits@D@std@@@std@@IEBAPEADXZ
+                         4BA ?setg@?$basic_streambuf@DU?$char_traits@D@std@@@std@@IEAAXPEAD00@Z
+                         36B ?gbump@?$basic_streambuf@DU?$char_traits@D@std@@@std@@IEAAXH@Z
+                         350 ?egptr@?$basic_streambuf@DU?$char_traits@D@std@@@std@@IEBAPEADXZ
+                         447 ?pptr@?$basic_streambuf@DU?$char_traits@D@std@@@std@@IEBAPEADXZ
+                         43E ?pbase@?$basic_streambuf@DU?$char_traits@D@std@@@std@@IEBAPEADXZ
+                         3C6 ?gptr@?$basic_streambuf@DU?$char_traits@D@std@@@std@@IEBAPEADXZ
+                         34D ?eback@?$basic_streambuf@DU?$char_traits@D@std@@@std@@IEBAPEADXZ
+                         4E1 ?sputn@?$basic_streambuf@DU?$char_traits@D@std@@@std@@QEAA_JPEBD_J@Z
+                         4DE ?sputc@?$basic_streambuf@DU?$char_traits@D@std@@@std@@QEAAHD@Z
+                          89 ??1?$basic_streambuf@DU?$char_traits@D@std@@@std@@UEAA@XZ
+                          2F ??0?$basic_streambuf@DU?$char_traits@D@std@@@std@@IEAA@XZ
+                         53D ?width@ios_base@std@@QEAA_J_J@Z
+                         53E ?width@ios_base@std@@QEBA_JXZ
+                         367 ?flags@ios_base@std@@QEBAHXZ
+                         3C5 ?good@ios_base@std@@QEBA_NXZ
+                         28E ?_Xlength_error@std@@YAXPEBD@Z
+                         51E ?uncaught_exception@std@@YA_NXZ
+                         2B4 ?cout@std@@3V?$basic_ostream@DU?$char_traits@D@std@@@1@A
+
+    VCRUNTIME140.dll
+             140008DD0 Import Address Table
+             14000D568 Import Name Table
+                     0 time date stamp
+                     0 Index of first forwarder reference
+
+                          21 __std_exception_copy
+                          22 __std_exception_destroy
+                           1 _CxxThrowException
+                          3E memset
+                          3B memcmp
+                          3C memcpy
+                          3D memmove
+                           8 __C_specific_handler
+                          23 __std_terminate
+                          1C __current_exception_context
+                          1B __current_exception
+
+    VCRUNTIME140_1.dll
+             140008E30 Import Address Table
+             14000D5C8 Import Name Table
+                     0 time date stamp
+                     0 Index of first forwarder reference
+
+                           0 __CxxFrameHandler4
+
+    api-ms-win-crt-runtime-l1-1-0.dll
+             140008E88 Import Address Table
+             14000D620 Import Name Table
+                     0 time date stamp
+                     0 Index of first forwarder reference
+
+                           4 __p___argc
+                          18 _configure_narrow_argv
+                          42 _set_app_type
+                          40 _seh_filter_exe
+                          67 terminate
+                          33 _initialize_narrow_environment
+                          1E _crt_atexit
+                          3A _invoke_watson
+                          3C _register_onexit_function
+                          34 _initialize_onexit_table
+                           5 __p___argv
+                          2B _get_narrow_winmain_command_line
+                          3D _register_thread_local_exe_atexit_callback
+                          15 _c_exit
+                          16 _cexit
+                          36 _initterm
+                          23 _exit
+                          55 exit
+                          37 _initterm_e
+
+    api-ms-win-crt-heap-l1-1-0.dll
+             140008E40 Import Address Table
+             14000D5D8 Import Name Table
+                     0 time date stamp
+                     0 Index of first forwarder reference
+
+                          18 free
+                           8 _callnewh
+                          19 malloc
+                          16 _set_new_mode
+
+    api-ms-win-crt-string-l1-1-0.dll
+             140008F40 Import Address Table
+             14000D6D8 Import Name Table
+                     0 time date stamp
+                     0 Index of first forwarder reference
+
+                          8B strlen
+
+    api-ms-win-crt-math-l1-1-0.dll
+             140008E78 Import Address Table
+             14000D610 Import Name Table
+                     0 time date stamp
+                     0 Index of first forwarder reference
+
+                           9 __setusermatherr
+
+    api-ms-win-crt-stdio-l1-1-0.dll
+             140008F28 Import Address Table
+             14000D6C0 Import Name Table
+                     0 time date stamp
+                     0 Index of first forwarder reference
+
+                           1 __p__commode
+                          54 _set_fmode
+
+    api-ms-win-crt-locale-l1-1-0.dll
+             140008E68 Import Address Table
+             14000D600 Import Name Table
+                     0 time date stamp
+                     0 Index of first forwarder reference
+
+                           8 _configthreadlocale
+
+    SHELL32.dll
+             140008DC0 Import Address Table
+             14000D558 Import Name Table
+                     0 time date stamp
+                     0 Index of first forwarder reference
+
+                           9 CommandLineToArgvW
+
+SECTION HEADER #3
+   .data name
+     C90 virtual size
+   13000 virtual address (0000000140013000 to 0000000140013C8F)
+     800 size of raw data
+   12200 file pointer to raw data (00012200 to 000129FF)
+       0 file pointer to relocation table
+       0 file pointer to line numbers
+       0 number of relocations
+       0 number of line numbers
+C0000040 flags
+         Initialized Data
+         Read Write
+
+SECTION HEADER #4
+  .pdata name
+     648 virtual size
+   14000 virtual address (0000000140014000 to 0000000140014647)
+     800 size of raw data
+   12A00 file pointer to raw data (00012A00 to 000131FF)
+       0 file pointer to relocation table
+       0 file pointer to line numbers
+       0 number of relocations
+       0 number of line numbers
+40000040 flags
+         Initialized Data
+         Read Only
+
+SECTION HEADER #5
+   .rsrc name
+     1E0 virtual size
+   15000 virtual address (0000000140015000 to 00000001400151DF)
+     200 size of raw data
+   13200 file pointer to raw data (00013200 to 000133FF)
+       0 file pointer to relocation table
+       0 file pointer to line numbers
+       0 number of relocations
+       0 number of line numbers
+40000040 flags
+         Initialized Data
+         Read Only
+
+SECTION HEADER #6
+  .reloc name
+     448 virtual size
+   16000 virtual address (0000000140016000 to 0000000140016447)
+     600 size of raw data
+   13400 file pointer to raw data (00013400 to 000139FF)
+       0 file pointer to relocation table
+       0 file pointer to line numbers
+       0 number of relocations
+       0 number of line numbers
+42000040 flags
+         Initialized Data
+         Discardable
+         Read Only
+
+  Summary
+
+        1000 .data
+        1000 .pdata
+        B000 .rdata
+        1000 .reloc
+        1000 .rsrc
+        7000 .text

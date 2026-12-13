@@ -8,6 +8,65 @@ include!("../../linux_display_diagnostics.rs");
 #[cfg(feature = "shell-checks")]
 mod shell;
 
+#[path = "../../comparison_log.rs"]
+mod comparison_log;
+
+#[tauri::command]
+fn comparison_state(
+    filter_len: usize,
+    matches: usize,
+    project: usize,
+    snapshot: u32,
+    focused: bool,
+    first_visible: Option<usize>,
+) {
+    if comparison_log::enabled() {
+        comparison_log::state(
+            filter_len,
+            matches,
+            project,
+            snapshot,
+            focused,
+            first_visible,
+        );
+    }
+}
+
+#[tauri::command]
+fn comparison_window(window: tauri::WebviewWindow) -> Result<(), String> {
+    if !comparison_log::enabled() {
+        return Ok(());
+    }
+    #[cfg(target_os = "macos")]
+    {
+        let ready_window = window.clone();
+        window
+            .run_on_main_thread(move || {
+                // Tao's full-size content view extends beneath the titlebar.
+                match log_geometry(&ready_window, "ready") {
+                    Ok((width, height, scale)) => {
+                        comparison_log::logical_window(width, height, scale)
+                    }
+                    Err(error) => eprintln!("comparison geometry read failed: {error}"),
+                }
+            })
+            .map_err(|error| error.to_string())
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        let scale = window.scale_factor().map_err(|error| error.to_string())?;
+        let size = window.inner_size().map_err(|error| error.to_string())?;
+        comparison_log::window(
+            f64::from(size.width) / scale,
+            f64::from(size.height) / scale,
+            scale,
+            size.width,
+            size.height,
+        );
+        Ok(())
+    }
+}
+
 #[cfg(target_os = "linux")]
 #[tauri::command]
 fn comparison_ready(
@@ -29,7 +88,7 @@ fn comparison_ready(
 fn log_geometry(
     window: &tauri::WebviewWindow,
     phase: &str,
-) -> Result<(f64, f64), Box<dyn std::error::Error>> {
+) -> Result<(f64, f64, f64), Box<dyn std::error::Error>> {
     let _main_thread = objc2::MainThreadMarker::new()
         .ok_or_else(|| std::io::Error::other("native geometry requires the main thread"))?;
     let native_pointer = window.ns_window()?.cast::<objc2_app_kit::NSWindow>();
@@ -58,16 +117,30 @@ fn log_geometry(
         layout.size.width,
         layout.size.height,
     );
-    Ok((layout.size.width, layout.size.height))
+    Ok((layout.size.width, layout.size.height, scale))
 }
 
 fn main() {
     let builder = tauri::Builder::default();
     #[cfg(feature = "shell-checks")]
     let builder = shell::install(builder);
+    let builder = if comparison_log::enabled() {
+        builder.append_invoke_initialization_script(";window.comparisonStateLog = true;")
+    } else {
+        builder
+    };
+    #[cfg(not(target_os = "linux"))]
+    let builder = builder.invoke_handler(tauri::generate_handler![
+        comparison_state,
+        comparison_window
+    ]);
     #[cfg(target_os = "linux")]
     let builder = builder
-        .invoke_handler(tauri::generate_handler![comparison_ready])
+        .invoke_handler(tauri::generate_handler![
+            comparison_ready,
+            comparison_state,
+            comparison_window
+        ])
         .on_page_load(|webview, payload| {
             if std::env::var_os("COMPARISON_DISPLAY_DIAGNOSTICS").is_some()
                 && matches!(payload.event(), tauri::webview::PageLoadEvent::Finished)
@@ -91,7 +164,7 @@ fn main() {
         let window = app
             .get_webview_window("main")
             .ok_or_else(|| std::io::Error::other("main comparison window missing"))?;
-        let (visible_width, visible_height) = log_geometry(&window, "created")?;
+        let (visible_width, visible_height, scale) = log_geometry(&window, "created")?;
         let observed_window = window.clone();
         window.on_window_event(move |event| {
             if matches!(event, tauri::WindowEvent::Resized(_)) {
@@ -105,7 +178,6 @@ fn main() {
         // the measured inset to the public API size rather than assuming a
         // fixed titlebar height or repeating the ineffective configured size.
         let inner = window.inner_size()?;
-        let scale = window.scale_factor()?;
         let width = 960.0 + (f64::from(inner.width) / scale - visible_width).max(0.0);
         let height = 640.0 + (f64::from(inner.height) / scale - visible_height).max(0.0);
         println!("geometry requested_tauri_inner_logical={width}x{height}");

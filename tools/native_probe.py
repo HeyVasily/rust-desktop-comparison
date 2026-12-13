@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 import platform
 import plistlib
+import re
 import statistics
 import subprocess
 import sys
@@ -15,6 +16,8 @@ import time
 
 import psutil
 from PIL import Image, ImageGrab, ImageStat
+
+from desktop_probe import BlankFrameError, DesktopEnvironmentError, READY_STATE, last_log_line, leave_filter, wait_ready_state
 
 
 PRIMARY_METRIC = {
@@ -70,7 +73,7 @@ def environment():
                   runner_image=os.getenv("ImageOS"), image_version=os.getenv("ImageVersion"),
                   commit=os.getenv("GITHUB_SHA"), run_id=os.getenv("GITHUB_RUN_ID"),
                   repetition=os.getenv("REPETITION"),
-                  renderer="See each application.log; unknown unless reported by the app")
+                  accessibility_bus=os.getenv("COMPARISON_AT_SPI", "unknown"))
     if sys.platform == "darwin":
         result["cpu_model"] = subprocess.check_output(
             ["sysctl", "-n", "machdep.cpu.brand_string"], text=True).strip()
@@ -171,7 +174,7 @@ def web_helpers():
     return found
 
 
-def find_window(pids, title, env=None):
+def find_window(pids, title, env=None, *, timeout=5):
     if sys.platform == "win32":
         from ctypes import wintypes
         user32 = ctypes.windll.user32
@@ -225,17 +228,27 @@ def find_window(pids, title, env=None):
                                        bounds["Y"] + bounds["Height"]])
         return None
     if sys.platform.startswith("linux"):
+        deadline = time.monotonic() + timeout
+
+        def remaining():
+            left = deadline - time.monotonic()
+            if left <= 0:
+                raise subprocess.TimeoutExpired("X11 window discovery", timeout)
+            return left
+
         for pid in pids:
             search = subprocess.run(["xdotool", "search", "--onlyvisible", "--pid", str(pid)],
-                                    capture_output=True, text=True, timeout=5, env=env)
+                                    capture_output=True, text=True, timeout=remaining(), env=env)
             for handle in search.stdout.split():
-                actual_title = subprocess.check_output(["xdotool", "getwindowname", handle], text=True, env=env).strip()
+                actual_title = subprocess.check_output(["xdotool", "getwindowname", handle], text=True,
+                                                       timeout=remaining(), env=env).strip()
                 if actual_title != title:
                     continue
-                info = subprocess.check_output(["xwininfo", "-id", handle], text=True, env=env)
+                info = subprocess.check_output(["xwininfo", "-id", handle], text=True, timeout=remaining(), env=env)
                 if "Map State: IsViewable" not in info:
                     continue
-                geometry = subprocess.check_output(["xdotool", "getwindowgeometry", "--shell", handle], text=True, env=env)
+                geometry = subprocess.check_output(["xdotool", "getwindowgeometry", "--shell", handle], text=True,
+                                                   timeout=remaining(), env=env)
                 values = dict(line.split("=", 1) for line in geometry.splitlines() if "=" in line)
                 x, y, width, height = (int(values[key]) for key in ("X", "Y", "WIDTH", "HEIGHT"))
                 if width > 0 and height > 0:
@@ -263,27 +276,35 @@ def prepare_window(window):
     user32.SetForegroundWindow(window["id"])
 
 
-def activate_reduced_control(window, result):
+def activate_reduced_control(window, result, state_log):
     """Match the desktop candidate's foreground state without claiming acceptance."""
     from desktop_probe import DesktopInput
     driver = DesktopInput()
     try:
         result["startup_focus"] = driver.focus(window)
+        offset = state_log.stat().st_size
+        driver.key("f", command_modifier=True)
+        wait_ready_state(state_log, offset=offset, expected=READY_STATE.replace("editor_focused=0", "editor_focused=1"))
+        result["post_reset_state"] = leave_filter(driver, state_log)
     finally:
         if hasattr(driver, "last_focus"):
             result["startup_focus"] = driver.last_focus
 
 
-def capture_once(window, path):
+def capture_once(window, path, *, timeout=None):
+    command_timeout = min(15, timeout) if timeout is not None else 15
     if sys.platform == "darwin":
         import Quartz
         if hasattr(Quartz, "CGPreflightScreenCaptureAccess") and not Quartz.CGPreflightScreenCaptureAccess():
             raise RuntimeError("macOS screen-recording permission unavailable; no TCC prompt attempted")
-        subprocess.run(["screencapture", "-x", "-o", "-l", str(window["id"]), str(path)],
-                       check=True, timeout=15, capture_output=True)
+        completed = subprocess.run(["screencapture", "-x", "-o", "-l", str(window["id"]), str(path)],
+                                   check=True, timeout=command_timeout, capture_output=True, text=True)
+        if not path.is_file():
+            detail = completed.stderr.strip()
+            raise RuntimeError(f"macOS screencapture produced no PNG{': ' + detail if detail else ''}")
     elif sys.platform.startswith("linux"):
         subprocess.run(["import", "-window", str(window["id"]), str(path)],
-                       check=True, timeout=15, capture_output=True)
+                       check=True, timeout=command_timeout, capture_output=True)
     else:
         from ctypes import wintypes
         work = wintypes.RECT()
@@ -292,24 +313,31 @@ def capture_once(window, path):
         left, top, right, bottom = window["rectangle"]
         if left < work.left or top < work.top or right > work.right or bottom > work.bottom:
             raise RuntimeError(f"Client rectangle {window['rectangle']} extends outside desktop work area")
-        ImageGrab.grab(bbox=tuple(window["rectangle"]), all_screens=True).save(path)
+        if timeout is None:
+            ImageGrab.grab(bbox=tuple(window["rectangle"]), all_screens=True).save(path)
+        else:
+            subprocess.run([sys.executable, "-c",
+                            "import sys; from PIL import ImageGrab; "
+                            "ImageGrab.grab(bbox=tuple(map(int, sys.argv[2:])), all_screens=True).save(sys.argv[1])",
+                            str(path), *map(str, window["rectangle"])],
+                           check=True, timeout=command_timeout, capture_output=True)
     with Image.open(path) as screenshot:
         # Exclude titlebar and outer borders: text in chrome must not make a black
         # GTK client count as rendered. This remains a heuristic, requiring review.
         content = screenshot.convert("RGB").crop((20, 60, screenshot.width - 20, screenshot.height - 20))
         if min(screenshot.size) < 100 or max(ImageStat.Stat(content).stddev) < 2:
-            raise RuntimeError("Capture is too small or near-uniform; desktop rendering not established")
+            raise BlankFrameError("Captured client is too small or near-uniform; desktop rendering not established")
         return dict(width=screenshot.width, height=screenshot.height,
                     inspection="Nonuniform capture only; inspect PNG to confirm correct UI and no occlusion")
 
 
-def capture(window, path, readiness_timeout=0):
+def capture(window, path, readiness_timeout=0, *, timeout=None):
     deadline = time.monotonic() + readiness_timeout
     attempts = 0
     while True:
         attempts += 1
         try:
-            evidence = capture_once(window, path)
+            evidence = capture_once(window, path, timeout=timeout)
             evidence["readiness_attempts"] = attempts
             return evidence
         except RuntimeError:
@@ -357,7 +385,115 @@ def check_minimized(window):
         raise RuntimeError("Minimized state was not established by X11 state and map checks")
 
 
-def phase(family, title, output, name, settle, seconds, minimized_window=None, client_size=None):
+def window_units(log_path, window, logical_size):
+    line = last_log_line(log_path, "COMPARISON_WINDOW ")
+    match = re.fullmatch(r"COMPARISON_WINDOW logical=(\d+(?:\.\d+)?)x(\d+(?:\.\d+)?) scale=(\d+(?:\.\d+)?)(?: physical=(\d+)x(\d+))?",
+                         line or "")
+    if not match:
+        raise RuntimeError(f"Missing or invalid COMPARISON_WINDOW logical size/backing scale: {line or 'missing'}")
+    width, height, scale = map(float, match.groups()[:3])
+    logical = [width, height]
+    if logical != logical_size or not math.isfinite(scale) or scale <= 0:
+        raise RuntimeError(f"Logical client size {logical} at scale {scale} differs from required {logical_size} with a positive scale")
+    physical = [math.floor(width * scale + .5), math.floor(height * scale + .5)]
+    if match[4] and list(map(int, match.groups()[3:])) != physical:
+        raise RuntimeError(f"Logged physical size disagrees with logical size and scale: {line}")
+    if window["bounds_kind"] != "window_including_titlebar":
+        left, top, right, bottom = window["rectangle"]
+        if [right - left, bottom - top] != physical:
+            raise RuntimeError(f"Physical client size {[right-left, bottom-top]} disagrees with logged size {physical}")
+    return dict(logical_client_size=logical, physical_client_size=physical, backing_scale=scale,
+                physical_size_source="logical × backing scale" if window["bounds_kind"] == "window_including_titlebar" else "client rectangle")
+
+
+def renderer_record(log_path, candidate=None):
+    record = dict(backend="unknown", backend_source="unknown", adapter="unknown", device_class="unknown",
+                  display_backend="unknown", display_backend_source="unknown", driver="unknown", driver_info="unknown")
+    if candidate == "slint":
+        record.update(backend="winit/software", backend_source="configured")
+    elif candidate == "qt":
+        record.update(backend="Qt Widgets", backend_source="configured")
+    if not log_path.is_file():
+        return record
+
+    qt_log = last_log_line(log_path, "system_theme source=qt-platform ")
+    if qt_log:
+        qpa = re.search(r"\bplatform=(\S+)", qt_log)
+        if qpa and qpa[1] != "unknown":
+            record.update(display_backend=qpa[1], display_backend_source="observed")
+
+    line = last_log_line(log_path, "renderer ")
+    if not line:
+        return record
+    if "=" not in line:
+        record.update(backend="OpenGL", backend_source="observed", adapter=line.removeprefix("renderer "))
+    else:
+        fields = {}
+        for match in re.finditer(r'(\w+)=("(?:[^"\\]|\\.)*"|\S+)', line):
+            key, value = match.groups()
+            if value.strip('"') not in ("", "unavailable", "unknown", "wgpu"):
+                fields[key] = value.strip('"')
+        for key in ("adapter", "display_backend", "driver", "driver_info"):
+            if key in fields:
+                record[key] = fields[key]
+        if "gl_version" in fields:
+            record["driver_info"] = fields["gl_version"]
+        if "gl_vendor" in fields and "driver" not in fields:
+            record["driver"] = fields["gl_vendor"]
+        if "display_backend" in fields:
+            record["display_backend_source"] = "observed"
+        for key in ("backend", "renderer", "gsk_type"):
+            if key in fields:
+                # GPUI emits renderer= for its build choice and backend= for
+                # a runtime selection. Adapter telemetry does not establish a backend.
+                source = "configured" if key == "renderer" else "observed"
+                record.update(backend=fields[key], backend_source=source)
+                break
+        if fields.get("software") == "true" or fields.get("device_type") == "Cpu":
+            record["device_class"] = "software"
+        elif fields.get("software") == "false" or fields.get("device_type") in {"DiscreteGpu", "IntegratedGpu"}:
+            record["device_class"] = "hardware"
+    if re.search(r"llvmpipe|softpipe|software renderer|basic render driver", record["adapter"], re.I):
+        record["device_class"] = "software"
+    return record
+
+
+def sample_phase(family, seconds, sample_path):
+    baseline = family.sample()
+    rows = [baseline]
+    epoch = baseline["monotonic"]
+    missed_polls = 0
+    try:
+        # Keep the 5 Hz ancestry polls and 1 Hz metrics on one monotonic clock.
+        for tick in range(1, seconds * 5 + 1):
+            scheduled = epoch + tick / 5
+            time.sleep(max(0, scheduled - time.monotonic()))
+            if tick % 5:
+                if time.monotonic() >= epoch + (tick + 1) / 5:
+                    missed_polls += 1
+                else:
+                    family.refresh()
+            else:
+                sample = family.sample()
+                sample["scheduled_monotonic"] = scheduled
+                sample["missed_interval"] = sample["monotonic"] >= scheduled + .2
+                rows.append(sample)
+                if sample["monotonic"] >= scheduled + 1:
+                    raise RuntimeError(f"Missed complete sample interval {tick // 5}; comparison refused")
+    finally:
+        write_json(sample_path, rows)
+    return rows, missed_polls
+
+
+def phase(family, title, output, name, settle, seconds, minimized_window=None, client_size=None,
+          logical_size=None, accepted_state=None, candidate=None):
+    log_path = output / "application.log"
+    if logical_size and not minimized_window:
+        # Validate before settling so a wrong client does not enter sampling.
+        window = find_window({p.pid for p in family.refresh()}, title)
+        if not window:
+            raise RuntimeError("No matching visible window before settling")
+        window_units(log_path, window, logical_size)
     end = time.monotonic() + settle
     while time.monotonic() < end:
         family.refresh()
@@ -370,20 +506,21 @@ def phase(family, title, output, name, settle, seconds, minimized_window=None, c
         window = find_window({p.pid for p in family.refresh()}, title)
         if not window:
             raise RuntimeError("No matching visible non-minimized window after settling")
+        if logical_size:
+            window.update(window_units(log_path, window, logical_size))
         if client_size:
             left, top, right, bottom = window["rectangle"]
             if [right - left, bottom - top] != client_size:
                 raise RuntimeError(f"Client size {[right-left, bottom-top]} differs from expected {client_size}")
         evidence = capture(window, output / f"{name}.png", readiness_timeout=45 if name == "diagnostic" else 0)
-    rows = [family.sample()]
-    write_json(output / f"{name}-samples.json", rows)
-    for _ in range(seconds):
-        # Poll ancestry at 5 Hz; record metrics at 1 Hz. Very short-lived children can escape.
-        for _ in range(5):
-            time.sleep(.2)
-            family.refresh()
-        rows.append(family.sample())
-        write_json(output / f"{name}-samples.json", rows)
+    renderer = renderer_record(log_path, candidate)
+    if accepted_state:
+        latest = last_log_line(log_path, "COMPARISON_STATE ")
+        if latest != accepted_state["line"]:
+            raise RuntimeError(f"{name} sample boundary fixture state differs from reset: {latest or 'missing'}")
+    rows, missed_polls = sample_phase(family, seconds, output / f"{name}-samples.json")
+    if renderer_record(log_path, candidate) != renderer:
+        raise RuntimeError("Renderer selection changed during sampling")
     if minimized_window:
         check_minimized(window)
     else:
@@ -394,9 +531,11 @@ def phase(family, title, output, name, settle, seconds, minimized_window=None, c
             raise RuntimeError("Window geometry changed during sampling")
         capture(final_window, output / f"{name}-end.png")
     summary = summarize(rows)
+    summary.update(missed_poll_ticks=missed_polls, missed_sample_intervals=sum(row["missed_interval"] for row in rows[1:]))
     if summary["late_discovered_preexisting_processes"]:
         raise RuntimeError("Process predating CPU baseline was discovered late; complete idle CPU accounting unavailable")
-    return dict(status="passed", window=window, capture=evidence, summary=summary)
+    return dict(status="passed", window=window, capture=evidence, summary=summary, renderer=renderer,
+                fixture_state_at_start=accepted_state)
 
 
 # Only webview candidates can own WebKit/WebView2 helpers. A new helper during
@@ -444,13 +583,14 @@ def main():
                         help="OS appearance to establish before launch when --desktop-checks is enabled")
     parser.add_argument("--client-size", type=int, nargs=2, metavar=("WIDTH", "HEIGHT"),
                         help="Require physical client dimensions on Windows/Linux; unavailable for Quartz titlebar captures")
+    parser.add_argument("--logical-size", type=int, nargs=2, metavar=("WIDTH", "HEIGHT"))
     parser.add_argument("--unsupported-reason")
     args = parser.parse_args()
     if args.name == "egui_reduced" and args.desktop_checks:
         parser.error("egui_reduced is a diagnostic control, not a desktop-integrated candidate")
     args.output.mkdir(parents=True, exist_ok=True)
     result = dict(name=args.name, status="failed", build_mode="release", environment=environment(),
-                  comparison_requested=args.comparison,
+                  comparison_requested=args.comparison, fixture_contract=2 if args.logical_size else None,
                   measurement_profile=("desktop-integrated" if args.desktop_checks else
                                        "diagnostic-reduced" if args.name == "egui_reduced" else "legacy-ui-only"),
                   memory_metric="Windows Working Set" if sys.platform == "win32" else ("macOS RSS" if sys.platform == "darwin" else "Linux RSS"),
@@ -460,6 +600,15 @@ def main():
                                "CPU may omit an exiting process's final interval; no system-service allocation",
                                "Idle UI only; minimized state measured only in an explicitly labeled Linux phase",
                                "Screenshot content and occlusion require artifact inspection"], phases={})
+    requested = ["diagnostic"]
+    if args.comparison:
+        requested.append("comparison")
+        if sys.platform.startswith("linux"):
+            requested.append("minimized")
+    result["phases"] = {name: dict(status="not_run") for name in requested}
+    current_phase = None
+    discovered = None
+    state_log = args.output / "application.log"
     family = None
     app = None
     desktop = None
@@ -482,14 +631,14 @@ def main():
         if sys.platform == "darwin" and args.name == "tauri":
             from macos_process_scope import launch_command
             command = launch_command(args.executable.resolve(), args.output)
-        app_env = os.environ.copy()
+        app_env = dict(os.environ, COMPARISON_STATE_LOG="1")
         if sys.platform == "win32" and args.name == "gtk":
             runtime_path = Path("artifacts/build/windows-gtk-runtime.json")
             runtime = json.loads(runtime_path.read_text(encoding="utf-8"))
             app_env["PATH"] = runtime["path_prepend"] + os.pathsep + app_env["PATH"]
             app_env.update(runtime["environment"])
             result["runtime_variant"] = runtime
-        with (args.output / "application.log").open("w", encoding="utf-8") as log:
+        with state_log.open("w", encoding="utf-8") as log:
             app = subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT, env=app_env)
             result["cleanup_status"] = "unknown"
             external_scope = None
@@ -509,20 +658,31 @@ def main():
                 time.sleep(.2)
             else:
                 raise RuntimeError("No matching GUI window in 45s; GUI session/title visibility may be unavailable")
+            accepted_state = None
             if desktop:
                 result["desktop_integration"]["application_process"] = dict(
                     pid=family.root.pid, created=family.root.create_time())
-                def desktop_window():
+                def desktop_window(*, timeout=5):
+                    started = time.monotonic()
                     if app.poll() is not None or not family.root.is_running():
                         raise RuntimeError("Application exited/restarted during desktop acceptance checks")
-                    return find_window({p.pid for p in family.refresh()}, args.title)
-                acceptance = desktop.run(desktop_window, capture)
+                    pids = {p.pid for p in family.refresh()}
+                    remaining = timeout - (time.monotonic() - started)
+                    if remaining <= 0:
+                        raise subprocess.TimeoutExpired("Process scope refresh", timeout)
+                    return find_window(pids, args.title, timeout=remaining)
+                acceptance = desktop.run(desktop_window, capture, state_log=state_log)
                 if acceptance["status"] != "passed":
+                    result["status"] = acceptance["status"]
                     raise RuntimeError(f"Desktop acceptance {acceptance['status']}; inspect desktop-integration.json and screenshots; idle comparison refused")
+                accepted_state = acceptance["clipboard"]["post_reset_state"]
             elif args.name == "egui_reduced":
-                activate_reduced_control(discovered, result)
+                activate_reduced_control(discovered, result, state_log)
+                accepted_state = result.get("post_reset_state")
+            current_phase = "diagnostic"
             result["phases"]["diagnostic"] = phase(family, args.title, args.output, "diagnostic", 5, 10,
-                                                   client_size=args.client_size)
+                                                   client_size=args.client_size, logical_size=args.logical_size,
+                                                   accepted_state=accepted_state, candidate=args.name)
             unassigned, report = scope_snapshot(family, before_helpers)
             result["unassigned_new_web_helpers"] = list(unassigned.values())
             scope_complete = True
@@ -534,20 +694,43 @@ def main():
             else:
                 result["status"] = "diagnostic_passed"
                 if args.comparison:
+                    current_phase = "comparison"
                     result["phases"]["comparison"] = phase(family, args.title, args.output, "comparison", 30, 120,
-                                                           client_size=args.client_size)
+                                                           client_size=args.client_size, logical_size=args.logical_size,
+                                                           accepted_state=accepted_state, candidate=args.name)
                     unassigned, report = scope_snapshot(family, before_helpers)
                     result["unassigned_new_web_helpers"] = list(unassigned.values())
                     if report:
                         result["macos_process_scope"] = report
                     result["status"] = "comparison_passed" if not unassigned and not family.access_errors and (not report or report["complete"]) else "incomplete_process_scope"
                     if sys.platform.startswith("linux") and result["status"] == "comparison_passed":
+                        current_phase = "minimized"
                         window = result["phases"]["comparison"]["window"]
                         subprocess.run(["xdotool", "windowminimize", str(window["id"])], check=True, timeout=5)
                         result["phases"]["minimized"] = phase(
-                            family, args.title, args.output, "minimized", 30, 120, minimized_window=window)
+                            family, args.title, args.output, "minimized", 30, 120, minimized_window=window,
+                            accepted_state=accepted_state, candidate=args.name)
     except Exception as error:
-        result.update(status="failed", reason=f"{type(error).__name__}: {error}")
+        reason = f"{type(error).__name__}: {error}"
+        result.update(status="environment_error" if isinstance(error, DesktopEnvironmentError)
+                      or result["status"] == "environment_error" else "failed",
+                      reason=reason)
+        if current_phase and result["phases"][current_phase]["status"] == "not_run":
+            result["phases"][current_phase] = dict(status="failed", reason=reason, renderer=renderer_record(state_log, args.name))
+        failure_frame = args.output / "refused.png"
+        result["refusal_capture"] = dict(status="unavailable", reason="No live visible owned window")
+        if discovered and app and app.poll() is None:
+            try:
+                window = find_window({p.pid for p in family.refresh()}, args.title) if family else discovered
+                if not window:
+                    raise RuntimeError("No matching visible window at refusal")
+                capture(window, failure_frame, timeout=5)
+                result["refusal_capture"] = dict(status="captured", screenshot=failure_frame.name)
+            except Exception as capture_error:
+                result["refusal_capture"]["reason"] = str(capture_error)
+                # A blank or partial frame can still help explain a refusal.
+                if failure_frame.is_file():
+                    result["refusal_capture"]["screenshot"] = failure_frame.name
     finally:
         if family:
             try:
@@ -582,6 +765,10 @@ def main():
                 result["cleanup_error"] = "Root cleanup failed after family tracker initialization failure"
         if desktop and not desktop.close():
             result.update(status="failed", reason="Desktop test environment cleanup failed")
+        for record in result["phases"].values():
+            if record["status"] == "not_run":
+                record["reason"] = result.get("reason", "An earlier measurement prerequisite failed")
+                record["renderer"] = renderer_record(state_log, args.name)
         write_json(args.output / "outcome.json", result)
         print(json.dumps(dict(name=args.name, status=result["status"], reason=result.get("reason"))))
     return 0 if result["status"] in ("diagnostic_passed", "comparison_passed") else 1

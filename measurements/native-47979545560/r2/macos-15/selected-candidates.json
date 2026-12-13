@@ -1,0 +1,11 @@
+[
+  "tauri",
+  "qt",
+  "slint",
+  "gpui_fast",
+  "gpui_bare",
+  "gpui",
+  "gtk",
+  "egui",
+  "egui_reduced"
+]

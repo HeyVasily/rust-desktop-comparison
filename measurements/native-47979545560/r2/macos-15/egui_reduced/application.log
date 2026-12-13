@@ -1,0 +1,6 @@
+desktop_profile=diagnostic-core clipboard=internal-only links=false system_fonts=false
+renderer source=egui backend=OpenGL adapter="Apple Software Renderer" gl_version="4.1 APPLE-21.1.1"
+COMPARISON_STATE filter_len=0 matches=100 selected=project-001 snapshot=0 editor_focused=0 first_visible=project-001
+COMPARISON_WINDOW logical=960x640 scale=1 physical=960x640
+COMPARISON_STATE filter_len=0 matches=100 selected=project-001 snapshot=0 editor_focused=1 first_visible=project-001
+COMPARISON_STATE filter_len=0 matches=100 selected=project-001 snapshot=0 editor_focused=0 first_visible=project-001

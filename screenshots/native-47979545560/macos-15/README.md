@@ -1,0 +1,17 @@
+# Repetition-one captures
+
+- [egui.png](../../../measurements/native-47979545560/r1/macos-15/egui/comparison.png)
+- [egui-dark.png](../../../measurements/native-47979545560/r1/macos-15/dark/egui/diagnostic.png)
+- [gpui.png](../../../measurements/native-47979545560/r1/macos-15/gpui/comparison.png)
+- [gpui-dark.png](../../../measurements/native-47979545560/r1/macos-15/dark/gpui/diagnostic.png)
+- [gpui_bare.png](../../../measurements/native-47979545560/r1/macos-15/gpui_bare/comparison.png)
+- [gpui_bare-dark.png](../../../measurements/native-47979545560/r1/macos-15/dark/gpui_bare/diagnostic.png)
+- [gpui_fast.png](../../../measurements/native-47979545560/r1/macos-15/gpui_fast/comparison.png)
+- [gpui_fast-dark.png](../../../measurements/native-47979545560/r1/macos-15/dark/gpui_fast/diagnostic.png)
+- [slint.png](../../../measurements/native-47979545560/r1/macos-15/slint/comparison.png)
+- [slint-dark.png](../../../measurements/native-47979545560/r1/macos-15/dark/slint/diagnostic.png)
+- [qt.png](../../../measurements/native-47979545560/r1/macos-15/qt/comparison.png)
+- [qt-dark.png](../../../measurements/native-47979545560/r1/macos-15/dark/qt/diagnostic.png)
+- [tauri.png](../../../measurements/native-47979545560/r1/macos-15/tauri/comparison.png)
+- [tauri-dark.png](../../../measurements/native-47979545560/r1/macos-15/dark/tauri/diagnostic.png)
+- [egui_reduced.png](../../../measurements/native-47979545560/r1/macos-15/egui_reduced/comparison.png)

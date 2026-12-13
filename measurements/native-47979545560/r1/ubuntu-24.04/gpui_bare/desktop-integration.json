@@ -1,0 +1,124 @@
+{
+  "schema_version": 1,
+  "profile": "desktop-acceptance-v1",
+  "status": "passed",
+  "startup_theme": {
+    "status": "passed",
+    "expected": "light",
+    "mean_client_luma": 238.581,
+    "screenshot": "desktop-startup.png",
+    "attempts": 1,
+    "same_window_and_pid": true,
+    "reason": null,
+    "timeout_seconds": 30,
+    "elapsed_seconds": 0.089
+  },
+  "live_theme": {
+    "status": "passed",
+    "transitions": [
+      {
+        "status": "passed",
+        "expected": "dark",
+        "mean_client_luma": 46.753,
+        "screenshot": "desktop-live-1-dark.png",
+        "attempts": 1,
+        "same_window_and_pid": true,
+        "reason": null,
+        "timeout_seconds": 8,
+        "elapsed_seconds": 0.083,
+        "system_setting": {
+          "source": "org.freedesktop.portal.Settings",
+          "value": 1,
+          "theme": "dark",
+          "gtk_theme": "Adwaita-dark",
+          "gtk_theme_source": "gtk-query-settings via the session XSettings provider",
+          "session_profile": "gnome-adwaita-dual-preference-v1"
+        },
+        "luminance_delta": 191.828
+      },
+      {
+        "status": "passed",
+        "expected": "light",
+        "mean_client_luma": 238.581,
+        "screenshot": "desktop-live-2-light.png",
+        "attempts": 1,
+        "same_window_and_pid": true,
+        "reason": null,
+        "timeout_seconds": 8,
+        "elapsed_seconds": 0.083,
+        "system_setting": {
+          "source": "org.freedesktop.portal.Settings",
+          "value": 2,
+          "theme": "light",
+          "gtk_theme": "Adwaita",
+          "gtk_theme_source": "gtk-query-settings via the session XSettings provider",
+          "session_profile": "gnome-adwaita-dual-preference-v1"
+        },
+        "luminance_delta": 191.828
+      }
+    ]
+  },
+  "clipboard": {
+    "status": "passed",
+    "expected_utf8": "desktop-c93c09c1d4e1 München — Привет ✓",
+    "sentinel_utf8": "not-the-widget-c93c09c1d4e1",
+    "protocol": "external Unicode seed → Ctrl/Cmd+V into filter → replace OS clipboard → Ctrl/Cmd+C → external read",
+    "focus": {
+      "status": "passed",
+      "requested_pid": 38556,
+      "requested_window": "10485761",
+      "source": "X11 active window",
+      "observed_window": "10485761"
+    },
+    "paste_state": {
+      "status": "passed",
+      "line": "COMPARISON_STATE filter_len=39 matches=0 selected=project-001 snapshot=0 editor_focused=1 first_visible=none"
+    },
+    "pasted_screenshot": "desktop-clipboard-pasted.png",
+    "sentinel_verified": true,
+    "copied_utf8": "desktop-c93c09c1d4e1 München — Привет ✓",
+    "post_reset_state": {
+      "status": "passed",
+      "line": "COMPARISON_STATE filter_len=0 matches=100 selected=project-001 snapshot=0 editor_focused=0 first_visible=project-001"
+    },
+    "restored_fixture_screenshot": "desktop-ready-for-idle.png",
+    "probe_helpers_reaped_before_idle": true
+  },
+  "cleanup": {
+    "status": "passed",
+    "errors": []
+  },
+  "limitations": [
+    "Appearance is verified by OS preference plus client-luminance heuristics; inspect screenshots for occlusion and custom styling",
+    "Clipboard tests cover Unicode text via standard widget shortcuts, not images, files, rich text or X11 primary selection",
+    "This driver verifies Linux X11 only, not native Wayland",
+    "Synthetic clipboard content replaces existing content; run only in a disposable desktop session"
+  ],
+  "system_theme_setup": {
+    "status": "passed",
+    "requested": "light",
+    "observed": {
+      "source": "org.freedesktop.portal.Settings",
+      "value": 2,
+      "theme": "light",
+      "gtk_theme": "Adwaita",
+      "gtk_theme_source": "gtk-query-settings via the session XSettings provider",
+      "session_profile": "gnome-adwaita-dual-preference-v1"
+    }
+  },
+  "application_process": {
+    "pid": 38556,
+    "created": 1796703740.97
+  },
+  "application_window": {
+    "pid": 38556,
+    "id": "10485761"
+  },
+  "startup_focus": {
+    "status": "passed",
+    "requested_pid": 38556,
+    "requested_window": "10485761",
+    "source": "X11 active window",
+    "observed_window": "10485761"
+  }
+}

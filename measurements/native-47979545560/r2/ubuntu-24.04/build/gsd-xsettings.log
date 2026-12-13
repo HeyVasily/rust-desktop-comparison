@@ -1,0 +1,8 @@
+
+(gsd-xsettings:40314): xsettings-plugin-WARNING **: 04:57:10.914: Failed to get current display configuration state: GDBus.Error:org.freedesktop.DBus.Error.NameHasNoOwner: Name "org.gnome.Mutter.DisplayConfig" does not exist
+
+(gsd-xsettings:40314): xsettings-plugin-WARNING **: 04:57:10.920: Unable to register client: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.gnome.SessionManager was not provided by any .service files
+
+(gsd-xsettings:40314): accountsservice-WARNING **: 04:57:10.943: ActUserManager: user (null) has no username (uid: -1)
+
+(gsd-xsettings:40314): accountsservice-CRITICAL **: 04:57:10.943: act_user_set_input_sources: assertion 'ACCOUNTS_IS_USER (user->accounts_proxy)' failed

@@ -63,12 +63,44 @@ class DesktopSiteDataTests(unittest.TestCase):
     def egui(self, data):
         return data["platforms"][0]["candidates"][0]
 
-    def test_empty_series_keeps_all_missing_candidates_without_zero_values(self):
+    def test_empty_series_keeps_all_candidates_without_experiments(self):
         data = self.build()
         self.assertEqual(len(data["platforms"]), 3)
-        self.assertTrue(all(len(platform["candidates"]) == 5 for platform in data["platforms"]))
-        self.assertEqual(self.egui(data)["experiments"], [])
+        expected = ["egui", "gtk", "gpui", "gpui_bare", "gpui_fast", "slint", "qt", "tauri"]
+        for platform in data["platforms"]:
+            candidates = platform["candidates"]
+            self.assertEqual([candidate["framework"] for candidate in candidates], expected)
+            self.assertTrue(all(candidate["experiments"] == [] for candidate in candidates))
         self.assertEqual(data["paired_ab"], [])
+
+    def test_gpui_measurements_reach_their_own_site_candidates(self):
+        names = ["gtk", "gpui", "gpui_bare", "gpui_fast", "slint", "qt"]
+        self.summaries = [self.summary(framework=name) for name in reversed(names)]
+        linux, *other_platforms = self.build()["platforms"]
+        measured = [candidate for candidate in linux["candidates"] if candidate["experiments"]]
+        self.assertEqual([candidate["framework"] for candidate in measured], names)
+        for candidate, summary in zip(measured, reversed(self.summaries)):
+            self.assertEqual(candidate["experiments"][0]["measurements"], [summary])
+        for platform in other_platforms:
+            self.assertEqual([c["framework"] for c in platform["candidates"]],
+                             [c["framework"] for c in linux["candidates"]])
+            self.assertTrue(all(c["experiments"] == [] for c in platform["candidates"]))
+
+    def test_renderer_variants_have_separate_rows_and_missing_dark_case_has_no_capture(self):
+        vk = json.dumps(dict(backend="Vulkan", adapter="Mesa device", device_class="software"))
+        gl = json.dumps(dict(backend="GL", adapter="unknown", device_class="unknown"))
+        self.summaries = [self.summary(renderer=vk), self.summary(renderer=gl)]
+        self.invocations = [self.invocation(renderer=vk),
+                            self.invocation("dark-startup", evidence=False, status="not_run")]
+        data = self.build()
+        experiment = self.egui(data)["experiments"][0]
+        self.assertEqual([row["renderer"] for row in experiment["measurements"]], [vk, gl])
+        self.assertFalse(any("llvmpipe" in line for line in data["limitations"]))
+        self.assertEqual(experiment["acceptance"]["dark_invocations"], 0)
+        self.assertEqual(experiment["acceptance"]["missing_cases"], [dict(case="dark-startup", repetition=1)])
+        self.assertTrue(experiment["invocations"][0]["links"]["screenshots"][0]["url"].endswith(
+            "measurements/native-123/r1/ubuntu-24.04/egui/desktop-startup.png"))
+        self.assertEqual(experiment["invocations"][1]["links"]["screenshots"], [])
 
     def test_measurement_values_and_provenance_are_preserved(self):
         self.summaries = [self.summary()]
@@ -110,6 +142,23 @@ class DesktopSiteDataTests(unittest.TestCase):
             self.assertEqual(result[field], "passed", field)
         self.assertEqual(experiment["measurements"], self.summaries)
         self.assertEqual(len(experiment["invocations"]), 4)
+
+    def test_planned_missing_both_cases_blocks_coverage_even_across_image_groups(self):
+        for missing_image in ("image-a", ""):
+            with self.subTest(missing_image=missing_image):
+                self.invocations = [self.invocation(case, planned_case="yes")
+                                    for case in ("normal", "dark-startup")]
+                self.invocations += [self.invocation(case, evidence=False, status="not_run",
+                                                     image_version=missing_image, planned_case="yes", repetition=str(rep))
+                                     for case in ("normal", "dark-startup") for rep in (2, 3)]
+                experiments = self.egui(self.build())["experiments"]
+                observed = next(item for item in experiments if item["identity"]["image_version"] == "image-a")
+                result = observed["acceptance"]
+                self.assertEqual(result["status"], "incomplete")
+                self.assertEqual(result["repetition_coverage"], "incomplete")
+                self.assertEqual(result["normal_repetitions"], [1])
+                self.assertEqual(result["missing_cases"], [dict(case=case, repetition=rep)
+                                 for case in ("normal", "dark-startup") for rep in (2, 3)])
 
     def test_equal_case_counts_cannot_hide_mismatched_repetitions(self):
         self.invocations = [self.invocation(repetition="1"), self.invocation("dark-startup", repetition="2")]
@@ -220,6 +269,22 @@ class DesktopSiteDataTests(unittest.TestCase):
         old.update(measurement_profile="", scope="historical")
         self.summaries = [reduced, old]
         self.assertEqual(self.egui(self.build())["experiments"], [])
+
+    def test_reduced_controls_from_control_csv_stay_outside_primary_candidates(self):
+        row = dict(self.summary(), framework="egui_reduced", scope="control",
+                   measurement_profile="diagnostic-reduced", renderer='{"backend":"OpenGL"}')
+        minimized = dict(row, phase="minimized")
+        with (self.series / "controls.csv").open("w", encoding="utf-8", newline="") as stream:
+            writer = csv.DictWriter(stream, fieldnames=row)
+            writer.writeheader()
+            writer.writerows([row, minimized])
+        data = self.build()
+        linux = data["platforms"][0]
+        self.assertEqual(len(linux["candidates"]), 8)
+        self.assertNotIn("egui_reduced", {candidate["framework"] for candidate in linux["candidates"]})
+        self.assertEqual([(item["platform"], item["phase"]) for item in data["controls"]],
+                         [("linux", "comparison"), ("linux", "minimized")])
+        self.assertTrue(all(item["source_url"].endswith("/controls.csv") for item in data["controls"]))
 
     def test_nonfinite_or_missing_measurement_is_refused(self):
         for value in ("", "NaN", "inf", "-1"):

@@ -1,0 +1,115 @@
+{
+  "schema_version": 1,
+  "profile": "desktop-acceptance-v1",
+  "status": "passed",
+  "startup_theme": {
+    "status": "passed",
+    "expected": "light",
+    "mean_client_luma": 242.257,
+    "screenshot": "desktop-startup.png",
+    "attempts": 1,
+    "same_window_and_pid": true,
+    "reason": null,
+    "timeout_seconds": 30,
+    "elapsed_seconds": 0.156
+  },
+  "live_theme": {
+    "status": "passed",
+    "transitions": [
+      {
+        "status": "passed",
+        "expected": "dark",
+        "mean_client_luma": 32.696,
+        "screenshot": "desktop-live-1-dark.png",
+        "attempts": 1,
+        "same_window_and_pid": true,
+        "reason": null,
+        "timeout_seconds": 8,
+        "elapsed_seconds": 0.125,
+        "system_setting": {
+          "source": "HKCU AppsUseLightTheme",
+          "value": 0,
+          "theme": "dark"
+        },
+        "luminance_delta": 209.561
+      },
+      {
+        "status": "passed",
+        "expected": "light",
+        "mean_client_luma": 242.257,
+        "screenshot": "desktop-live-2-light.png",
+        "attempts": 1,
+        "same_window_and_pid": true,
+        "reason": null,
+        "timeout_seconds": 8,
+        "elapsed_seconds": 0.141,
+        "system_setting": {
+          "source": "HKCU AppsUseLightTheme",
+          "value": 1,
+          "theme": "light"
+        },
+        "luminance_delta": 209.561
+      }
+    ]
+  },
+  "clipboard": {
+    "status": "passed",
+    "expected_utf8": "desktop-45f2830181fa München — Привет ✓",
+    "sentinel_utf8": "not-the-widget-45f2830181fa",
+    "protocol": "external Unicode seed → Ctrl/Cmd+V into filter → replace OS clipboard → Ctrl/Cmd+C → external read",
+    "focus": {
+      "status": "passed",
+      "requested_pid": 1140,
+      "requested_window": 524752,
+      "source": "Windows foreground window",
+      "observed_window": 524752
+    },
+    "paste_state": {
+      "status": "passed",
+      "line": "COMPARISON_STATE filter_len=39 matches=0 selected=project-001 snapshot=0 editor_focused=1 first_visible=none"
+    },
+    "pasted_screenshot": "desktop-clipboard-pasted.png",
+    "sentinel_verified": true,
+    "copied_utf8": "desktop-45f2830181fa München — Привет ✓",
+    "post_reset_state": {
+      "status": "passed",
+      "line": "COMPARISON_STATE filter_len=0 matches=100 selected=project-001 snapshot=0 editor_focused=0 first_visible=project-001"
+    },
+    "restored_fixture_screenshot": "desktop-ready-for-idle.png",
+    "probe_helpers_reaped_before_idle": true
+  },
+  "cleanup": {
+    "status": "passed",
+    "errors": []
+  },
+  "limitations": [
+    "Appearance is verified by OS preference plus client-luminance heuristics; inspect screenshots for occlusion and custom styling",
+    "Clipboard tests cover Unicode text via standard widget shortcuts, not images, files, rich text or X11 primary selection",
+    "This driver verifies Linux X11 only, not native Wayland",
+    "Synthetic clipboard content replaces existing content; run only in a disposable desktop session"
+  ],
+  "system_theme_setup": {
+    "status": "passed",
+    "requested": "light",
+    "observed": {
+      "source": "HKCU AppsUseLightTheme",
+      "value": 1,
+      "theme": "light"
+    }
+  },
+  "application_process": {
+    "pid": 1140,
+    "created": 1796705292.213229
+  },
+  "application_window": {
+    "pid": 1140,
+    "id": 524752
+  },
+  "startup_focus": {
+    "status": "passed",
+    "requested_pid": 1140,
+    "requested_window": 524752,
+    "source": "Windows foreground window",
+    "observed_window": 524752
+  }
+}

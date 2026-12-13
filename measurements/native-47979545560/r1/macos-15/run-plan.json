@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "runners": [
+    "windows-2022",
+    "macos-15",
+    "ubuntu-24.04"
+  ],
+  "repetitions": 3,
+  "cases": {
+    "normal": {
+      "candidates": [
+        "egui",
+        "gtk",
+        "gpui",
+        "gpui_bare",
+        "gpui_fast",
+        "slint",
+        "qt",
+        "tauri",
+        "egui_reduced"
+      ],
+      "comparison": true
+    },
+    "dark-startup": {
+      "candidates": [
+        "egui",
+        "gtk",
+        "gpui",
+        "gpui_bare",
+        "gpui_fast",
+        "slint",
+        "qt",
+        "tauri"
+      ],
+      "comparison": false
+    }
+  }
+}

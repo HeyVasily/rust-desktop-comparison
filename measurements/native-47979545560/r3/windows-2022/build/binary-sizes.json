@@ -1,0 +1,108 @@
+{
+  "gtk": {
+    "executable": "target\\msys2\\release\\veranda-gtk-comparison.exe",
+    "executable_bytes": 3028992,
+    "sha256": "c8d8e6319000f7898e3ec6bd2df7173cf0fe1f0f915fb2b1bc987e876e109e96",
+    "pe_inspection": {
+      "status": "passed"
+    },
+    "embedded_manifest": {
+      "status": "captured",
+      "path": "gtk-manifest.xml"
+    }
+  },
+  "gpui": {
+    "executable": "D:\\a\\rust-desktop-comparison\\rust-desktop-comparison\\target\\release\\veranda-gpui-comparison.exe",
+    "executable_bytes": 26731520,
+    "sha256": "5b76716ca0fdc317742ebcdb0aa807384f8ce7c4aa2a33489144371c658b1724",
+    "pe_inspection": {
+      "status": "passed"
+    },
+    "embedded_manifest": {
+      "status": "captured",
+      "path": "gpui-manifest.xml"
+    }
+  },
+  "gpui_bare": {
+    "executable": "D:\\a\\rust-desktop-comparison\\rust-desktop-comparison\\target\\release\\veranda-gpui-bare-comparison.exe",
+    "executable_bytes": 12666368,
+    "sha256": "c5f950e14d09f94031268ad8947f02daff6be63adb408214e5433619cd44b150",
+    "pe_inspection": {
+      "status": "passed"
+    },
+    "embedded_manifest": {
+      "status": "captured",
+      "path": "gpui_bare-manifest.xml"
+    }
+  },
+  "gpui_fast": {
+    "executable": "D:\\a\\rust-desktop-comparison\\rust-desktop-comparison\\target\\release\\veranda-gpui-fast-comparison.exe",
+    "executable_bytes": 29612544,
+    "sha256": "78dab37ca5c91233b7956340ebd9a6e9a3cd0580129f3bee35d0ffd5962fb7f0",
+    "pe_inspection": {
+      "status": "passed"
+    },
+    "embedded_manifest": {
+      "status": "captured",
+      "path": "gpui_fast-manifest.xml"
+    }
+  },
+  "slint": {
+    "executable": "D:\\a\\rust-desktop-comparison\\rust-desktop-comparison\\target\\release\\veranda-slint-comparison.exe",
+    "executable_bytes": 13481472,
+    "sha256": "80db3c984aa57a1a9f4be397efa75c410eea52c53e4e6dec76f2b281ad112480",
+    "pe_inspection": {
+      "status": "passed"
+    },
+    "embedded_manifest": {
+      "status": "absent"
+    }
+  },
+  "qt": {
+    "executable": "D:\\a\\rust-desktop-comparison\\rust-desktop-comparison\\target\\qt\\Release\\veranda-qt-comparison.exe",
+    "executable_bytes": 80384,
+    "sha256": "6b3ebd9d5de66070c5e1ff88bdee7947025c25e6d1ebdf572b0372ec54cd22ab",
+    "pe_inspection": {
+      "status": "passed"
+    },
+    "embedded_manifest": {
+      "status": "captured",
+      "path": "qt-manifest.xml"
+    },
+    "deployed_directory_bytes": 51563896
+  },
+  "tauri": {
+    "executable": "D:\\a\\rust-desktop-comparison\\rust-desktop-comparison\\target\\release\\veranda-tauri-comparison.exe",
+    "executable_bytes": 8587264,
+    "sha256": "e5c647e43a4e0b56c29dd6b71e94f93bbfa812c1a86b23ffcff7f50b40573ee3",
+    "pe_inspection": {
+      "status": "passed"
+    },
+    "embedded_manifest": {
+      "status": "captured",
+      "path": "tauri-manifest.xml"
+    }
+  },
+  "egui_reduced": {
+    "executable": "D:\\a\\rust-desktop-comparison\\rust-desktop-comparison\\target\\release\\veranda-egui-reduced-comparison.exe",
+    "executable_bytes": 13388288,
+    "sha256": "46887ffbd004588b2fb09ef0d00d02a953c29f341049bec575f24abd96ad83d3",
+    "pe_inspection": {
+      "status": "passed"
+    },
+    "embedded_manifest": {
+      "status": "absent"
+    }
+  },
+  "egui": {
+    "executable": "D:\\a\\rust-desktop-comparison\\rust-desktop-comparison\\target\\release\\veranda-egui-comparison.exe",
+    "executable_bytes": 14607872,
+    "sha256": "9b025661a55f5d7b2e8948bec8301104fec83b7bf93ef0c8690432a5e589f4ac",
+    "pe_inspection": {
+      "status": "passed"
+    },
+    "embedded_manifest": {
+      "status": "absent"
+    }
+  }
+}

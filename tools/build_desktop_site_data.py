@@ -18,8 +18,9 @@ import re
 
 ROOT = Path(__file__).resolve().parent.parent
 REPO = "https://github.com/HeyVasily/rust-desktop-comparison"
-FRAMEWORKS = {"egui": "egui / eframe", "gtk": "GTK4 + libadwaita", "slint": "Slint",
-              "qt": "Qt Widgets", "tauri": "Tauri"}
+FRAMEWORKS = {"egui": "egui / eframe", "gtk": "GTK4 + libadwaita",
+              "gpui": "GPUI + gpui-component", "gpui_bare": "GPUI bare", "gpui_fast": "GPUI fast",
+              "slint": "Slint", "qt": "Qt Widgets", "tauri": "Tauri"}
 PLATFORMS = {"linux": "Linux", "windows": "Windows", "macos": "macOS"}
 IDENTITY = ("os", "run_id", "source_commit", "source_hash", "source_manifest_sha256",
             "build_inputs_sha256", "image_version")
@@ -59,6 +60,8 @@ def repo_file(path, root):
 
 
 def invocation_links(row, root):
+    if row["status"] == "not_run":
+        return {"screenshots": []}
     run, rep, runner, framework = (str(row.get(key, "")) for key in ("run_id", "repetition", "os", "framework"))
     if not run.isdecimal() or not rep.isdecimal() or int(rep) < 1 or not re.fullmatch(r"[A-Za-z0-9._-]+", runner):
         raise ValueError("Unsafe or missing artifact identity")
@@ -80,6 +83,8 @@ def check_status(rows, field, *, success="passed"):
     if not rows:
         return "not_run"
     values = [row.get(field, "") for row in rows]
+    if all(value == "not_run" for value in values):
+        return "not_run"
     if "environment_error" in values:
         return "environment_error"
     if "failed" in values:
@@ -87,27 +92,28 @@ def check_status(rows, field, *, success="passed"):
     return "passed" if all(value == success for value in values) else "incomplete"
 
 
-def acceptance(rows, provenance):
+def acceptance(rows, provenance, planned_missing=()):
     light = [row for row in rows if row["case"] == "normal" and row["startup_theme"] == "light"]
     dark = [row for row in rows if row["case"] == "dark-startup" and row["startup_theme"] == "dark"]
-    light_repetitions = {int(row["repetition"]) for row in light}
-    dark_repetitions = {int(row["repetition"]) for row in dark}
+    light_repetitions = {int(row["repetition"]) for row in light if row["status"] != "not_run"}
+    dark_repetitions = {int(row["repetition"]) for row in dark if row["status"] != "not_run"}
     case_counts = Counter((row["case"], int(row["repetition"])) for row in rows)
     duplicates = [dict(case=case, repetition=repetition, count=count)
                   for (case, repetition), count in sorted(case_counts.items()) if count > 1]
-    missing = [dict(case=case, repetition=repetition)
-               for case, repetitions in (("normal", dark_repetitions - light_repetitions),
-                                          ("dark-startup", light_repetitions - dark_repetitions))
-               for repetition in sorted(repetitions)]
+    missing_cases = set(planned_missing)
+    missing_cases.update((row["case"], int(row["repetition"])) for row in rows if row["status"] == "not_run")
+    missing_cases.update(("normal", rep) for rep in dark_repetitions - light_repetitions)
+    missing_cases.update(("dark-startup", rep) for rep in light_repetitions - dark_repetitions)
+    missing = [dict(case=case, repetition=repetition) for case, repetition in sorted(missing_cases, key=lambda x: (x[0] != "normal", x[1]))]
     # Observed passes remain passes, but one repetition's startup cannot cover
     # another repetition's missing invocation within the same source/build group.
-    coverage_complete = bool(light_repetitions) and light_repetitions == dark_repetitions and not duplicates
+    coverage_complete = bool(light_repetitions) and light_repetitions == dark_repetitions and not duplicates and not missing
     result = dict(startup_light=check_status(light, "startup_theme_status"),
                   startup_dark=check_status(dark, "startup_theme_status"),
                   **{label: check_status(rows, field, success={"evidence": "complete", "process_cleanup": "clean"}.get(label, "passed"))
                      for label, field in CHECKS.items()},
-                  normal_invocations=sum(row["case"] == "normal" for row in rows),
-                  dark_invocations=sum(row["case"] == "dark-startup" for row in rows),
+                  normal_invocations=sum(row["case"] == "normal" and row["status"] != "not_run" for row in rows),
+                  dark_invocations=sum(row["case"] == "dark-startup" and row["status"] != "not_run" for row in rows),
                   normal_repetitions=sorted(light_repetitions), dark_repetitions=sorted(dark_repetitions),
                   missing_cases=missing, duplicate_cases=duplicates,
                   repetition_coverage="passed" if coverage_complete else "incomplete" if rows else "not_run")
@@ -129,8 +135,17 @@ def acceptance(rows, provenance):
     result["provenance"] = "passed" if provenance_complete else "incomplete" if rows else "not_run"
     result["status"] = ("fully_verified" if provenance_complete and qualified and all(result[key] == "passed"
                          for key in ("startup_light", "startup_dark", "repetition_coverage", *CHECKS)) else
-                         "environment_error" if environment_error else "failed" if failed else "incomplete" if rows else "not_run")
+                         "environment_error" if environment_error else "failed" if failed else "incomplete" if any(row["status"] != "not_run" for row in rows) else "not_run")
     return result
+
+
+def validate_measurement(row):
+    for field in ("primary_median_mib", "primary_min_mib", "primary_max_mib", "cpu_median_percent"):
+        number(row.get(field))
+    if not number(row["primary_min_mib"]) <= number(row["primary_median_mib"]) <= number(row["primary_max_mib"]):
+        raise ValueError("Primary median is outside the reported range")
+    if number(row.get("repetitions"), integer=True) < 1 or not row.get("primary_metric", "").strip():
+        raise ValueError("Measurement summary lacks repetitions or metric")
 
 
 def build(series, *, root=ROOT):
@@ -146,6 +161,7 @@ def build(series, *, root=ROOT):
     if paired.get("schema_version") != 1:
         raise ValueError("Unsupported paired-egui-ab schema")
     groups = {}
+    expected, started = {}, {}
 
     def group(row):
         key = row["framework"], identity(row)
@@ -165,21 +181,23 @@ def build(series, *, root=ROOT):
             continue  # Reduced controls are never primary candidates.
         if row.get("measurement_profile") != "desktop-integrated":
             continue  # Historical rows cannot become current acceptance.
+        key = row["run_id"], row["os"], row["framework"]
+        case = row["case"], int(row["repetition"])
+        if row.get("planned_case") == "yes":
+            expected.setdefault(key, set()).add(case)
+        if row["status"] != "not_run":
+            started.setdefault(key, set()).add(case)
         entry = dict(row, links=invocation_links(row, root))
         group(row)["invocations"].append(entry)
     for row in summaries:
         if row["framework"] not in FRAMEWORKS or row.get("phase") != "comparison" \
                 or row.get("measurement_profile") != "desktop-integrated" or row.get("scope") != "primary":
             continue
-        for field in ("primary_median_mib", "primary_min_mib", "primary_max_mib", "cpu_median_percent"):
-            number(row.get(field))
-        if not number(row["primary_min_mib"]) <= number(row["primary_median_mib"]) <= number(row["primary_max_mib"]):
-            raise ValueError("Primary median is outside the reported range")
-        if number(row.get("repetitions"), integer=True) < 1 or not row.get("primary_metric", "").strip():
-            raise ValueError("Primary summary lacks repetitions or metric")
+        validate_measurement(row)
         entry = group(row)
-        if any(old["primary_metric"] == row["primary_metric"] for old in entry["measurements"]):
-            raise ValueError("Duplicate primary summary for the same provenance and metric")
+        if any((old["primary_metric"], old.get("renderer")) == (row["primary_metric"], row.get("renderer"))
+               for old in entry["measurements"]):
+            raise ValueError("Duplicate primary summary for the same provenance, metric and renderer")
         entry["measurements"].append(dict(row))
     platforms = []
     for os_id, label in PLATFORMS.items():
@@ -188,7 +206,10 @@ def build(series, *, root=ROOT):
             experiments = [value for (fw, ident), value in sorted(groups.items())
                            if fw == framework and platform(ident[0]) == os_id]
             for experiment in experiments:
-                experiment["acceptance"] = acceptance(experiment["invocations"], experiment["identity"])
+                provenance = experiment["identity"]
+                key = provenance["run_id"], provenance["os"], framework
+                experiment["acceptance"] = acceptance(
+                    experiment["invocations"], provenance, expected.get(key, set()) - started.get(key, set()))
             candidates.append(dict(framework=framework, name=name, experiments=experiments))
         platforms.append(dict(id=os_id, name=label, candidates=candidates))
     ab = []
@@ -203,13 +224,28 @@ def build(series, *, root=ROOT):
         if not number(row["primary_delta_min_mib"], nonnegative=False) <= number(row["primary_delta_median_mib"], nonnegative=False) <= number(row["primary_delta_max_mib"], nonnegative=False):
             raise ValueError("Paired median is outside the reported range")
         ab.append(dict(row, platform=os_id, source_url=repo_file(series / "paired-egui-ab.json", root)))
+    controls_path = series / "controls.csv"
+    controls = []
+    if controls_path.is_file():
+        for row in read_csv(controls_path):
+            # Legacy site snapshots did not expose a standalone control table.
+            if ("renderer" not in row or row.get("framework") != "egui_reduced"
+                    or row.get("scope") != "control" or row.get("measurement_profile") != "diagnostic-reduced"):
+                continue
+            validate_measurement(row)
+            controls.append(dict(row, platform=platform(row["os"]), source_url=repo_file(controls_path, root)))
+    renderer_limit = "Linux CI is X11/Xvfb with Mesa llvmpipe, not native Wayland or hardware-GPU acceptance."
+    if any("renderer" in row for row in summaries + invocations):
+        renderer_limit = ("Linux uses X11/Xvfb. Renderer lines distinguish observed selections from configured settings. "
+                          "Unknown fields have no runtime evidence.")
     return dict(schema_version=1, series=relative.as_posix(), platforms=platforms, paired_ab=ab,
+                **({"controls": controls} if controls else {}),
                 sources=[dict(label=name, url=repo_file(series / name, root)) for name in
                          ("summary.csv", "desktop-acceptance.csv", "paired-egui-ab.json")],
                 limitations=[
                     "Memory n counts measured comparison invocations; startup/clipboard acceptance invocations are listed separately.",
                     "Fully verified requires matching nonempty light/dark startup repetition sets without duplicate cases, live transitions, clipboard and complete evidence from the same source/build identity.",
-                    "Linux CI is X11/Xvfb with Mesa llvmpipe, not native Wayland or hardware-GPU acceptance.",
+                    renderer_limit,
                     "Linux PSS, Windows private working set and macOS physical footprint are not interchangeable across operating systems.",
                     "Paired egui deltas measure the configured desktop profile after use minus the reduced diagnostic control, not clipboard-only allocation."])
 

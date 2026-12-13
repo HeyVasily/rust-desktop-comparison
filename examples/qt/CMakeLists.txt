@@ -11,7 +11,7 @@ else()
     target_compile_options(veranda-qt-comparison PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 # Keep a directly runnable executable on every platform for the comparison probe.
-set_target_properties(veranda-qt-comparison PROPERTIES MACOSX_BUNDLE FALSE)
+set_target_properties(veranda-qt-comparison PROPERTIES MACOSX_BUNDLE FALSE WIN32_EXECUTABLE TRUE)
 
 # Optional shell-integration checks; the measured build leaves this off.
 option(VERANDA_SHELL_CHECKS "Build the tray, badge, attention and single-instance checks" OFF)

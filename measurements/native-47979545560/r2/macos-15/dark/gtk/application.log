@@ -1,0 +1,15 @@
+desktop_profile gtk4+libadwaita system_theme=true clipboard=gtk
+theme source=libadwaita dark=true elapsed_ms=27
+COMPARISON_STATE filter_len=0 matches=100 selected=project-001 snapshot=0 editor_focused=0 first_visible=project-001
+renderer source=gtk display_backend=GdkMacosDisplay gsk_type=GskGLRenderer
+theme source=libadwaita dark=false elapsed_ms=7494
+theme source=libadwaita dark=true elapsed_ms=15742
+COMPARISON_WINDOW logical=960x640 scale=1 physical=960x640
+
+(veranda-gtk-comparison:76623): Gdk-WARNING **: 04:26:23.794: gdk_frame_timings_presented() called on skipped frame.
+COMPARISON_STATE filter_len=0 matches=100 selected=project-001 snapshot=0 editor_focused=1 first_visible=project-001
+COMPARISON_STATE filter_len=39 matches=0 selected=project-001 snapshot=0 editor_focused=1 first_visible=none
+filter desktop-19222c29ae8c München — Привет ✓
+COMPARISON_STATE filter_len=0 matches=100 selected=project-001 snapshot=0 editor_focused=1 first_visible=project-001
+filter 
+COMPARISON_STATE filter_len=0 matches=100 selected=project-001 snapshot=0 editor_focused=0 first_visible=project-001

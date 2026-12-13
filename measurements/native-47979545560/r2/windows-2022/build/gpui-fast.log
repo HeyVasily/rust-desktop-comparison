@@ -1,0 +1,23 @@
+[1m[92m   Compiling[0m hashbrown v0.17.2
+[1m[92m   Compiling[0m accesskit v0.24.1
+[1m[92m   Compiling[0m indexmap v2.14.2
+[1m[92m   Compiling[0m windows v0.62.2
+[1m[92m   Compiling[0m serde_json v1.0.157
+[1m[92m   Compiling[0m schemars v1.2.3
+[1m[92m   Compiling[0m gpui-fast v0.1.22
+[1m[92m   Compiling[0m gpui-fast-scheduler v0.1.22
+[1m[92m   Compiling[0m gpui-pre-shared-string v0.3.16
+[1m[92m   Compiling[0m gpui-pre-http-client v0.3.16
+[1m[92m   Compiling[0m gpui-fast-macros v0.1.22
+[1m[92m   Compiling[0m hashbrown v0.16.1
+[1m[92m   Compiling[0m gpui-fast-d3d11 v0.1.22
+[1m[92m   Compiling[0m gpui-kit-assets v0.13.0
+[1m[92m   Compiling[0m accesskit_consumer v0.38.0
+[1m[92m   Compiling[0m lsp-types v0.97.0
+[1m[92m   Compiling[0m gpui-component v0.13.0
+[1m[92m   Compiling[0m veranda-gpui-fast-comparison v0.1.0 (D:\a\rust-desktop-comparison\rust-desktop-comparison\examples\gpui-fast)
+[1m[92m   Compiling[0m accesskit_windows v0.34.0
+[1m[92m   Compiling[0m gpui-fast-windows v0.1.22
+[1m[92m   Compiling[0m gpui-base v0.13.0
+[1m[92m   Compiling[0m gpui-fast-platform v0.1.22
+[1m[92m    Finished[0m `release` profile [optimized] target(s) in 6m 55s

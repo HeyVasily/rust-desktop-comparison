@@ -10,7 +10,7 @@ on:
         options: [native, windows, macos, linux, all]
         default: all
       framework:
-        description: 'all or comma-separated egui,gtk,slint,qt,tauri'
+        description: 'all or comma-separated egui,gtk,gpui,gpui_bare,gpui_fast,slint,qt,tauri'
         type: string
         default: all
       comparison:
@@ -43,7 +43,7 @@ jobs:
         repetition: ${{ fromJSON(inputs.repetitions == '1' && '[1]' || inputs.repetitions == '5' && '[1,2,3,4,5]' || '[1,2,3]') }}
         os: ${{ fromJSON(inputs.platforms == 'windows' && '["windows-2022"]' || inputs.platforms == 'macos' && '["macos-15"]' || inputs.platforms == 'linux' && '["ubuntu-24.04"]' || inputs.platforms == 'native' && '["windows-2022","macos-15"]' || '["windows-2022","macos-15","ubuntu-24.04"]') }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 120
+    timeout-minutes: 350
     env:
       CARGO_TARGET_DIR: ${{ github.workspace }}/target
       CARGO_BUILD_JOBS: '2'
@@ -56,6 +56,8 @@ jobs:
       # Qualify dark startup in each VM instead of borrowing another image's pass.
       APPEARANCE: ${{ inputs.appearance }}
       REPETITION: ${{ matrix.repetition }}
+      PLANNED_PLATFORMS: ${{ inputs.platforms }}
+      PLANNED_REPETITION_COUNT: ${{ inputs.repetitions }}
     defaults:
       run:
         shell: bash
@@ -65,12 +67,12 @@ jobs:
         id: probe_python
         with:
           python-version: '3.12'
-      - name: Validate selected frameworks
+      - name: Validate selection and record planned matrix
         run: |
           "${{ steps.probe_python.outputs.python-path }}" - <<'PY'
           import json, os
           from pathlib import Path
-          names = ('egui', 'gtk', 'slint', 'qt', 'tauri')
+          names = ('egui', 'gtk', 'gpui', 'gpui_bare', 'gpui_fast', 'slint', 'qt', 'tauri')
           requested = [name.strip() for name in os.environ['FRAMEWORK'].split(',')]
           if requested == ['all']:
               selected = list(names)
@@ -82,7 +84,20 @@ jobs:
           with Path(os.environ['GITHUB_ENV']).open('a', encoding='utf-8') as output:
               output.write('SELECTED_FRAMEWORKS=' + json.dumps(selected) + '\n')
               output.write('FRAMEWORK=' + ','.join(selected) + '\n')
-              output.write('NEED_RUST=' + str(bool(set(selected) & {'egui', 'gtk', 'slint', 'tauri'})).lower() + '\n')
+              output.write('NEED_RUST=' + str(any(name != 'qt' for name in selected)).lower() + '\n')
+          runners = dict(windows=['windows-2022'], macos=['macos-15'], linux=['ubuntu-24.04'])
+          runners['native'] = runners['windows'] + runners['macos']
+          runners['all'] = runners['native'] + runners['linux']
+          normal = selected.copy()
+          if 'egui' in selected and os.environ['REDUCED_CONTROL'] == 'true':
+              normal.append('egui_reduced')
+          cases = {'normal': {'candidates': normal, 'comparison': os.environ['COMPARISON'] == 'true'}}
+          if os.environ['APPEARANCE'] == 'true':
+              cases['dark-startup'] = {'candidates': selected, 'comparison': False}
+          plan = dict(schema_version=1, runners=runners[os.environ['PLANNED_PLATFORMS']],
+                      repetitions=int(os.environ['PLANNED_REPETITION_COUNT']), cases=cases)
+          Path('artifacts').mkdir(exist_ok=True)
+          Path('artifacts/run-plan.json').write_text(json.dumps(plan, indent=2) + '\n', encoding='utf-8')
           print('Selected frameworks:', selected)
           PY
       - uses: dtolnay/rust-toolchain@stable
@@ -109,9 +124,14 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential pkg-config cmake libgtk-4-dev libadwaita-1-dev libgtk-3-dev libgtk-3-bin libwebkit2gtk-4.1-dev libxdo-dev libssl-dev librsvg2-dev libayatana-appindicator3-dev libxcb-shape0-dev libxcb-xfixes0-dev libxcb-cursor0 libxkbcommon-x11-0 libxkbcommon-dev libgl1-mesa-dev xvfb openbox xdotool xclip x11-utils imagemagick dbus-x11 mesa-utils xdg-desktop-portal xdg-desktop-portal-gtk gsettings-desktop-schemas gnome-settings-daemon gnome-themes-extra-data dconf-service dconf-cli libglib2.0-bin
+          sudo apt-get install -y build-essential pkg-config cmake libgtk-4-dev libadwaita-1-dev libgtk-3-dev libgtk-3-bin libwebkit2gtk-4.1-dev libxdo-dev libssl-dev librsvg2-dev libayatana-appindicator3-dev libxcb-shape0-dev libxcb-xfixes0-dev libxcb-cursor0 libxkbcommon-x11-0 libxkbcommon-dev libgl1-mesa-dev xvfb openbox xdotool xclip x11-utils imagemagick dbus-x11 at-spi2-core mesa-utils xdg-desktop-portal xdg-desktop-portal-gtk gsettings-desktop-schemas gnome-settings-daemon gnome-themes-extra-data dconf-service dconf-cli libglib2.0-bin
           pkg-config --modversion gtk4 libadwaita-1 gtk+-3.0 webkit2gtk-4.1 > artifacts/build/native-versions.txt
-          dpkg-query -W gnome-settings-daemon gnome-themes-extra-data libgtk-3-bin libgtk-3-0t64 libgtk-4-1 libadwaita-1-0 libwebkit2gtk-4.1-0 libgl1-mesa-dri xdg-desktop-portal xdg-desktop-portal-gtk > artifacts/build/linux-desktop-versions.txt
+          dpkg-query -W at-spi2-core gnome-settings-daemon gnome-themes-extra-data libgtk-3-bin libgtk-3-0t64 libgtk-4-1 libadwaita-1-0 libwebkit2gtk-4.1-0 libgl1-mesa-dri xdg-desktop-portal xdg-desktop-portal-gtk > artifacts/build/linux-desktop-versions.txt
+      - name: Linux GPUI build and software Vulkan runtime
+        if: runner.os == 'Linux' && contains(env.SELECTED_FRAMEWORKS, 'gpui')
+        run: |
+          sudo apt-get install -y libfontconfig1-dev libfreetype-dev libwayland-dev libxkbcommon-x11-dev libx11-xcb-dev libxcb1-dev libvulkan1 mesa-vulkan-drivers vulkan-tools
+          vulkaninfo --summary > artifacts/build/vulkan-summary.txt 2>&1 || true
       - name: Qt 6.8.3 for Linux with matching GNOME platform theme
         if: runner.os == 'Linux' && contains(env.SELECTED_FRAMEWORKS, 'qt')
         uses: jurplel/install-qt-action@v4
@@ -172,8 +192,9 @@ jobs:
       - name: Preserve exact Cargo features and locks without mutating source
         if: env.NEED_RUST == 'true'
         run: |
-          for example in egui gtk slint tauri; do
-            if [[ ",$FRAMEWORK," != *,"$example",* ]]; then continue; fi
+          for candidate in egui gtk gpui gpui_bare gpui_fast slint tauri; do
+            if [[ ",$FRAMEWORK," != *,"$candidate",* ]]; then continue; fi
+            example=${candidate//_/-}
             cargo fmt --check --manifest-path "examples/$example/Cargo.toml"
             cp "examples/$example/Cargo.lock" "artifacts/build/$example-Cargo.lock"
             cargo tree --locked -e features --manifest-path "examples/$example/Cargo.toml" > "artifacts/build/$example-features.txt"
@@ -194,6 +215,21 @@ jobs:
         continue-on-error: true
         timeout-minutes: 20
         run: cargo build --release --locked --manifest-path examples/egui/Cargo.toml 2>&1 | tee artifacts/build/egui.log
+      - name: Build GPUI desktop release
+        if: contains(fromJSON(env.SELECTED_FRAMEWORKS), 'gpui')
+        continue-on-error: true
+        timeout-minutes: 30
+        run: cargo build --release --locked --manifest-path examples/gpui/Cargo.toml 2>&1 | tee artifacts/build/gpui.log
+      - name: Build GPUI bare desktop release
+        if: contains(fromJSON(env.SELECTED_FRAMEWORKS), 'gpui_bare')
+        continue-on-error: true
+        timeout-minutes: 30
+        run: cargo build --release --locked --manifest-path examples/gpui-bare/Cargo.toml 2>&1 | tee artifacts/build/gpui-bare.log
+      - name: Build GPUI fast desktop release
+        if: contains(fromJSON(env.SELECTED_FRAMEWORKS), 'gpui_fast')
+        continue-on-error: true
+        timeout-minutes: 30
+        run: cargo build --release --locked --manifest-path examples/gpui-fast/Cargo.toml 2>&1 | tee artifacts/build/gpui-fast.log
       - name: Test egui Settings portal transport on an isolated bus
         id: portal_test
         if: runner.os == 'Linux' && contains(env.SELECTED_FRAMEWORKS, 'egui')
@@ -233,8 +269,18 @@ jobs:
           cargo build --release --locked --manifest-path examples/gtk/Cargo.toml 2>&1 | tee artifacts/build/gtk.log
       - name: Verify build did not mutate benchmark sources
         run: '"$PROBE_PYTHON" tools/record_source.py'
+      - name: Locate Windows PE inspection tool
+        if: runner.os == 'Windows'
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $dumpbin = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -find 'VC\Tools\MSVC\**\bin\Hostx64\x64\dumpbin.exe' | Select-Object -First 1
+          if (-not $dumpbin) { throw 'MSVC dumpbin not found' }
+          "COMPARISON_DUMPBIN=$dumpbin" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
       - name: Run desktop profiles and reduced control sequentially
-        timeout-minutes: 55
+        # Nine candidates can each use up to the nine-minute probe watchdog.
+        timeout-minutes: 95
         run: |
           if [ "$RUNNER_OS" = Linux ]; then
             bash tools/run_x11_session.sh "$PROBE_PYTHON" tools/run_native_candidates.py
@@ -245,9 +291,10 @@ jobs:
         # A stopped light-start sequence means unsafe cleanup on this VM; do not
         # add dark-start acceptance on top of it.
         if: env.APPEARANCE == 'true' && hashFiles('artifacts/failed-candidates.json') != '' && hashFiles('artifacts/stopped-after.json') == ''
-        timeout-minutes: 20
+        timeout-minutes: 80
         env:
           COMPARISON: 'false'
+          COMPARISON_SESSION_CASE: dark
         run: |
           if [ "$RUNNER_OS" = Linux ]; then
             bash tools/run_x11_session.sh "$PROBE_PYTHON" tools/run_native_candidates.py --output artifacts/dark --startup-theme dark

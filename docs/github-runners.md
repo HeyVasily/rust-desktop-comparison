@@ -109,7 +109,7 @@ and the applied budget, without treating a blank window as a light-theme pass.
 After successful desktop acceptance, the short diagnostic settles for five
 seconds, waits up to 45 additional seconds for a nonblank client capture, records
 ten sampling intervals and captures the window again. Each candidate has a
-540-second watchdog; the job has a 120-minute limit including compilation.
+540-second watchdog; the job has a 350-minute limit including compilation.
 
 Inspect downloaded `native-<runner>-<run-id>-r<k>` artifacts before interpreting results:
 
@@ -137,24 +137,25 @@ Inspect downloaded `native-<runner>-<run-id>-r<k>` artifacts before interpreting
   In particular, the original controls and new examples differ in initial selection.
 - `<candidate>/*-samples.json`: raw timestamps, process identities, CPU counters,
   RSS/Working Set and the per-platform primary memory metric.
-  Samples are written incrementally so a later failure retains earlier observations.
+  The probe saves samples at the end of the phase, including partial data on
+  handled failures.
 - `dark/<candidate>/`: separate dark-startup acceptance, captures and diagnostic
   outcome. `failed-candidates.json`, `stopped-after.json`, `watchdog.json` and
   runner-error evidence explain incomplete or refused comparisons when applicable.
 
 Enable `comparison` for 30 seconds of settling followed by 120 sampling intervals.
-Each interval includes one second of delays plus process-monitoring overhead; actual
-elapsed time is retained and used for CPU normalization. For normal desktop
+Samples target one-second monotonic deadlines. Actual timestamps and missed
+intervals are recorded, and actual elapsed time normalizes CPU. For normal desktop
 candidates this phase runs only after acceptance, diagnostic and scope checks
 pass. Windows/macOS measure visible idle state only. Linux additionally minimizes the
 window, verifies both `_NET_WM_STATE_HIDDEN` and `IsUnMapped`, and repeats the settling
 and 120-interval phase with the minimized state verified again afterward. This is
 post-exercise idle memory/CPU, not interaction latency, throughput or lifetime peak
-memory. A failed candidate remains a failed job after artifacts upload. All five
-primary candidates are configured on each OS, including GTK4 plus libadwaita through MSYS2 UCRT64 on
-Windows. Its controlled Windows variant also sets `GTK_CSD=0`, using native window
-decorations so the client capture excludes GTK titlebar/shadow pixels. Other configured examples are attempted even if an earlier build
-or diagnostic fails, provided cleanup is explicitly clean or no process was launched.
+memory. A failed candidate remains a failed job after artifacts upload. All eight
+primary candidates are configured on each OS, including GTK4 plus libadwaita
+through MSYS2 UCRT64 on Windows. The Windows GTK fixture sets `GTK_CSD=0` for
+native decorations. Other examples continue after an earlier build or
+diagnostic failure when cleanup is verified or no process was launched.
 Missing/unknown cleanup status, survivors or denied process access stop subsequent
 candidates. An overall watchdog expiry also stops subsequent candidates to avoid
 contaminating their measurements.
@@ -174,9 +175,8 @@ paired delta is the configured-profile difference, not clipboard-only allocation
 `python tools/import_native_run.py RUN_ID ARTIFACT_DIR SERIES` preserves raw
 evidence under `measurements/native-<run-id>/r<k>/<runner>/`: outcomes, acceptance
 records, dark-startup repetitions, build versions and deterministic gzipped
-samples. Captures are verified during import but not copied, except repetition
-1's light/dark images, where that repetition produced them, under
-`screenshots/native-<run-id>/<runner>/`. Feature graphs and lockfile copies are
+samples. It keeps the start frame and restored-fixture capture when present,
+plus all captured frames for refused invocations. Feature graphs and lockfile copies are
 not copied; `build/inputs-sha256.json` keeps their per-file digests, from which
 `build_inputs_sha256` is recomputed. Under `measurements/<series>/` it writes:
 
@@ -298,7 +298,9 @@ physical desktop; do not infer hardware-GPU performance or a universal toolkit r
 ## Toolkit/runtime differences
 
 The current fixture requests 960×640 logical client pixels in every example, fitting
-the hosted desktops. Refresh receives initial keyboard focus in the persistent-widget
+the hosted desktops. The state log records startup and fixture changes, plus one
+client size with the scale and logical/physical dimensions after show.
+Refresh receives initial keyboard focus in the persistent-widget
 examples, avoiding the prior Qt filter caret workload. Windows Slint requests its
 position before the first native paint; macOS Tauri explicitly sets its inner size
 using Cocoa `contentLayoutRect` to account for a full-size content view whose
@@ -319,8 +321,9 @@ its software renderer through winit. Qt uses Qt Widgets, with Qt 6.8.3 installed
 [install-qt-action](https://github.com/jurplel/install-qt-action) on Windows and Linux,
 and Homebrew Qt on macOS. The Linux deployment requires the matching Qt GTK3
 platform-theme plugin (`libqgtk3.so`) plus its GTK3/XCB runtime dependencies; its
-presence and `ldd` output are recorded. The example leaves palette/style selection
-to Qt and logs the observed palette, style, platform and Qt version. Installing a
+presence and `ldd` output are recorded. Windows selects Fusion to use the OS
+palette. macOS retains its system style. The example logs the observed palette,
+style, platform and Qt version. Installing a
 plugin does not establish that it loaded or that live system appearance works.
 
 The current GTK profile is GTK4 + libadwaita, initialized with the default
@@ -331,7 +334,13 @@ alongside GTK and the Rust binding lockfile. The extra in-process library and
 private allocations belong in the memory result. Unix GTK uses the host's default
 renderer unless the recorded configuration says otherwise; the Windows variant
 explicitly selects Cairo and native decorations. A requested backend is not proof
-of the renderer actually used. Qt/GTK/libadwaita versions may differ between OS jobs.
+of the renderer actually used. The probe prepends the installed MSYS2 UCRT64
+runtime directory to the GTK child's PATH. The other Windows Rust candidates
+use MSVC, and Qt is built with CMake and MSVC. Current Windows release fixtures
+use GUI executables. The probe redirects their stdout and stderr to an
+application log. Executable sizes cover one binary. The Windows Qt deployment
+figure covers the deployed directory. Qt/GTK/libadwaita versions may differ
+between OS jobs.
 
 Tauri uses WebView2 on Windows and WKWebView on macOS, as documented in the official
 [WebView reference](https://v2.tauri.app/reference/webview-versions/). The workflow records
