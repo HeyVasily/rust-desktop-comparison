@@ -25,7 +25,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
+  :root {
     color-scheme: dark;
     --page: #0d0d0d;
     --surface: #1a1a19;
@@ -43,25 +43,6 @@
     --plugin: #9085e9;
     --shadow: none;
   }
-}
-
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --page: #0d0d0d;
-  --surface: #1a1a19;
-  --surface-2: #232321;
-  --ink: #f0efec;
-  --ink-2: #c3c2b7;
-  --muted: #9a988f;
-  --grid: #2c2c2a;
-  --axis: #383835;
-  --border: rgba(255, 255, 255, 0.1);
-  --accent: #3987e5;
-  --accent-ink: #86b6ef;
-  --bar: #3987e5;
-  --bar-dim: #1c5cab;
-  --plugin: #9085e9;
-  --shadow: none;
 }
 
 * { box-sizing: border-box; }
@@ -303,3 +284,19 @@ footer { margin: 56px 0 0; padding: 24px 0 40px; border-top: 1px solid var(--bor
 
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 .panel .range { stroke: var(--ink-2); stroke-width: 1.5; stroke-linecap: round; opacity: 0.7; }
+
+/* The button for the theme: a sun in the light theme, a moon in the dark one. */
+.theme { position: absolute; display: grid; flex: none; place-items: center; width: 40px; height: 40px; padding: 0;
+  border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; }
+.theme:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
+.theme:focus-visible { outline: 2px solid currentColor; }
+.theme svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.theme span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.theme .moon { display: none; }
+@media (prefers-color-scheme: dark) {
+  .theme .moon { display: block; }
+  .theme .sun { display: none; }
+}
+.hero .wrap { position: relative; }
+.wrap > .theme { top: -8px; right: 14px; }
+.hero .eyebrow { padding-right: 40px; }
